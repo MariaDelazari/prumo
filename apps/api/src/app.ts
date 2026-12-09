@@ -1,0 +1,58 @@
+import cookieParser from "cookie-parser";
+import express, { Router } from "express";
+import helmet from "helmet";
+import { env } from "./config/env.ts";
+import { dataSource } from "./database/data-source.ts";
+import { authRoutes } from "./modules/auth/auth.routes.ts";
+import { autenticar } from "./modules/auth/autenticar.ts";
+import { errorHandler, rotaNaoEncontrada } from "./shared/http/error-handler.ts";
+import { criarLimitadores, semCache, verificarOrigem } from "./shared/http/seguranca.ts";
+import { httpLogger } from "./shared/logger.ts";
+
+function trustProxy(valor: string): string | number {
+  return /^\d+$/.test(valor) ? Number(valor) : valor;
+}
+
+export function criarApp() {
+  const app = express();
+  const limitadores = criarLimitadores();
+
+  app.set("trust proxy", trustProxy(env.TRUST_PROXY));
+  app.use(httpLogger);
+  app.use(
+    helmet({
+      // A API só devolve JSON: nada pode ser carregado ou embutido a partir dela.
+      contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    }),
+  );
+
+  const api = Router();
+  api.use(semCache);
+
+  api.get("/health", async (_req, res) => {
+    try {
+      await dataSource.query("SELECT 1");
+      res.json({ status: "ok" });
+    } catch {
+      res.status(503).json({ status: "indisponivel" });
+    }
+  });
+
+  api.use(limitadores.geral);
+  api.use(express.json({ limit: "100kb" }));
+  api.use(cookieParser());
+  api.use(verificarOrigem);
+
+  api.use("/auth", authRoutes(limitadores.login));
+
+  // Daqui para baixo, toda rota exige sessão válida.
+  api.use(autenticar);
+  // Os módulos da Fase 1 serão registrados aqui.
+
+  api.use(rotaNaoEncontrada);
+  app.use("/api", api);
+  app.use(rotaNaoEncontrada);
+  app.use(errorHandler);
+
+  return app;
+}
