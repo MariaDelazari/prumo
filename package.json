@@ -22,5 +22,14 @@
     "db:down": "docker compose -f infra/compose.dev.yml --env-file .env down",
     "migration:run": "npm run migration:run -w @prumo/api",
     "usuario": "npm run usuario -w @prumo/api --"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
   }
 }
