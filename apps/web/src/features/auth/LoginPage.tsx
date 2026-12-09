@@ -1,22 +1,10 @@
-import {
-  CalendarOutlined,
-  LockOutlined,
-  MailOutlined,
-  SafetyOutlined,
-  WalletOutlined,
-} from "@ant-design/icons";
+import { LockOutlined, MailOutlined } from "@ant-design/icons";
 import { type LoginInput, loginSchema } from "@prumo/shared";
 import { Alert, Button, Form, Input, Typography } from "antd";
 import { BotaoTema } from "../../components/BotaoTema.tsx";
 import { Marca } from "../../components/Marca.tsx";
 import { useLogin } from "./api.ts";
 import estilos from "./LoginPage.module.css";
-
-const DESTAQUES = [
-  { icone: <WalletOutlined />, texto: "Contas, cartões e saldos em um só lugar" },
-  { icone: <CalendarOutlined />, texto: "Parcelas e compromissos sempre à vista" },
-  { icone: <SafetyOutlined />, texto: "Seus dados no seu próprio servidor" },
-];
 
 export function LoginPage() {
   const [form] = Form.useForm<LoginInput>();
@@ -52,16 +40,9 @@ export function LoginPage() {
             <span>no eixo.</span>
           </h1>
           <p className={estilos.descricao}>
-            A clareza de saber de onde vem e para onde vai cada centavo.
+            Contas, lançamentos e compromissos em um só lugar, com a clareza de saber para onde vai
+            cada centavo.
           </p>
-          <ul className={estilos.destaques}>
-            {DESTAQUES.map(({ icone, texto }) => (
-              <li key={texto}>
-                <span className={estilos.icone}>{icone}</span>
-                {texto}
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
 
