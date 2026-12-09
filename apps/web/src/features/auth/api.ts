@@ -36,8 +36,9 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
     // Mesmo se a requisição falhar, a tela volta para o login e os dados em cache são apagados.
+    // A consulta da sessão não é removida (a tela a observa): só passa a valer null.
     onSettled: () => {
-      queryClient.clear();
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== CHAVE_SESSAO[0] });
       queryClient.setQueryData(CHAVE_SESSAO, null);
     },
   });
