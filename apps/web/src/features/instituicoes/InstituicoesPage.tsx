@@ -1,95 +1,130 @@
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
 import type { Instituicao } from "@prumo/shared";
-import { App, Button, Flex, Popconfirm, Table, Tag, Typography } from "antd";
+import { App, Button, Dropdown, Empty, Result, Skeleton, Tag } from "antd";
 import { useState } from "react";
+import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { useExcluirInstituicao, useInstituicoes } from "./api.ts";
 import { InstituicaoModal } from "./InstituicaoModal.tsx";
+import estilos from "./InstituicoesPage.module.css";
 
 /** undefined: modal fechado; null: nova instituição; objeto: edição. */
 type Edicao = Instituicao | null | undefined;
 
+const CORES = ["#10b981", "#6366f1", "#f59e0b", "#ec4899", "#0ea5e9", "#8b5cf6", "#f43f5e"];
+
+/** Cor fixa por nome, para a mesma instituição sempre ter a mesma cor. */
+function corDe(nome: string): string {
+  let soma = 0;
+  for (const letra of nome) soma += letra.charCodeAt(0);
+  return CORES[soma % CORES.length]!;
+}
+
+function iniciais(nome: string): string {
+  const palavras = nome.trim().split(/\s+/);
+  const letras = palavras.length > 1 ? palavras[0]![0]! + palavras[1]![0]! : nome.slice(0, 2);
+  return letras.toUpperCase();
+}
+
 export function InstituicoesPage() {
-  const { data: instituicoes, isPending, isError } = useInstituicoes();
+  const { data: instituicoes, isPending, isError, refetch } = useInstituicoes();
   const excluir = useExcluirInstituicao();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const [edicao, setEdicao] = useState<Edicao>(undefined);
 
-  function confirmarExclusao(id: string) {
-    return excluir.mutateAsync(id).then(
-      () => message.success("Instituição excluída."),
-      (erro: Error) => message.error(erro.message),
+  function confirmarExclusao(instituicao: Instituicao) {
+    modal.confirm({
+      title: `Excluir ${instituicao.nome}?`,
+      content: "Se ela já estiver em uso, desative em vez de excluir.",
+      okText: "Excluir",
+      okButtonProps: { danger: true },
+      cancelText: "Cancelar",
+      onOk: () =>
+        excluir.mutateAsync(instituicao.id).then(
+          () => message.success("Instituição excluída."),
+          (erro: Error) => message.error(erro.message),
+        ),
+    });
+  }
+
+  const botaoNova = (
+    <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
+      Nova instituição
+    </Button>
+  );
+
+  function conteudo() {
+    if (isPending) return <Skeleton active />;
+    if (isError) {
+      return (
+        <Result
+          status="warning"
+          title="Não foi possível carregar as instituições"
+          extra={<Button onClick={() => refetch()}>Tentar novamente</Button>}
+        />
+      );
+    }
+    if (instituicoes.length === 0) {
+      return (
+        <Empty
+          className={estilos.vazio}
+          description="Cadastre os bancos e instituições onde você tem contas."
+        >
+          {botaoNova}
+        </Empty>
+      );
+    }
+    return (
+      <div className={estilos.grade}>
+        {instituicoes.map((instituicao) => (
+          <article
+            key={instituicao.id}
+            className={`${estilos.cartao} ${instituicao.ativa ? "" : estilos.inativa}`}
+          >
+            <span className={estilos.sigla} style={{ background: corDe(instituicao.nome) }}>
+              {iniciais(instituicao.nome)}
+            </span>
+            <div className={estilos.info}>
+              <strong className={estilos.nome}>{instituicao.nome}</strong>
+              {instituicao.ativa ? (
+                <Tag color="green" bordered={false}>
+                  Ativa
+                </Tag>
+              ) : (
+                <Tag bordered={false}>Inativa</Tag>
+              )}
+            </div>
+            <Dropdown
+              trigger={["click"]}
+              menu={{
+                items: [
+                  { key: "editar", icon: <EditOutlined />, label: "Editar" },
+                  { key: "excluir", icon: <DeleteOutlined />, label: "Excluir", danger: true },
+                ],
+                onClick: ({ key }) =>
+                  key === "editar" ? setEdicao(instituicao) : confirmarExclusao(instituicao),
+              }}
+            >
+              <Button
+                type="text"
+                shape="circle"
+                icon={<MoreOutlined />}
+                aria-label={`Ações de ${instituicao.nome}`}
+              />
+            </Dropdown>
+          </article>
+        ))}
+      </div>
     );
   }
 
   return (
     <>
-      <Flex justify="space-between" align="center" gap={16} wrap>
-        <div>
-          <Typography.Title level={3} style={{ margin: 0 }}>
-            Instituições
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            Bancos e instituições onde ficam suas contas.
-          </Typography.Text>
-        </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
-          Nova instituição
-        </Button>
-      </Flex>
-
-      <Table<Instituicao>
-        rowKey="id"
-        style={{ marginTop: 24 }}
-        loading={isPending}
-        dataSource={instituicoes}
-        pagination={false}
-        locale={{
-          emptyText: isError
-            ? "Não foi possível carregar as instituições."
-            : "Nenhuma instituição cadastrada ainda.",
-        }}
-        columns={[
-          { title: "Nome", dataIndex: "nome" },
-          {
-            title: "Situação",
-            dataIndex: "ativa",
-            width: 120,
-            render: (ativa: boolean) =>
-              ativa ? <Tag color="green">Ativa</Tag> : <Tag>Inativa</Tag>,
-          },
-          {
-            key: "acoes",
-            width: 100,
-            align: "right",
-            render: (_, instituicao) => (
-              <Flex justify="end" gap={4}>
-                <Button
-                  type="text"
-                  icon={<EditOutlined />}
-                  aria-label={`Editar ${instituicao.nome}`}
-                  onClick={() => setEdicao(instituicao)}
-                />
-                <Popconfirm
-                  title="Excluir instituição?"
-                  description="Se ela estiver em uso, desative em vez de excluir."
-                  okText="Excluir"
-                  cancelText="Cancelar"
-                  okButtonProps={{ danger: true }}
-                  onConfirm={() => confirmarExclusao(instituicao.id)}
-                >
-                  <Button
-                    type="text"
-                    danger
-                    icon={<DeleteOutlined />}
-                    aria-label={`Excluir ${instituicao.nome}`}
-                  />
-                </Popconfirm>
-              </Flex>
-            ),
-          },
-        ]}
+      <CabecalhoPagina
+        titulo="Instituições"
+        descricao="Bancos e instituições onde ficam suas contas."
+        acoes={instituicoes?.length ? botaoNova : undefined}
       />
-
+      {conteudo()}
       {edicao !== undefined && (
         <InstituicaoModal instituicao={edicao} onFechar={() => setEdicao(undefined)} />
       )}

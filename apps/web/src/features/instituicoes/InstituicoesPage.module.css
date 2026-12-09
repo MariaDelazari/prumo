@@ -1,0 +1,64 @@
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.cartao {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.cartao:hover {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 8px 24px var(--cor-sombra);
+}
+
+.inativa {
+  opacity: 0.6;
+}
+
+.sigla {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nome {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--cor-texto);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vazio {
+  padding: 48px 16px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+}
