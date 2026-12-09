@@ -1,0 +1,26 @@
+import "reflect-metadata";
+import path from "node:path";
+import { DataSource } from "typeorm";
+import { env } from "../config/env.ts";
+import { Sessao } from "../modules/auth/sessao.entity.ts";
+import { Usuario } from "../modules/auth/usuario.entity.ts";
+import { SnakeNamingStrategy } from "./naming-strategy.ts";
+
+export const dataSource = new DataSource({
+  type: "postgres",
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  database: env.DB_NAME,
+  username: env.DB_USER,
+  password: env.DB_PASSWORD,
+  namingStrategy: new SnakeNamingStrategy(),
+  // Lista explícita: toda entidade nova precisa ser registrada aqui.
+  entities: [Usuario, Sessao],
+  migrations: [path.join(import.meta.dirname, "migrations/*.{ts,js}")],
+  // O schema só muda por migrations revisadas, aplicadas pelo comando de deploy.
+  synchronize: false,
+  migrationsRun: false,
+  migrationsTransactionMode: "each",
+  // Datas de negócio são `date` e momentos são `timestamptz` (UTC).
+  extra: { max: 10, options: "-c timezone=UTC" },
+});
