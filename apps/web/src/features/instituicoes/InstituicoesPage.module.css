@@ -1,64 +1,84 @@
 .grade {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
 }
 
 .cartao {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 18px 20px;
   border: 1px solid var(--cor-borda);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--cor-superficie);
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
 }
 
 .cartao:hover {
-  border-color: rgba(16, 185, 129, 0.45);
-  box-shadow: 0 8px 24px var(--cor-sombra);
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 12px 32px var(--cor-sombra);
+  transform: translateY(-2px);
 }
 
 .inativa {
-  opacity: 0.6;
+  opacity: 0.55;
+}
+
+.topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 18px;
 }
 
 .sigla {
   display: grid;
-  flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
   color: #ffffff;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-}
-
-.info {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
+  letter-spacing: 0.02em;
 }
 
 .nome {
   overflow: hidden;
-  max-width: 100%;
   color: var(--cor-texto);
-  font-size: 15px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.situacao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.inativa .ponto {
+  background: var(--cor-texto-secundario);
+}
+
 .vazio {
-  padding: 48px 16px;
+  padding: 56px 16px;
   border: 1px dashed var(--cor-borda);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--cor-superficie);
 }

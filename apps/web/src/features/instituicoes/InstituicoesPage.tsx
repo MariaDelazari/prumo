@@ -1,6 +1,6 @@
 import { DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
 import type { Instituicao } from "@prumo/shared";
-import { App, Button, Dropdown, Empty, Result, Skeleton, Tag } from "antd";
+import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
 import { useState } from "react";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { useExcluirInstituicao, useInstituicoes } from "./api.ts";
@@ -23,6 +23,14 @@ function iniciais(nome: string): string {
   const palavras = nome.trim().split(/\s+/);
   const letras = palavras.length > 1 ? palavras[0]![0]! + palavras[1]![0]! : nome.slice(0, 2);
   return letras.toUpperCase();
+}
+
+/** Ex.: "5 instituições · 4 ativas". */
+function resumo(instituicoes: Instituicao[] | undefined): string | null {
+  if (!instituicoes?.length) return null;
+  const total = instituicoes.length;
+  const ativas = instituicoes.filter((i) => i.ativa).length;
+  return `${total} ${total === 1 ? "instituição" : "instituições"} · ${ativas} ${ativas === 1 ? "ativa" : "ativas"}`;
 }
 
 export function InstituicoesPage() {
@@ -80,37 +88,34 @@ export function InstituicoesPage() {
             key={instituicao.id}
             className={`${estilos.cartao} ${instituicao.ativa ? "" : estilos.inativa}`}
           >
-            <span className={estilos.sigla} style={{ background: corDe(instituicao.nome) }}>
-              {iniciais(instituicao.nome)}
-            </span>
-            <div className={estilos.info}>
-              <strong className={estilos.nome}>{instituicao.nome}</strong>
-              {instituicao.ativa ? (
-                <Tag color="green" bordered={false}>
-                  Ativa
-                </Tag>
-              ) : (
-                <Tag bordered={false}>Inativa</Tag>
-              )}
+            <div className={estilos.topo}>
+              <span className={estilos.sigla} style={{ background: corDe(instituicao.nome) }}>
+                {iniciais(instituicao.nome)}
+              </span>
+              <Dropdown
+                trigger={["click"]}
+                menu={{
+                  items: [
+                    { key: "editar", icon: <EditOutlined />, label: "Editar" },
+                    { key: "excluir", icon: <DeleteOutlined />, label: "Excluir", danger: true },
+                  ],
+                  onClick: ({ key }) =>
+                    key === "editar" ? setEdicao(instituicao) : confirmarExclusao(instituicao),
+                }}
+              >
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<MoreOutlined />}
+                  aria-label={`Ações de ${instituicao.nome}`}
+                />
+              </Dropdown>
             </div>
-            <Dropdown
-              trigger={["click"]}
-              menu={{
-                items: [
-                  { key: "editar", icon: <EditOutlined />, label: "Editar" },
-                  { key: "excluir", icon: <DeleteOutlined />, label: "Excluir", danger: true },
-                ],
-                onClick: ({ key }) =>
-                  key === "editar" ? setEdicao(instituicao) : confirmarExclusao(instituicao),
-              }}
-            >
-              <Button
-                type="text"
-                shape="circle"
-                icon={<MoreOutlined />}
-                aria-label={`Ações de ${instituicao.nome}`}
-              />
-            </Dropdown>
+            <strong className={estilos.nome}>{instituicao.nome}</strong>
+            <span className={estilos.situacao}>
+              <span className={estilos.ponto} />
+              {instituicao.ativa ? "Ativa" : "Inativa"}
+            </span>
           </article>
         ))}
       </div>
@@ -121,7 +126,7 @@ export function InstituicoesPage() {
     <>
       <CabecalhoPagina
         titulo="Instituições"
-        descricao="Bancos e instituições onde ficam suas contas."
+        descricao={resumo(instituicoes) ?? "Bancos e instituições onde ficam suas contas."}
         acoes={instituicoes?.length ? botaoNova : undefined}
       />
       {conteudo()}
