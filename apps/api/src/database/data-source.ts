@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import "./bigint.ts";
 import path from "node:path";
 import { DataSource } from "typeorm";
 import { env } from "../config/env.ts";
