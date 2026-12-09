@@ -1,33 +1,97 @@
 .pagina {
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: 100vh;
-  padding: 16px;
-  background: radial-gradient(circle at 20% 0%, rgba(31, 92, 77, 0.1), transparent 45%), #f6f7f5;
 }
 
-.cartao {
-  width: 100%;
-  max-width: 380px;
-  padding: 32px 28px;
-  background: #ffffff;
-  border: 1px solid #eceff0;
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(20, 49, 42, 0.06);
-}
-
-.cabecalho {
+/* Metade da marca: sempre escura, nos dois temas. */
+.vitrine {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  margin-bottom: 24px;
-  text-align: center;
+  justify-content: space-between;
+  padding: 48px 56px;
+  color: #fafafa;
+  background:
+    radial-gradient(circle at 15% 85%, rgba(16, 185, 129, 0.35), transparent 45%),
+    radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.15), transparent 40%), #09090b;
 }
 
-.cabecalho h3 {
-  margin: 14px 0 2px;
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.slogan {
+  margin: 0 0 16px;
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.slogan span {
+  color: #34d399;
+}
+
+.descricao {
+  max-width: 420px;
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.lado {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--cor-fundo);
+}
+
+.acoes {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.formulario {
+  width: 100%;
+  max-width: 360px;
+}
+
+.marcaCompacta {
+  display: none;
+  margin-bottom: 24px;
+}
+
+.titulo {
+  margin: 0 0 4px !important;
+  letter-spacing: -0.02em;
 }
 
 .alerta {
-  margin-bottom: 16px;
+  margin-top: 20px;
+}
+
+.campos {
+  margin-top: 28px;
+}
+
+/* No celular, só o formulário. */
+@media (max-width: 900px) {
+  .pagina {
+    grid-template-columns: 1fr;
+  }
+
+  .vitrine {
+    display: none;
+  }
+
+  .marcaCompacta {
+    display: block;
+  }
 }
