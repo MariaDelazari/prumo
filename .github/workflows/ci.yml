@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: prumo_test
+          POSTGRES_USER: prumo_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5451:5432
+        options: >-
+          --health-cmd "pg_isready -U prumo_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Formatação
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Testes (unitários e integração com Postgres)
+        run: npm test
+
+      - name: Migrations em dia com as entidades
+        working-directory: apps/api
+        env:
+          APP_ORIGIN: http://localhost:5173
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5451
+          DB_NAME: prumo_test
+          DB_USER: prumo_test
+          DB_PASSWORD: ""
+        run: npm run migration:check
+
+      - name: Build
+        run: npm run build
+
+      - name: Vulnerabilidades nas dependências
+        run: npm audit --audit-level=high
