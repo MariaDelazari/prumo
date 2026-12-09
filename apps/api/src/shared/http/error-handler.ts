@@ -20,6 +20,11 @@ const ERROS_DO_BANCO: Record<string, { status: number; mensagem: string }> = {
     status: 409,
     mensagem: "O registro está vinculado a outros dados e não pode ser alterado assim.",
   },
+  // Exclusão barrada por uma chave estrangeira com ON DELETE RESTRICT.
+  "23001": {
+    status: 409,
+    mensagem: "Este registro está em uso e não pode ser excluído. Desative-o em vez disso.",
+  },
   "23514": { status: 422, mensagem: "Os dados violam uma regra de integridade." },
 };
 
