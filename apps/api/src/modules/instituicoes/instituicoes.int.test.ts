@@ -25,7 +25,12 @@ describe("instituições", () => {
   it("cria, lista em ordem alfabética, edita e exclui", async () => {
     const nubank = await criar({ nome: "  Nubank ", ativa: true });
     expect(nubank.status).toBe(201);
-    expect(nubank.body).toEqual({ id: expect.any(String), nome: "Nubank", ativa: true });
+    expect(nubank.body).toEqual({
+      id: expect.any(String),
+      nome: "Nubank",
+      ispb: null,
+      ativa: true,
+    });
     await criar({ nome: "Itaú", ativa: true });
 
     const lista = await api.get("/api/instituicoes");
@@ -34,7 +39,12 @@ describe("instituições", () => {
     const editada = await api
       .put(`/api/instituicoes/${nubank.body.id}`)
       .send({ nome: "Nu Pagamentos", ativa: false });
-    expect(editada.body).toEqual({ id: nubank.body.id, nome: "Nu Pagamentos", ativa: false });
+    expect(editada.body).toEqual({
+      id: nubank.body.id,
+      nome: "Nu Pagamentos",
+      ispb: null,
+      ativa: false,
+    });
 
     expect((await api.delete(`/api/instituicoes/${nubank.body.id}`)).status).toBe(204);
     expect((await api.get("/api/instituicoes")).body).toHaveLength(1);
@@ -58,6 +68,14 @@ describe("instituições", () => {
       .put(`/api/instituicoes/${original.body.id}`)
       .send({ nome: "NuBank", ativa: true });
     expect(mesma.status).toBe(200);
+  });
+
+  it("guarda o código ISPB do banco escolhido da lista oficial", async () => {
+    const res = await criar({ nome: "Nubank", ispb: "18236120", ativa: true });
+    expect(res.status).toBe(201);
+    expect(res.body.ispb).toBe("18236120");
+
+    expect((await criar({ nome: "Outro", ispb: "123", ativa: true })).status).toBe(400);
   });
 
   it("valida os dados e recusa campos desconhecidos", async () => {

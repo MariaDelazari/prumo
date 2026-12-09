@@ -10,6 +10,10 @@ export class Instituicao {
   @Column({ type: "varchar", length: 100 })
   nome: string;
 
+  /** Código ISPB do Banco Central; null para instituições fora da lista oficial. */
+  @Column({ type: "char", length: 8, nullable: true })
+  ispb: string | null;
+
   @Column({ type: "boolean", default: true })
   ativa: boolean;
 

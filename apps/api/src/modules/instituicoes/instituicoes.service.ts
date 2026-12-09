@@ -6,8 +6,8 @@ import { Instituicao } from "./instituicao.entity.ts";
 
 const repositorio = () => dataSource.getRepository(Instituicao);
 
-function paraResposta({ id, nome, ativa }: Instituicao): InstituicaoResposta {
-  return { id, nome, ativa };
+function paraResposta({ id, nome, ispb, ativa }: Instituicao): InstituicaoResposta {
+  return { id, nome, ispb, ativa };
 }
 
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
