@@ -1,7 +1,7 @@
 import { hash, verify } from "@node-rs/argon2";
 import { SENHA_TAMANHO_MAXIMO } from "@prumo/shared";
 
-export const SENHA_TAMANHO_MINIMO = 12;
+export const SENHA_TAMANHO_MINIMO = 8;
 
 // Parâmetros de argon2id recomendados pela OWASP (19 MiB, 2 iterações, 1 thread).
 const OPCOES_ARGON2 = { memoryCost: 19_456, timeCost: 2, parallelism: 1 };
