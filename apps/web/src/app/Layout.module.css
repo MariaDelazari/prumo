@@ -8,18 +8,31 @@
   gap: 10px;
   height: 56px;
   padding: 0 20px;
-  color: #f3efe4;
+  color: #fafafa;
   font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 
+/* A gaveta usa o mesmo fundo do menu lateral. */
+.gaveta {
+  padding: 0 !important;
+  background: #09090b;
+}
+
 .topo {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  border-bottom: 1px solid #eceff0;
+  gap: 8px;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.espaco {
+  flex: 1;
+}
+
+.email {
+  min-width: 0;
 }
 
 .conteudo {
@@ -30,6 +43,10 @@
 }
 
 @media (max-width: 600px) {
+  .topo {
+    padding: 0 12px;
+  }
+
   .conteudo {
     padding: 16px;
   }
