@@ -7,7 +7,7 @@ import { useLogin } from "./api.ts";
 import estilos from "./LoginPage.module.css";
 
 const TEMA_FORMULARIO: ThemeConfig = {
-  token: { controlHeightLG: 56, borderRadiusLG: 14, fontSizeLG: 16 },
+  token: { controlHeightLG: 48, borderRadiusLG: 12, fontSizeLG: 15 },
 };
 
 export function LoginPage() {
@@ -59,7 +59,7 @@ export function LoginPage() {
         <ConfigProvider theme={TEMA_FORMULARIO}>
           <div className={estilos.cartao}>
             <div className={estilos.marcaCartao}>
-              <Marca tamanho={44} />
+              <Marca tamanho={40} />
             </div>
             <Typography.Title level={2} className={estilos.titulo}>
               Entrar no Prumo
