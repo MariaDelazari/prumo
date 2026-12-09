@@ -22,10 +22,12 @@ interface Props {
   icone?: ReactNode;
 }
 
-/** Quadrado colorido com as iniciais (ou um ícone) que identifica instituições e contas. */
+/** Quadrado em tom suave com as iniciais (ou um ícone) que identifica instituições e contas. */
 export function Sigla({ nome, icone }: Props) {
+  const cor = corDe(nome);
+  // Fundo com a cor a 14% de opacidade e o texto na cor cheia.
   return (
-    <span className={estilos.sigla} style={{ background: corDe(nome) }}>
+    <span className={estilos.sigla} style={{ color: cor, background: `${cor}24` }}>
       {icone ?? iniciais(nome)}
     </span>
   );
