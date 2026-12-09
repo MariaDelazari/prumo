@@ -29,18 +29,31 @@ interface ItemProps {
   valor?: ReactNode;
   acoes?: ReactNode;
   inativo?: boolean;
+  /** Ação ao tocar/clicar na linha (ex.: editar). */
+  aoAbrir?: () => void;
 }
 
-export function ItemLista({ sigla, titulo, subtitulo, valor, acoes, inativo }: ItemProps) {
+export function ItemLista({ sigla, titulo, subtitulo, valor, acoes, inativo, aoAbrir }: ItemProps) {
   return (
-    <div className={`${estilos.item} ${inativo ? estilos.inativo : ""}`}>
+    <div
+      className={`${estilos.item} ${inativo ? estilos.inativo : ""} ${aoAbrir ? estilos.clicavel : ""}`}
+      onClick={aoAbrir}
+      onKeyDown={(evento) => evento.key === "Enter" && aoAbrir?.()}
+      role={aoAbrir ? "button" : undefined}
+      tabIndex={aoAbrir ? 0 : undefined}
+    >
       {sigla}
       <div className={estilos.textos}>
         <span className={estilos.titulo}>{titulo}</span>
         {subtitulo && <span className={estilos.subtitulo}>{subtitulo}</span>}
       </div>
       {valor && <div className={estilos.valor}>{valor}</div>}
-      {acoes}
+      {/* O clique nas ações (e no menu delas) não abre a linha. */}
+      {acoes && (
+        <div className={estilos.acoes} onClick={(evento) => evento.stopPropagation()}>
+          {acoes}
+        </div>
+      )}
     </div>
   );
 }

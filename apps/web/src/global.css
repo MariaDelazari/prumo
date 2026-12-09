@@ -9,6 +9,8 @@
   --cor-texto-secundario: #5f6b66;
   --cor-brilho: rgba(16, 185, 129, 0.12);
   --cor-sombra: rgba(10, 15, 13, 0.08);
+  --cor-suave-fundo: #d1fae5;
+  --cor-suave-texto: #047857;
 }
 
 :root[data-tema="escuro"] {
@@ -21,6 +23,8 @@
   --cor-texto-secundario: #a1a1aa;
   --cor-brilho: rgba(16, 185, 129, 0.1);
   --cor-sombra: rgba(0, 0, 0, 0.5);
+  --cor-suave-fundo: rgba(16, 185, 129, 0.15);
+  --cor-suave-texto: #34d399;
 }
 
 *,

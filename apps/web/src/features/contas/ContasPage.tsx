@@ -87,7 +87,7 @@ export function ContasPage() {
           onClick: () => navigate("/contas/instituicoes"),
         }}
       >
-        <Button>
+        <Button className={estilos.maisAcoes}>
           Mais ações <DownOutlined />
         </Button>
       </Dropdown>
@@ -118,20 +118,28 @@ export function ContasPage() {
     }
 
     const ativas = contas.filter((c) => c.ativa);
+    const grupos = agrupar(contas);
     return (
       <>
-        <section className={estilos.resumo}>
+        <section className={estilos.destaque}>
           <span className={estilos.rotulo}>Saldo total</span>
-          <strong className={estilos.total}>
-            <Valor centavos={somar(ativas)} />
-          </strong>
+          <strong className={estilos.total}>{formatarReais(somar(ativas))}</strong>
           <span className={estilos.nota}>
-            {ativas.length} {ativas.length === 1 ? "conta ativa" : "contas ativas"} · soma dos
-            saldos iniciais (os lançamentos entram aqui quando existirem)
+            Soma dos saldos iniciais das {ativas.length} {ativas.length === 1 ? "conta" : "contas"}{" "}
+            ativas
           </span>
+          <div className={estilos.etiquetas}>
+            {grupos
+              .filter((g) => g.titulo !== "Inativas")
+              .map((g) => (
+                <span key={g.titulo} className={estilos.etiqueta}>
+                  {g.titulo} <strong>{formatarReais(somar(g.contas))}</strong>
+                </span>
+              ))}
+          </div>
         </section>
 
-        {agrupar(contas).map((grupo) => (
+        {grupos.map((grupo) => (
           <GrupoLista
             key={grupo.titulo}
             titulo={grupo.titulo}
@@ -143,6 +151,7 @@ export function ContasPage() {
                 <ItemLista
                   key={conta.id}
                   inativo={!conta.ativa}
+                  aoAbrir={() => setEdicao(conta)}
                   sigla={
                     instituicao ? (
                       <Sigla nome={instituicao} />

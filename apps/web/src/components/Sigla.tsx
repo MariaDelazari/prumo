@@ -1,10 +1,19 @@
 import type { ReactNode } from "react";
 import estilos from "./Sigla.module.css";
 
-const CORES = ["#10b981", "#6366f1", "#f59e0b", "#ec4899", "#0ea5e9", "#8b5cf6", "#f43f5e"];
+/** Pares de cores (claro → escuro) para o degradê. */
+const CORES = [
+  ["#34d399", "#059669"],
+  ["#818cf8", "#4f46e5"],
+  ["#fbbf24", "#d97706"],
+  ["#f472b6", "#db2777"],
+  ["#38bdf8", "#0284c7"],
+  ["#a78bfa", "#7c3aed"],
+  ["#fb7185", "#e11d48"],
+] as const;
 
 /** Cor fixa por nome, para a mesma instituição sempre ter a mesma cor. */
-function corDe(nome: string): string {
+function coresDe(nome: string): readonly [string, string] {
   let soma = 0;
   for (const letra of nome) soma += letra.charCodeAt(0);
   return CORES[soma % CORES.length]!;
@@ -22,12 +31,14 @@ interface Props {
   icone?: ReactNode;
 }
 
-/** Quadrado em tom suave com as iniciais (ou um ícone) que identifica instituições e contas. */
+/** Quadrado em degradê com as iniciais (ou um ícone) que identifica instituições e contas. */
 export function Sigla({ nome, icone }: Props) {
-  const cor = corDe(nome);
-  // Fundo com a cor a 14% de opacidade e o texto na cor cheia.
+  const [claro, escuro] = coresDe(nome);
   return (
-    <span className={estilos.sigla} style={{ color: cor, background: `${cor}24` }}>
+    <span
+      className={estilos.sigla}
+      style={{ background: `linear-gradient(135deg, ${claro}, ${escuro})` }}
+    >
       {icone ?? iniciais(nome)}
     </span>
   );
