@@ -1,10 +1,14 @@
-import { LockOutlined, MailOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, LockOutlined, MailOutlined } from "@ant-design/icons";
 import { type LoginInput, loginSchema } from "@prumo/shared";
-import { Alert, Button, Form, Input, Typography } from "antd";
+import { Alert, Button, ConfigProvider, Form, Input, type ThemeConfig, Typography } from "antd";
 import { BotaoTema } from "../../components/BotaoTema.tsx";
 import { Marca } from "../../components/Marca.tsx";
 import { useLogin } from "./api.ts";
 import estilos from "./LoginPage.module.css";
+
+const TEMA_FORMULARIO: ThemeConfig = {
+  token: { controlHeightLG: 56, borderRadiusLG: 14, fontSizeLG: 16 },
+};
 
 export function LoginPage() {
   const [form] = Form.useForm<LoginInput>();
@@ -51,53 +55,65 @@ export function LoginPage() {
           <BotaoTema />
         </div>
 
-        <div className={estilos.formulario}>
-          <Typography.Title level={2} className={estilos.titulo}>
-            Entrar no Prumo
-          </Typography.Title>
-          <Typography.Text type="secondary">Que bom te ver por aqui.</Typography.Text>
+        {/* Campos e botão maiores só nesta tela. */}
+        <ConfigProvider theme={TEMA_FORMULARIO}>
+          <div className={estilos.cartao}>
+            <div className={estilos.marcaCartao}>
+              <Marca tamanho={44} />
+            </div>
+            <Typography.Title level={2} className={estilos.titulo}>
+              Entrar no Prumo
+            </Typography.Title>
+            <Typography.Text type="secondary" className={estilos.subtitulo}>
+              Que bom te ver por aqui.
+            </Typography.Text>
 
-          {login.isError && (
-            <Alert type="error" showIcon title={login.error.message} className={estilos.alerta} />
-          )}
+            {login.isError && (
+              <Alert type="error" showIcon title={login.error.message} className={estilos.alerta} />
+            )}
 
-          <Form
-            form={form}
-            layout="vertical"
-            requiredMark={false}
-            onFinish={entrar}
-            className={estilos.campos}
-          >
-            <Form.Item label="E-mail" name="email">
-              <Input
-                type="email"
-                autoComplete="username"
-                autoFocus
-                size="large"
-                placeholder="voce@exemplo.com"
-                prefix={<MailOutlined className={estilos.prefixo} />}
-              />
-            </Form.Item>
-            <Form.Item label="Senha" name="senha">
-              <Input.Password
-                autoComplete="current-password"
-                size="large"
-                placeholder="Sua senha"
-                prefix={<LockOutlined className={estilos.prefixo} />}
-              />
-            </Form.Item>
-            <Button
-              type="primary"
-              htmlType="submit"
-              size="large"
-              block
-              loading={login.isPending}
-              className={estilos.botao}
+            <Form
+              form={form}
+              layout="vertical"
+              requiredMark={false}
+              onFinish={entrar}
+              className={estilos.campos}
             >
-              Entrar
-            </Button>
-          </Form>
-        </div>
+              <Form.Item label="E-mail" name="email">
+                <Input
+                  type="email"
+                  autoComplete="username"
+                  autoFocus
+                  size="large"
+                  variant="filled"
+                  placeholder="voce@exemplo.com"
+                  prefix={<MailOutlined className={estilos.prefixo} />}
+                />
+              </Form.Item>
+              <Form.Item label="Senha" name="senha">
+                <Input.Password
+                  autoComplete="current-password"
+                  size="large"
+                  variant="filled"
+                  placeholder="Sua senha"
+                  prefix={<LockOutlined className={estilos.prefixo} />}
+                />
+              </Form.Item>
+              <Button
+                type="primary"
+                htmlType="submit"
+                size="large"
+                block
+                loading={login.isPending}
+                icon={<ArrowRightOutlined />}
+                iconPlacement="end"
+                className={estilos.botao}
+              >
+                Entrar
+              </Button>
+            </Form>
+          </div>
+        </ConfigProvider>
 
         <Typography.Text type="secondary" className={estilos.rodape}>
           Prumo · finanças pessoais

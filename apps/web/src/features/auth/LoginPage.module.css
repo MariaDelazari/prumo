@@ -1,6 +1,6 @@
 .pagina {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -48,9 +48,12 @@
   position: relative;
   display: grid;
   place-items: center;
+  overflow: hidden;
   padding: 72px 24px;
   border-left: 1px solid var(--cor-borda);
-  background: var(--cor-fundo);
+  background:
+    radial-gradient(circle at 100% 0%, var(--cor-brilho), transparent 45%),
+    radial-gradient(circle at 0% 100%, var(--cor-brilho), transparent 40%), var(--cor-fundo);
 }
 
 .acoes {
@@ -59,33 +62,68 @@
   right: 16px;
 }
 
-.formulario {
+.cartao {
   width: 100%;
-  max-width: 380px;
+  max-width: 540px;
+  padding: 56px 52px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 24px;
+  background: var(--cor-superficie);
+  box-shadow: 0 24px 64px var(--cor-sombra);
+}
+
+.marcaCartao {
+  margin-bottom: 24px;
 }
 
 .titulo {
   margin: 0 0 6px !important;
+  font-size: 38px !important;
   letter-spacing: -0.02em;
 }
 
+.subtitulo {
+  font-size: 17px;
+}
+
 .alerta {
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 .campos {
   margin-top: 32px;
 }
 
-.prefixo {
-  margin-right: 4px;
-  color: var(--cor-texto-secundario);
+.campos label {
+  font-size: 15px;
+  font-weight: 500;
 }
 
-.botao {
-  height: 48px;
-  margin-top: 8px;
+.prefixo {
+  margin-right: 6px;
+  color: var(--cor-texto-secundario);
+  font-size: 16px;
+}
+
+.campos .botao {
+  height: 58px;
+  margin-top: 16px;
+  border: none;
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.35);
+  font-size: 17px;
   font-weight: 600;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    filter 0.15s;
+}
+
+.campos .botao:hover {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 14px 30px rgba(16, 185, 129, 0.45);
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
 
 .rodape {
@@ -94,7 +132,7 @@
   font-size: 12px;
 }
 
-/* No celular: a marca vira uma faixa no topo e o formulário sobe sobre ela. */
+/* No celular: a marca vira uma faixa no topo e o cartão sobe sobre ela. */
 @media (max-width: 900px) {
   .pagina {
     grid-template-columns: 1fr;
@@ -102,24 +140,50 @@
   }
 
   .vitrine {
-    gap: 28px;
-    padding: 28px 24px 56px;
+    gap: 24px;
+    padding: 28px 24px 72px;
   }
 
   .slogan {
-    margin: 0;
+    margin-bottom: 12px;
     font-size: 34px;
   }
 
   .descricao {
-    display: none;
+    font-size: 15px;
   }
 
   .lado {
     place-items: start center;
-    margin-top: -24px;
-    padding: 40px 24px 64px;
+    overflow: visible;
+    margin-top: -40px;
+    padding: 0 16px 64px;
     border-left: none;
-    border-radius: 24px 24px 0 0;
+    background: transparent;
+  }
+
+  /* O botão de tema fica no canto do cartão. */
+  .acoes {
+    top: 20px;
+    right: 32px;
+    z-index: 1;
+  }
+
+  .cartao {
+    padding: 32px 24px 44px;
+    border-radius: 20px;
+  }
+
+  /* A marca já aparece na faixa do topo. */
+  .marcaCartao {
+    display: none;
+  }
+
+  .titulo {
+    font-size: 28px !important;
+  }
+
+  .campos .botao {
+    height: 54px;
   }
 }
