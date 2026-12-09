@@ -3,27 +3,13 @@ import type { Instituicao } from "@prumo/shared";
 import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
 import { useState } from "react";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
+import { Sigla } from "../../components/Sigla.tsx";
 import { useExcluirInstituicao, useInstituicoes } from "./api.ts";
 import { InstituicaoModal } from "./InstituicaoModal.tsx";
 import estilos from "./InstituicoesPage.module.css";
 
 /** undefined: modal fechado; null: nova instituição; objeto: edição. */
 type Edicao = Instituicao | null | undefined;
-
-const CORES = ["#10b981", "#6366f1", "#f59e0b", "#ec4899", "#0ea5e9", "#8b5cf6", "#f43f5e"];
-
-/** Cor fixa por nome, para a mesma instituição sempre ter a mesma cor. */
-function corDe(nome: string): string {
-  let soma = 0;
-  for (const letra of nome) soma += letra.charCodeAt(0);
-  return CORES[soma % CORES.length]!;
-}
-
-function iniciais(nome: string): string {
-  const palavras = nome.trim().split(/\s+/);
-  const letras = palavras.length > 1 ? palavras[0]![0]! + palavras[1]![0]! : nome.slice(0, 2);
-  return letras.toUpperCase();
-}
 
 /** Ex.: "5 instituições · 4 ativas". */
 function resumo(instituicoes: Instituicao[] | undefined): string | null {
@@ -89,9 +75,7 @@ export function InstituicoesPage() {
             className={`${estilos.cartao} ${instituicao.ativa ? "" : estilos.inativa}`}
           >
             <div className={estilos.topo}>
-              <span className={estilos.sigla} style={{ background: corDe(instituicao.nome) }}>
-                {iniciais(instituicao.nome)}
-              </span>
+              <Sigla nome={instituicao.nome} />
               <Dropdown
                 trigger={["click"]}
                 menu={{
