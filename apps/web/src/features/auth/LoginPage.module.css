@@ -1,0 +1,33 @@
+.pagina {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 16px;
+  background: radial-gradient(circle at 20% 0%, rgba(31, 92, 77, 0.1), transparent 45%), #f6f7f5;
+}
+
+.cartao {
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 28px;
+  background: #ffffff;
+  border: 1px solid #eceff0;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(20, 49, 42, 0.06);
+}
+
+.cabecalho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.cabecalho h3 {
+  margin: 14px 0 2px;
+}
+
+.alerta {
+  margin-bottom: 16px;
+}

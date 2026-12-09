@@ -1,0 +1,44 @@
+import type { LoginInput, UsuarioSessao } from "@prumo/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, api } from "../../lib/http.ts";
+
+export const CHAVE_SESSAO = ["sessao"];
+
+/** Usuário logado, ou null quando não há sessão válida. */
+export function useSessao() {
+  return useQuery({
+    queryKey: CHAVE_SESSAO,
+    queryFn: async () => {
+      try {
+        const { usuario } = await api<{ usuario: UsuarioSessao }>("/auth/sessao");
+        return usuario;
+      } catch (erro) {
+        if (erro instanceof ApiError && erro.status === 401) return null;
+        throw erro;
+      }
+    },
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export function useLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dados: LoginInput) =>
+      api<{ usuario: UsuarioSessao }>("/auth/login", { method: "POST", corpo: dados }),
+    onSuccess: ({ usuario }) => queryClient.setQueryData(CHAVE_SESSAO, usuario),
+  });
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
+    // Mesmo se a requisição falhar, a tela volta para o login e os dados em cache são apagados.
+    onSettled: () => {
+      queryClient.clear();
+      queryClient.setQueryData(CHAVE_SESSAO, null);
+    },
+  });
+}
