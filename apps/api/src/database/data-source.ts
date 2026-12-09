@@ -4,6 +4,7 @@ import { DataSource } from "typeorm";
 import { env } from "../config/env.ts";
 import { Sessao } from "../modules/auth/sessao.entity.ts";
 import { Usuario } from "../modules/auth/usuario.entity.ts";
+import { Instituicao } from "../modules/instituicoes/instituicao.entity.ts";
 import { SnakeNamingStrategy } from "./naming-strategy.ts";
 
 export const dataSource = new DataSource({
@@ -15,7 +16,7 @@ export const dataSource = new DataSource({
   password: env.DB_PASSWORD,
   namingStrategy: new SnakeNamingStrategy(),
   // Lista explícita: toda entidade nova precisa ser registrada aqui.
-  entities: [Usuario, Sessao],
+  entities: [Usuario, Sessao, Instituicao],
   migrations: [path.join(import.meta.dirname, "migrations/*.{ts,js}")],
   // O schema só muda por migrations revisadas, aplicadas pelo comando de deploy.
   synchronize: false,

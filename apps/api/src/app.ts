@@ -5,6 +5,7 @@ import { env } from "./config/env.ts";
 import { dataSource } from "./database/data-source.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
+import { instituicoesRoutes } from "./modules/instituicoes/instituicoes.routes.ts";
 import { errorHandler, rotaNaoEncontrada } from "./shared/http/error-handler.ts";
 import { criarLimitadores, semCache, verificarOrigem } from "./shared/http/seguranca.ts";
 import { httpLogger } from "./shared/logger.ts";
@@ -47,7 +48,7 @@ export function criarApp() {
 
   // Daqui para baixo, toda rota exige sessão válida.
   api.use(autenticar);
-  // Os módulos da Fase 1 serão registrados aqui.
+  api.use("/instituicoes", instituicoesRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

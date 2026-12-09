@@ -1,0 +1,47 @@
+import type { Instituicao as InstituicaoResposta, InstituicaoInput } from "@prumo/shared";
+import { Not, Raw } from "typeorm";
+import { dataSource } from "../../database/data-source.ts";
+import { AppError } from "../../shared/errors.ts";
+import { Instituicao } from "./instituicao.entity.ts";
+
+const repositorio = () => dataSource.getRepository(Instituicao);
+
+function paraResposta({ id, nome, ativa }: Instituicao): InstituicaoResposta {
+  return { id, nome, ativa };
+}
+
+/** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
+async function garantirNomeLivre(nome: string, ignorarId?: string): Promise<void> {
+  const existe = await repositorio().existsBy({
+    nome: Raw((coluna) => `lower(${coluna}) = lower(:nome)`, { nome }),
+    ...(ignorarId && { id: Not(ignorarId) }),
+  });
+  if (existe) throw new AppError("Já existe uma instituição com este nome.", 409);
+}
+
+async function buscar(id: string): Promise<Instituicao> {
+  const instituicao = await repositorio().findOneBy({ id });
+  if (!instituicao) throw new AppError("Instituição não encontrada.", 404);
+  return instituicao;
+}
+
+export async function listar(): Promise<InstituicaoResposta[]> {
+  const instituicoes = await repositorio().find({ order: { nome: "ASC" } });
+  return instituicoes.map(paraResposta);
+}
+
+export async function criar(dados: InstituicaoInput): Promise<InstituicaoResposta> {
+  await garantirNomeLivre(dados.nome);
+  return paraResposta(await repositorio().save(repositorio().create(dados)));
+}
+
+export async function atualizar(id: string, dados: InstituicaoInput): Promise<InstituicaoResposta> {
+  const instituicao = await buscar(id);
+  await garantirNomeLivre(dados.nome, id);
+  return paraResposta(await repositorio().save(repositorio().merge(instituicao, dados)));
+}
+
+/** Só exclui se nada usa a instituição; caso contrário, o banco recusa (409) e ela pode ser desativada. */
+export async function excluir(id: string): Promise<void> {
+  await repositorio().remove(await buscar(id));
+}
