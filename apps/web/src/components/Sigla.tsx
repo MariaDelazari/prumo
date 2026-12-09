@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { logoDoBanco } from "../lib/bancos.ts";
 import estilos from "./Sigla.module.css";
 
 /** Pares de cores (claro → escuro) para o degradê. */
@@ -29,10 +30,21 @@ interface Props {
   /** Define a cor e, sem `icone`, as iniciais exibidas. */
   nome: string;
   icone?: ReactNode;
+  /** Código ISPB: se o banco tiver logo, ele é mostrado no lugar das iniciais. */
+  ispb?: string | null;
 }
 
-/** Quadrado em degradê com as iniciais (ou um ícone) que identifica instituições e contas. */
-export function Sigla({ nome, icone }: Props) {
+/** Logo do banco ou, sem logo, quadrado em degradê com as iniciais (ou um ícone). */
+export function Sigla({ nome, icone, ispb }: Props) {
+  const logo = logoDoBanco(ispb);
+  if (logo) {
+    return (
+      <span className={`${estilos.sigla} ${estilos.logo}`}>
+        <img src={logo} alt="" />
+      </span>
+    );
+  }
+
   const [claro, escuro] = coresDe(nome);
   return (
     <span
