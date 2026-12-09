@@ -59,6 +59,7 @@ export function criarTema(escuro: boolean): ThemeConfig {
       Menu: {
         darkItemBg: LATERAL,
         darkItemColor: "#a1a1aa",
+        darkGroupTitleColor: "#71717a",
         darkItemHoverColor: "#fafafa",
         darkItemSelectedBg: "rgba(16, 185, 129, 0.16)",
         darkItemSelectedColor: "#34d399",
