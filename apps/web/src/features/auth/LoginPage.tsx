@@ -52,9 +52,6 @@ export function LoginPage() {
         </div>
 
         <div className={estilos.formulario}>
-          <div className={estilos.marcaCompacta}>
-            <Marca tamanho={40} />
-          </div>
           <Typography.Title level={2} className={estilos.titulo}>
             Entrar no Prumo
           </Typography.Title>

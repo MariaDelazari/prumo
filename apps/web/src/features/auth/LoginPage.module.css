@@ -64,11 +64,6 @@
   max-width: 380px;
 }
 
-.marcaCompacta {
-  display: none;
-  margin-bottom: 24px;
-}
-
 .titulo {
   margin: 0 0 6px !important;
   letter-spacing: -0.02em;
@@ -99,21 +94,32 @@
   font-size: 12px;
 }
 
-/* No celular, só o formulário. */
+/* No celular: a marca vira uma faixa no topo e o formulário sobe sobre ela. */
 @media (max-width: 900px) {
   .pagina {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
   }
 
   .vitrine {
+    gap: 28px;
+    padding: 28px 24px 56px;
+  }
+
+  .slogan {
+    margin: 0;
+    font-size: 34px;
+  }
+
+  .descricao {
     display: none;
   }
 
   .lado {
+    place-items: start center;
+    margin-top: -24px;
+    padding: 40px 24px 64px;
     border-left: none;
-  }
-
-  .marcaCompacta {
-    display: block;
+    border-radius: 24px 24px 0 0;
   }
 }
