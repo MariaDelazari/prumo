@@ -74,7 +74,6 @@ function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
       </div>
 
       <Menu
-        theme="dark"
         mode="inline"
         selectedKeys={[pathname]}
         items={ITENS_MENU}

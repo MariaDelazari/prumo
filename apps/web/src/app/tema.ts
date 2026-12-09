@@ -23,7 +23,8 @@ const CORES = {
   },
 };
 
-const LATERAL = "#09090b";
+const FONTE =
+  "'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 export function criarTema(escuro: boolean): ThemeConfig {
   const cor = escuro ? CORES.escuro : CORES.claro;
@@ -45,18 +46,21 @@ export function criarTema(escuro: boolean): ThemeConfig {
       // No escuro, texto escuro sobre o esmeralda claro fica mais legível que branco.
       ...(escuro && { colorTextLightSolid: "#04120c" }),
       borderRadius: 10,
-      fontFamily:
-        "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      fontFamily: FONTE,
       controlHeight: 38,
     },
     components: {
       Menu: {
-        darkItemBg: LATERAL,
-        darkItemColor: "#a1a1aa",
-        darkGroupTitleColor: "#71717a",
-        darkItemHoverColor: "#fafafa",
-        darkItemSelectedBg: "rgba(16, 185, 129, 0.16)",
-        darkItemSelectedColor: "#34d399",
+        itemBg: "transparent",
+        itemHeight: 38,
+        itemMarginInline: 0,
+        itemBorderRadius: 8,
+        itemColor: cor.textoSecundario,
+        itemHoverColor: cor.texto,
+        itemSelectedBg: "rgba(16, 185, 129, 0.12)",
+        itemSelectedColor: escuro ? "#34d399" : cor.primaria,
+        groupTitleColor: cor.textoSecundario,
+        groupTitleFontSize: 12,
       },
     },
   };

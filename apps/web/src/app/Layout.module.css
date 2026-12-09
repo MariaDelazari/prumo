@@ -4,7 +4,6 @@
   background: var(--cor-fundo);
 }
 
-/* Menu lateral: sempre escuro, nos dois temas. */
 .lateralFixa {
   position: sticky;
   top: 0;
@@ -20,7 +19,7 @@
   flex-direction: column;
   height: 100%;
   padding: 20px 12px 12px;
-  background: #09090b;
+  background: var(--cor-lateral);
 }
 
 .gaveta {
@@ -31,19 +30,20 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 12px 24px;
+  padding: 0 10px 28px;
 }
 
 .nome {
-  color: #fafafa;
-  font-size: 18px;
+  color: var(--cor-texto);
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .menu {
   flex: 1;
   border-inline-end: none !important;
+  font-weight: 500;
 }
 
 /* Cartão da conta, no pé do menu. */
@@ -51,10 +51,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px;
-  border: 1px solid #27272a;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--cor-borda);
   border-radius: 12px;
-  background: #131316;
+  background: var(--cor-fundo);
 }
 
 .avatar {
@@ -67,22 +67,13 @@
 .email {
   flex: 1;
   min-width: 0;
-  color: #d4d4d8 !important;
+  color: var(--cor-texto-secundario) !important;
   font-size: 13px;
 }
 
-/* Botões claros sobre o fundo escuro do menu. */
 .acoesConta {
   display: flex;
   flex: none;
-}
-
-.acoesConta button {
-  color: #a1a1aa !important;
-}
-
-.acoesConta button:hover {
-  color: #fafafa !important;
 }
 
 .topoCelular {
@@ -94,11 +85,8 @@
   gap: 10px;
   height: 56px;
   padding: 0 12px;
-  background: #09090b;
-}
-
-.topoCelular > button {
-  color: #fafafa !important;
+  border-bottom: 1px solid var(--cor-borda);
+  background: var(--cor-lateral);
 }
 
 .conteudo {
