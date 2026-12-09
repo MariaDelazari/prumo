@@ -1,3 +1,22 @@
+/* Cores para os CSS Modules; espelham `app/tema.ts`. */
+:root {
+  color-scheme: light;
+  --cor-fundo: #f6f8f7;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e3e8e5;
+  --cor-texto: #0a0f0d;
+  --cor-texto-secundario: #5f6b66;
+}
+
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --cor-fundo: #09090b;
+  --cor-superficie: #18181b;
+  --cor-borda: #27272a;
+  --cor-texto: #fafafa;
+  --cor-texto-secundario: #a1a1aa;
+}
+
 *,
 *::before,
 *::after {
@@ -7,6 +26,7 @@
 html,
 body {
   margin: 0;
+  background: var(--cor-fundo);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
