@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Variáveis de ambiente: nunca versionar
+.env
+.env.*
+!.env.example
+
+# Playwright
+test-results/
+playwright-report/
+
+.DS_Store
+*.log

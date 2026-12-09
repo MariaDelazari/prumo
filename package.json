@@ -1,0 +1,26 @@
+{
+  "name": "prumo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w @prumo/api",
+    "dev:web": "npm run dev -w @prumo/web",
+    "build": "npm run build -w @prumo/shared && npm run build -w @prumo/api && npm run build -w @prumo/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose -f infra/compose.dev.yml --env-file .env up -d --wait",
+    "db:down": "docker compose -f infra/compose.dev.yml --env-file .env down",
+    "migration:run": "npm run migration:run -w @prumo/api",
+    "usuario": "npm run usuario -w @prumo/api --"
+  }
+}
