@@ -81,7 +81,7 @@
 .titulo {
   color: var(--cor-texto);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .subtitulo {
@@ -89,11 +89,14 @@
   font-size: 13px;
 }
 
+/* O valor é o destaque da linha: maior e mais forte que o nome. */
 .valor {
   flex: none;
+  padding-left: 8px;
   color: var(--cor-texto);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   text-align: right;
 }

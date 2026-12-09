@@ -17,7 +17,7 @@ import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
-import { formatarData, formatarReais } from "../../lib/formatos.ts";
+import { formatarReais } from "../../lib/formatos.ts";
 import { useInstituicoes } from "../instituicoes/api.ts";
 import { useContas, useExcluirConta } from "./api.ts";
 import { ContaModal } from "./ContaModal.tsx";
@@ -61,7 +61,7 @@ export function ContasPage() {
   const { message, modal } = App.useApp();
   const [edicao, setEdicao] = useState<Edicao>(undefined);
 
-  const nomeInstituicao = (id: string | null) => instituicoes.find((i) => i.id === id)?.nome;
+  const instituicaoDe = (id: string | null) => instituicoes.find((i) => i.id === id);
 
   function confirmarExclusao(conta: Conta) {
     modal.confirm({
@@ -146,7 +146,7 @@ export function ContasPage() {
             total={<Valor centavos={somar(grupo.contas)} />}
           >
             {grupo.contas.map((conta) => {
-              const instituicao = nomeInstituicao(conta.instituicaoId);
+              const instituicao = instituicaoDe(conta.instituicaoId);
               return (
                 <ItemLista
                   key={conta.id}
@@ -154,13 +154,13 @@ export function ContasPage() {
                   aoAbrir={() => setEdicao(conta)}
                   sigla={
                     instituicao ? (
-                      <Sigla nome={instituicao} />
+                      <Sigla nome={instituicao.nome} ispb={instituicao.ispb} />
                     ) : (
                       <Sigla nome={conta.nome} icone={ICONES[conta.tipo]} />
                     )
                   }
                   titulo={conta.nome}
-                  subtitulo={`${instituicao ?? NOMES_TIPO_CONTA[conta.tipo]} · desde ${formatarData(conta.dataSaldoInicial)}`}
+                  subtitulo={instituicao?.nome ?? NOMES_TIPO_CONTA[conta.tipo]}
                   valor={<Valor centavos={conta.saldoInicial} />}
                   acoes={
                     <Dropdown
