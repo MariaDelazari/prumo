@@ -50,17 +50,17 @@ export function criarTema(escuro: boolean): ThemeConfig {
       controlHeight: 38,
     },
     components: {
+      // O menu lateral é sempre escuro, nos dois temas.
       Menu: {
-        itemBg: "transparent",
+        darkItemBg: "#09090b",
+        darkItemColor: "#a1a1aa",
+        darkGroupTitleColor: "#71717a",
+        darkItemHoverColor: "#fafafa",
+        darkItemSelectedBg: "rgba(16, 185, 129, 0.16)",
+        darkItemSelectedColor: "#34d399",
         itemHeight: 38,
         itemMarginInline: 0,
         itemBorderRadius: 8,
-        itemColor: cor.textoSecundario,
-        itemHoverColor: cor.texto,
-        itemSelectedBg: "rgba(16, 185, 129, 0.12)",
-        itemSelectedColor: escuro ? "#34d399" : cor.primaria,
-        groupTitleColor: cor.textoSecundario,
-        groupTitleFontSize: 12,
       },
     },
   };

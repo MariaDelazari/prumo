@@ -1,4 +1,4 @@
-import { BankOutlined, HomeOutlined, LogoutOutlined, MenuOutlined } from "@ant-design/icons";
+import { HomeOutlined, LogoutOutlined, MenuOutlined, WalletOutlined } from "@ant-design/icons";
 import { Avatar, Button, Drawer, Grid, Menu, Tooltip, Typography } from "antd";
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
@@ -12,9 +12,17 @@ const ITENS_MENU = [
   {
     type: "group" as const,
     label: "Cadastros",
-    children: [{ key: "/instituicoes", icon: <BankOutlined />, label: "Instituições" }],
+    children: [
+      // Cadastros auxiliares (ex.: instituições) ficam em "Mais ações" da tela de contexto.
+      { key: "/contas", icon: <WalletOutlined />, label: "Contas" },
+    ],
   },
 ];
+
+/** "/contas/instituicoes" mantém "Contas" destacado no menu. */
+function menuAtivo(pathname: string): string {
+  return pathname === "/" ? "/" : `/${pathname.split("/")[1]}`;
+}
 
 /** Menu lateral fixo em telas grandes; em telas menores, gaveta aberta pelo topo. */
 export function Layout() {
@@ -74,8 +82,9 @@ function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
       </div>
 
       <Menu
+        theme="dark"
         mode="inline"
-        selectedKeys={[pathname]}
+        selectedKeys={[menuAtivo(pathname)]}
         items={ITENS_MENU}
         className={estilos.menu}
         onClick={({ key }) => {
