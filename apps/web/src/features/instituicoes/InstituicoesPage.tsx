@@ -67,7 +67,7 @@ export function InstituicoesPage() {
             key={instituicao.id}
             inativo={!instituicao.ativa}
             aoAbrir={() => setEdicao(instituicao)}
-            sigla={<Sigla nome={instituicao.nome} />}
+            sigla={<Sigla nome={instituicao.nome} ispb={instituicao.ispb} />}
             titulo={instituicao.nome}
             subtitulo={descricao(instituicao)}
             acoes={
