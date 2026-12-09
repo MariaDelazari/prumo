@@ -50,12 +50,6 @@ export function criarTema(escuro: boolean): ThemeConfig {
       controlHeight: 38,
     },
     components: {
-      Layout: {
-        siderBg: LATERAL,
-        headerBg: escuro ? CORES.escuro.fundo : CORES.claro.superficie,
-        headerHeight: 56,
-        headerPadding: "0 24px",
-      },
       Menu: {
         darkItemBg: LATERAL,
         darkItemColor: "#a1a1aa",

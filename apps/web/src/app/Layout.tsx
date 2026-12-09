@@ -1,5 +1,5 @@
 import { BankOutlined, HomeOutlined, LogoutOutlined, MenuOutlined } from "@ant-design/icons";
-import { Button, Drawer, Grid, Layout as AntLayout, Menu, Typography } from "antd";
+import { Avatar, Button, Drawer, Grid, Menu, Tooltip, Typography } from "antd";
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { BotaoTema } from "../components/BotaoTema.tsx";
@@ -15,83 +15,95 @@ const ITENS_MENU = [
     children: [{ key: "/instituicoes", icon: <BankOutlined />, label: "Instituições" }],
   },
 ];
-const LARGURA_MENU = 232;
 
-/** Telas grandes: menu lateral fixo. Telas menores: menu em gaveta, aberto pelo botão do topo. */
+/** Menu lateral fixo em telas grandes; em telas menores, gaveta aberta pelo topo. */
 export function Layout() {
-  const { data: usuario } = useSessao();
-  const logout = useLogout();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
   const telaGrande = Grid.useBreakpoint().lg;
   const [gavetaAberta, setGavetaAberta] = useState(false);
 
-  const navegacao = (
-    <>
-      <div className={estilos.marca}>
-        <Marca tamanho={28} />
-        <span>Prumo</span>
-      </div>
-      <Menu
-        theme="dark"
-        mode="inline"
-        selectedKeys={[pathname]}
-        items={ITENS_MENU}
-        onClick={({ key }) => {
-          setGavetaAberta(false);
-          navigate(key);
-        }}
-      />
-    </>
-  );
+  const lateral = <Lateral aoNavegar={() => setGavetaAberta(false)} />;
 
   return (
-    <AntLayout className={estilos.raiz}>
+    <div className={estilos.raiz}>
       {telaGrande ? (
-        <AntLayout.Sider width={LARGURA_MENU} className={estilos.lateral}>
-          {navegacao}
-        </AntLayout.Sider>
+        <aside className={estilos.lateralFixa}>{lateral}</aside>
       ) : (
-        <Drawer
-          placement="left"
-          size={LARGURA_MENU}
-          open={gavetaAberta}
-          onClose={() => setGavetaAberta(false)}
-          closable={false}
-          classNames={{ body: estilos.gaveta }}
-        >
-          {navegacao}
-        </Drawer>
-      )}
-
-      <AntLayout>
-        <AntLayout.Header className={estilos.topo}>
-          {!telaGrande && (
+        <>
+          <header className={estilos.topoCelular}>
             <Button
               type="text"
               icon={<MenuOutlined />}
               aria-label="Abrir menu"
               onClick={() => setGavetaAberta(true)}
             />
-          )}
-          <div className={estilos.espaco} />
-          <Typography.Text type="secondary" ellipsis className={estilos.email}>
-            {usuario?.email}
-          </Typography.Text>
-          <BotaoTema />
-          <Button
-            type="text"
-            icon={<LogoutOutlined />}
-            loading={logout.isPending}
-            onClick={() => logout.mutate()}
+            <Marca tamanho={26} />
+            <span className={estilos.nome}>Prumo</span>
+          </header>
+          <Drawer
+            placement="left"
+            size={260}
+            open={gavetaAberta}
+            onClose={() => setGavetaAberta(false)}
+            closable={false}
+            classNames={{ body: estilos.gaveta }}
           >
-            Sair
-          </Button>
-        </AntLayout.Header>
-        <AntLayout.Content className={estilos.conteudo}>
-          <Outlet />
-        </AntLayout.Content>
-      </AntLayout>
-    </AntLayout>
+            {lateral}
+          </Drawer>
+        </>
+      )}
+
+      <main className={estilos.conteudo}>
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
+  const { data: usuario } = useSessao();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const email = usuario?.email ?? "";
+
+  return (
+    <div className={estilos.lateral}>
+      <div className={estilos.marca}>
+        <Marca tamanho={30} />
+        <span className={estilos.nome}>Prumo</span>
+      </div>
+
+      <Menu
+        theme="dark"
+        mode="inline"
+        selectedKeys={[pathname]}
+        items={ITENS_MENU}
+        className={estilos.menu}
+        onClick={({ key }) => {
+          aoNavegar();
+          navigate(key);
+        }}
+      />
+
+      <div className={estilos.conta}>
+        <Avatar className={estilos.avatar}>{email.charAt(0).toUpperCase()}</Avatar>
+        <Typography.Text ellipsis={{ tooltip: email }} className={estilos.email}>
+          {email}
+        </Typography.Text>
+        <div className={estilos.acoesConta}>
+          <BotaoTema />
+          <Tooltip title="Sair">
+            <Button
+              type="text"
+              shape="circle"
+              aria-label="Sair"
+              icon={<LogoutOutlined />}
+              loading={logout.isPending}
+              onClick={() => logout.mutate()}
+            />
+          </Tooltip>
+        </div>
+      </div>
+    </div>
   );
 }

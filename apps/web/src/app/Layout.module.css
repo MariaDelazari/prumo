@@ -1,57 +1,116 @@
 .raiz {
+  display: flex;
   min-height: 100vh;
+  background: var(--cor-fundo);
+}
+
+/* Menu lateral: sempre escuro, nos dois temas. */
+.lateralFixa {
+  position: sticky;
+  top: 0;
+  flex: none;
+  /* Largura fixa: o e-mail longo é cortado com reticências em vez de alargar o menu. */
+  width: 248px;
+  height: 100vh;
+  border-right: 1px solid var(--cor-borda);
+}
+
+.lateral {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 20px 12px 12px;
+  background: #09090b;
+}
+
+.gaveta {
+  padding: 0 !important;
 }
 
 .marca {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
-  padding: 0 20px;
+  padding: 0 12px 24px;
+}
+
+.nome {
   color: #fafafa;
   font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.lateral {
-  border-right: 1px solid var(--cor-borda);
+.menu {
+  flex: 1;
+  border-inline-end: none !important;
 }
 
-/* A gaveta usa o mesmo fundo do menu lateral. */
-.gaveta {
-  padding: 0 !important;
-  background: #09090b;
-}
-
-.topo {
+/* Cartão da conta, no pé do menu. */
+.conta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  border-bottom: 1px solid var(--cor-borda);
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  background: #131316;
 }
 
-.espaco {
-  flex: 1;
+.avatar {
+  flex: none;
+  color: #04120c;
+  background: #10b981;
+  font-weight: 700;
 }
 
 .email {
+  flex: 1;
   min-width: 0;
+  color: #d4d4d8 !important;
+  font-size: 13px;
+}
+
+/* Botões claros sobre o fundo escuro do menu. */
+.acoesConta {
+  display: flex;
+  flex: none;
+}
+
+.acoesConta button {
+  color: #a1a1aa !important;
+}
+
+.acoesConta button:hover {
+  color: #fafafa !important;
+}
+
+.topoCelular {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 12px;
+  background: #09090b;
+}
+
+.topoCelular > button {
+  color: #fafafa !important;
 }
 
 .conteudo {
-  width: 100%;
-  max-width: 1200px;
+  flex: 1;
+  min-width: 0;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 40px 48px;
 }
 
-@media (max-width: 600px) {
-  .topo {
-    padding: 0 12px;
-  }
-
+@media (max-width: 991px) {
   .conteudo {
-    padding: 16px;
+    padding: 80px 16px 24px;
   }
 }
