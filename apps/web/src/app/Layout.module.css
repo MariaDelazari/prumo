@@ -14,6 +14,10 @@
   letter-spacing: 0.01em;
 }
 
+.lateral {
+  border-right: 1px solid var(--cor-borda);
+}
+
 /* A gaveta usa o mesmo fundo do menu lateral. */
 .gaveta {
   padding: 0 !important;

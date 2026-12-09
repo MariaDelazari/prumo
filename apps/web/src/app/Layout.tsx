@@ -1,4 +1,4 @@
-import { HomeOutlined, LogoutOutlined, MenuOutlined } from "@ant-design/icons";
+import { BankOutlined, HomeOutlined, LogoutOutlined, MenuOutlined } from "@ant-design/icons";
 import { Button, Drawer, Grid, Layout as AntLayout, Menu, Typography } from "antd";
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
@@ -7,7 +7,14 @@ import { Marca } from "../components/Marca.tsx";
 import { useLogout, useSessao } from "../features/auth/api.ts";
 import estilos from "./Layout.module.css";
 
-const ITENS_MENU = [{ key: "/", icon: <HomeOutlined />, label: "Início" }];
+const ITENS_MENU = [
+  { key: "/", icon: <HomeOutlined />, label: "Início" },
+  {
+    type: "group" as const,
+    label: "Cadastros",
+    children: [{ key: "/instituicoes", icon: <BankOutlined />, label: "Instituições" }],
+  },
+];
 const LARGURA_MENU = 232;
 
 /** Telas grandes: menu lateral fixo. Telas menores: menu em gaveta, aberto pelo botão do topo. */
@@ -41,7 +48,9 @@ export function Layout() {
   return (
     <AntLayout className={estilos.raiz}>
       {telaGrande ? (
-        <AntLayout.Sider width={LARGURA_MENU}>{navegacao}</AntLayout.Sider>
+        <AntLayout.Sider width={LARGURA_MENU} className={estilos.lateral}>
+          {navegacao}
+        </AntLayout.Sider>
       ) : (
         <Drawer
           placement="left"

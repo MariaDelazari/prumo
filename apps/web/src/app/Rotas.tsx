@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router";
 import { useSessao } from "../features/auth/api.ts";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { InicioPage } from "../features/inicio/InicioPage.tsx";
+import { InstituicoesPage } from "../features/instituicoes/InstituicoesPage.tsx";
 import { Layout } from "./Layout.tsx";
 
 /** Só deixa passar quem tem (rotas protegidas) ou não tem (login) sessão. */
@@ -36,6 +37,7 @@ export function Rotas() {
       <Route element={<ExigirSessao logado />}>
         <Route element={<Layout />}>
           <Route index element={<InicioPage />} />
+          <Route path="instituicoes" element={<InstituicoesPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
