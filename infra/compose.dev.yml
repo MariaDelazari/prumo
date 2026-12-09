@@ -1,0 +1,44 @@
+# Ambiente de desenvolvimento: só os bancos rodam no Docker.
+# A API e o frontend rodam com Node local (hot reload mais rápido).
+name: prumo-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?defina DB_NAME no .env}
+      POSTGRES_USER: ${DB_USER:?defina DB_USER no .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+    ports:
+      # Apenas localhost: o banco nunca fica acessível pela rede.
+      - "127.0.0.1:${DB_PORT:-5450}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Banco descartável dos testes automatizados: dados em memória (tmpfs),
+  # sem senha e acessível só em localhost. É recriado a cada execução dos testes.
+  db-test:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: prumo_test
+      POSTGRES_USER: prumo_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5451:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    command: ["postgres", "-c", "fsync=off", "-c", "full_page_writes=off"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prumo_test -d prumo_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db_data:
