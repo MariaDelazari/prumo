@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lerBigint } from "./bigint.ts";
+import { lerBigint } from "./tipos-pg.ts";
 
 describe("lerBigint", () => {
   it("converte centavos, inclusive negativos", () => {
