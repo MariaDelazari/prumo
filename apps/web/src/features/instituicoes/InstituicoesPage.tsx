@@ -3,7 +3,9 @@ import type { Instituicao } from "@prumo/shared";
 import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
 import { useState } from "react";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
+import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
+import { useContas } from "../contas/api.ts";
 import { useExcluirInstituicao, useInstituicoes } from "./api.ts";
 import { InstituicaoModal } from "./InstituicaoModal.tsx";
 import estilos from "./InstituicoesPage.module.css";
@@ -11,24 +13,23 @@ import estilos from "./InstituicoesPage.module.css";
 /** undefined: modal fechado; null: nova instituição; objeto: edição. */
 type Edicao = Instituicao | null | undefined;
 
-/** Ex.: "5 instituições · 4 ativas". */
-function resumo(instituicoes: Instituicao[] | undefined): string | null {
-  if (!instituicoes?.length) return null;
-  const total = instituicoes.length;
-  const ativas = instituicoes.filter((i) => i.ativa).length;
-  return `${total} ${total === 1 ? "instituição" : "instituições"} · ${ativas} ${ativas === 1 ? "ativa" : "ativas"}`;
-}
-
 export function InstituicoesPage() {
   const { data: instituicoes, isPending, isError, refetch } = useInstituicoes();
+  const { data: contas = [] } = useContas();
   const excluir = useExcluirInstituicao();
   const { message, modal } = App.useApp();
   const [edicao, setEdicao] = useState<Edicao>(undefined);
 
+  function descricao(instituicao: Instituicao): string {
+    const quantidade = contas.filter((c) => c.instituicaoId === instituicao.id).length;
+    const texto = quantidade === 1 ? "1 conta" : `${quantidade || "Nenhuma"} contas`;
+    return instituicao.ativa ? texto : `${texto} · Inativa`;
+  }
+
   function confirmarExclusao(instituicao: Instituicao) {
     modal.confirm({
       title: `Excluir ${instituicao.nome}?`,
-      content: "Se ela já estiver em uso, desative em vez de excluir.",
+      content: "Se ela já tiver contas, desative em vez de excluir.",
       okText: "Excluir",
       okButtonProps: { danger: true },
       cancelText: "Cancelar",
@@ -39,12 +40,6 @@ export function InstituicoesPage() {
         ),
     });
   }
-
-  const botaoNova = (
-    <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
-      Nova instituição
-    </Button>
-  );
 
   function conteudo() {
     if (isPending) return <Skeleton active />;
@@ -62,20 +57,19 @@ export function InstituicoesPage() {
         <Empty
           className={estilos.vazio}
           description="Cadastre os bancos e instituições onde você tem contas."
-        >
-          {botaoNova}
-        </Empty>
+        />
       );
     }
     return (
-      <div className={estilos.grade}>
+      <GrupoLista titulo={`${instituicoes.length} cadastradas`}>
         {instituicoes.map((instituicao) => (
-          <article
+          <ItemLista
             key={instituicao.id}
-            className={`${estilos.cartao} ${instituicao.ativa ? "" : estilos.inativa}`}
-          >
-            <div className={estilos.topo}>
-              <Sigla nome={instituicao.nome} />
+            inativo={!instituicao.ativa}
+            sigla={<Sigla nome={instituicao.nome} />}
+            titulo={instituicao.nome}
+            subtitulo={descricao(instituicao)}
+            acoes={
               <Dropdown
                 trigger={["click"]}
                 menu={{
@@ -89,29 +83,28 @@ export function InstituicoesPage() {
               >
                 <Button
                   type="text"
-                  size="small"
                   icon={<MoreOutlined />}
                   aria-label={`Ações de ${instituicao.nome}`}
                 />
               </Dropdown>
-            </div>
-            <strong className={estilos.nome}>{instituicao.nome}</strong>
-            <span className={estilos.situacao}>
-              <span className={estilos.ponto} />
-              {instituicao.ativa ? "Ativa" : "Inativa"}
-            </span>
-          </article>
+            }
+          />
         ))}
-      </div>
+      </GrupoLista>
     );
   }
 
   return (
     <>
       <CabecalhoPagina
+        voltar={{ para: "/contas", rotulo: "Contas" }}
         titulo="Instituições"
-        descricao={resumo(instituicoes) ?? "Bancos e instituições onde ficam suas contas."}
-        acoes={instituicoes?.length ? botaoNova : undefined}
+        descricao="Bancos e instituições onde ficam suas contas."
+        acoes={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
+            Nova instituição
+          </Button>
+        }
       />
       {conteudo()}
       {edicao !== undefined && (
