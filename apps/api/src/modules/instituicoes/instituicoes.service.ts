@@ -25,6 +25,12 @@ async function buscar(id: string): Promise<Instituicao> {
   return instituicao;
 }
 
+/** Usado por outros módulos (ex.: contas) antes de vincular algo a uma instituição. */
+export async function garantirAtiva(id: string): Promise<void> {
+  const ativa = await repositorio().existsBy({ id, ativa: true });
+  if (!ativa) throw new AppError("Selecione uma instituição ativa.", 422);
+}
+
 export async function listar(): Promise<InstituicaoResposta[]> {
   const instituicoes = await repositorio().find({ order: { nome: "ASC" } });
   return instituicoes.map(paraResposta);
