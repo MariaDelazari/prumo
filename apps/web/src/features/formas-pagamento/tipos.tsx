@@ -1,26 +1,26 @@
-import {
-  BarcodeOutlined,
-  CreditCardFilled,
-  CreditCardOutlined,
-  EllipsisOutlined,
-  QrcodeOutlined,
-  ScheduleOutlined,
-  SwapOutlined,
-  WalletOutlined,
-} from "@ant-design/icons";
 import type { TipoFormaPagamento } from "@prumo/shared";
+import {
+  ArrowLeftRight,
+  Banknote,
+  Barcode,
+  CalendarSync,
+  CreditCard,
+  Ellipsis,
+  QrCode,
+  WalletCards,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { type OpcaoCartao, SeletorCartoes } from "../../components/SeletorCartoes.tsx";
 
 export const ICONES_FORMA_PAGAMENTO: Record<TipoFormaPagamento, ReactNode> = {
-  dinheiro: <WalletOutlined />,
-  pix: <QrcodeOutlined />,
-  debito: <CreditCardOutlined />,
-  credito: <CreditCardFilled />,
-  boleto: <BarcodeOutlined />,
-  transferencia: <SwapOutlined />,
-  debito_automatico: <ScheduleOutlined />,
-  outra: <EllipsisOutlined />,
+  dinheiro: <Banknote />,
+  pix: <QrCode />,
+  debito: <CreditCard />,
+  credito: <WalletCards />,
+  boleto: <Barcode />,
+  transferencia: <ArrowLeftRight />,
+  debito_automatico: <CalendarSync />,
+  outra: <Ellipsis />,
 };
 
 /** Uma cor por tipo (claro → escuro), para reconhecer de relance. */

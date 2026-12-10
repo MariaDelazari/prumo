@@ -3,6 +3,7 @@ import {
   type FormaPagamento,
   NOMES_TIPO_FORMA_PAGAMENTO,
   TIPOS_FORMA_PAGAMENTO,
+  type UsoFormaPagamento,
 } from "@prumo/shared";
 import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
 import { useState } from "react";
@@ -15,6 +16,13 @@ import { FormaPagamentoModal } from "./FormaPagamentoModal.tsx";
 import estilos from "./FormasPagamentoPage.module.css";
 import { CORES_FORMA_PAGAMENTO, ICONES_FORMA_PAGAMENTO } from "./tipos.tsx";
 
+/** Rótulo curto do uso, mostrado à direita da linha. */
+const ROTULO_USO: Record<UsoFormaPagamento, string> = {
+  pagamentos: "Pagar",
+  recebimentos: "Receber",
+  ambos: "Pagar e receber",
+};
+
 /** undefined: modal fechado; null: nova forma; objeto: edição. */
 type Edicao = FormaPagamento | null | undefined;
 
@@ -25,15 +33,11 @@ export function FormasPagamentoPage() {
   const { message, modal } = App.useApp();
   const [edicao, setEdicao] = useState<Edicao>(undefined);
 
-  /** Tipo (se o nome não o repetir), conta padrão e situação. */
+  /** Tipo (se o nome não o repetir), conta e situação. */
   function descricao(forma: FormaPagamento): string {
     const tipo = NOMES_TIPO_FORMA_PAGAMENTO[forma.tipo];
     const conta = contas.find((c) => c.id === forma.contaId);
-    const partes = [
-      forma.nome === tipo ? null : tipo,
-      conta ? `Conta: ${conta.nome}` : "Sem conta padrão",
-      forma.ativa ? null : "Inativa",
-    ];
+    const partes = [forma.nome === tipo ? null : tipo, conta?.nome, forma.ativa ? null : "Inativa"];
     return partes.filter(Boolean).join(" · ");
   }
 
@@ -67,8 +71,17 @@ export function FormasPagamentoPage() {
       return (
         <Empty
           className={estilos.vazio}
-          description="Cadastre como você paga: PIX, débito, dinheiro..."
-        />
+          description="Cadastre como você paga e recebe, ligado à conta de cada banco: PIX Nubank, Boleto Sicredi, dinheiro da carteira..."
+        >
+          <Button
+            type="primary"
+            size="large"
+            icon={<PlusOutlined />}
+            onClick={() => setEdicao(null)}
+          >
+            Cadastrar a primeira
+          </Button>
+        </Empty>
       );
     }
     // Na ordem dos tipos (Dinheiro, PIX, Débito...) e, dentro de cada um, por nome.
@@ -93,6 +106,7 @@ export function FormasPagamentoPage() {
             }
             titulo={forma.nome}
             subtitulo={descricao(forma)}
+            valor={<span className={estilos.uso}>{ROTULO_USO[forma.uso]}</span>}
             acoes={
               <Dropdown
                 trigger={["click"]}

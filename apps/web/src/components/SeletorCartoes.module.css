@@ -37,6 +37,12 @@
 
 .icone {
   font-size: 20px;
+  line-height: 0;
+}
+
+.icone svg {
+  width: 21px;
+  height: 21px;
 }
 
 .marcada {

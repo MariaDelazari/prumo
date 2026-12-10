@@ -1,13 +1,21 @@
 import {
+  detalhesVazios,
   type FormaPagamento,
   type FormaPagamentoInput,
   formaPagamentoSchema,
+  NOMES_TIPO_CHAVE_PIX,
   NOMES_TIPO_FORMA_PAGAMENTO,
+  TIPOS_CHAVE_PIX,
+  type TipoFormaPagamento,
 } from "@prumo/shared";
-import { App, Form, Input, Modal, Select, Switch } from "antd";
+import { App, Form, Input, InputNumber, Modal, Segmented, Select, Switch } from "antd";
+import { CampoPercentual } from "../../components/CampoPercentual.tsx";
+import { Sigla } from "../../components/Sigla.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useContas } from "../contas/api.ts";
+import { useInstituicoes } from "../instituicoes/api.ts";
 import { useSalvarFormaPagamento } from "./api.ts";
+import estilos from "./FormaPagamentoModal.module.css";
 import { SeletorTipoFormaPagamento } from "./tipos.tsx";
 
 interface Props {
@@ -16,25 +24,70 @@ interface Props {
   onFechar: () => void;
 }
 
-const NOVA: FormaPagamentoInput = { nome: "", tipo: "pix", contaId: null, ativa: true };
+const NOVA: FormaPagamentoInput = {
+  nome: "",
+  tipo: "pix",
+  uso: "ambos",
+  contaId: null,
+  detalhes: { tipoChave: null, chave: null },
+  observacao: null,
+  ativa: true,
+};
+
+const USOS = [
+  { value: "pagamentos", label: "Pagar" },
+  { value: "recebimentos", label: "Receber" },
+  { value: "ambos", label: "Os dois" },
+];
+
+const PLACEHOLDER_CHAVE: Record<string, string> = {
+  cpf: "Só números, 11 dígitos",
+  cnpj: "Só números, 14 dígitos",
+  email: "voce@exemplo.com",
+  telefone: "+5551999998888",
+  aleatoria: "Chave de 36 caracteres",
+};
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className={estilos.secao}>
+      <h3>{titulo}</h3>
+      {children}
+    </section>
+  );
+}
 
 export function FormaPagamentoModal({ forma, onFechar }: Props) {
   const [form] = Form.useForm<FormaPagamentoInput>();
-  const tipo = Form.useWatch("tipo", form);
+  const tipo: TipoFormaPagamento | undefined = Form.useWatch("tipo", form);
+  const uso = Form.useWatch("uso", form);
+  const tipoChave = Form.useWatch(["detalhes", "tipoChave"], form);
   const salvar = useSalvarFormaPagamento();
   const { data: contas = [] } = useContas();
+  const { data: instituicoes = [] } = useInstituicoes();
   const { message } = App.useApp();
+
+  // Dados de PIX e boleto servem para receber; quem só paga não precisa deles.
+  const recebe = uso !== "pagamentos";
 
   // Só contas ativas, mais a atual da forma (que pode ter sido desativada depois).
   const opcoesConta = contas
     .filter((c) => c.ativa || c.id === forma?.contaId)
-    .map((c) => ({ value: c.id, label: c.nome }));
+    .map((c) => {
+      const instituicao = instituicoes.find((i) => i.id === c.instituicaoId);
+      return { value: c.id, label: c.nome, banco: instituicao?.nome, ispb: instituicao?.ispb };
+    });
 
   function enviar(valores: FormaPagamentoInput) {
-    // Campo limpo ou escondido (crédito) chega como undefined; a API espera null.
+    // Campos escondidos não chegam em `valores`: completa com os vazios do tipo.
+    const detalhes = recebe
+      ? { ...detalhesVazios(valores.tipo), ...valores.detalhes }
+      : detalhesVazios(valores.tipo);
     const dados = validarFormulario(form, formaPagamentoSchema, {
       ...valores,
       contaId: valores.contaId ?? null,
+      observacao: valores.observacao || null,
+      detalhes,
       ativa: valores.ativa ?? true,
     });
     if (!dados) return;
@@ -58,7 +111,7 @@ export function FormaPagamentoModal({ forma, onFechar }: Props) {
       title={forma ? "Editar forma de pagamento" : "Nova forma de pagamento"}
       okText="Salvar"
       cancelText="Cancelar"
-      width={560}
+      width={620}
       confirmLoading={salvar.isPending}
       onOk={() => form.submit()}
       onCancel={onFechar}
@@ -67,12 +120,12 @@ export function FormaPagamentoModal({ forma, onFechar }: Props) {
         form={form}
         layout="vertical"
         requiredMark={false}
-        style={{ marginTop: 20 }}
+        className={estilos.formulario}
         initialValues={forma ?? NOVA}
         onFinish={enviar}
         onValuesChange={(mudou: Partial<FormaPagamentoInput>) => {
           if (!mudou.tipo) return;
-          // Crédito vai para a fatura do cartão, não sai de uma conta.
+          form.setFieldValue("detalhes", detalhesVazios(mudou.tipo));
           if (mudou.tipo === "credito") form.setFieldValue("contaId", null);
           // Sem nome ainda, sugere o do tipo escolhido.
           if (!form.getFieldValue("nome")) {
@@ -84,26 +137,124 @@ export function FormaPagamentoModal({ forma, onFechar }: Props) {
           <SeletorTipoFormaPagamento />
         </Form.Item>
 
-        <Form.Item label="Nome" name="nome">
-          <Input maxLength={60} placeholder="Ex.: PIX Nubank, Débito Itaú" />
-        </Form.Item>
+        <div className={estilos.linha}>
+          <Form.Item label="Nome" name="nome">
+            <Input maxLength={60} placeholder="Ex.: Boleto Sicredi, PIX Nubank" />
+          </Form.Item>
+          <Form.Item label="Usar para" name="uso">
+            <Segmented block options={USOS} />
+          </Form.Item>
+        </div>
 
-        {tipo !== "credito" && (
-          <Form.Item
-            label="Conta padrão"
-            name="contaId"
-            extra="Já vem escolhida ao lançar; dá para trocar em cada lançamento."
-          >
+        {tipo === "credito" ? (
+          <p className={estilos.aviso}>
+            O cartão e a fatura são ligados a esta forma quando chegarmos aos cartões de crédito.
+          </p>
+        ) : (
+          <Form.Item label="Conta" name="contaId" extra="Por onde o dinheiro entra ou sai.">
             <Select
-              allowClear
               showSearch
               optionFilterProp="label"
-              placeholder="Nenhuma"
+              placeholder="Selecione a conta"
               options={opcoesConta}
-              notFoundContent="Nenhuma conta cadastrada."
+              optionRender={({ data }) => (
+                <span className={estilos.opcao}>
+                  <Sigla nome={data.banco ?? data.label} ispb={data.ispb} />
+                  <span>
+                    {data.label}
+                    {data.banco && <small>{data.banco}</small>}
+                  </span>
+                </span>
+              )}
+              notFoundContent="Cadastre uma conta antes, em Contas."
             />
           </Form.Item>
         )}
+
+        {tipo === "pix" && recebe && (
+          <Secao titulo="Para receber por PIX">
+            <div className={estilos.linha}>
+              <Form.Item label="Tipo da chave" name={["detalhes", "tipoChave"]}>
+                <Select
+                  allowClear
+                  placeholder="Selecione"
+                  options={TIPOS_CHAVE_PIX.map((t) => ({
+                    value: t,
+                    label: NOMES_TIPO_CHAVE_PIX[t],
+                  }))}
+                />
+              </Form.Item>
+              <Form.Item label="Chave" name={["detalhes", "chave"]}>
+                <Input
+                  maxLength={77}
+                  placeholder={PLACEHOLDER_CHAVE[tipoChave] ?? "Sua chave PIX"}
+                />
+              </Form.Item>
+            </div>
+          </Secao>
+        )}
+
+        {tipo === "boleto" && recebe && (
+          <Secao titulo="Para emitir boletos">
+            <div className={estilos.tres}>
+              <Form.Item label="Agência / cooperativa" name={["detalhes", "agencia"]}>
+                <Input inputMode="numeric" maxLength={5} placeholder="Ex.: 0100" />
+              </Form.Item>
+              <Form.Item label="Posto" name={["detalhes", "posto"]}>
+                <Input inputMode="numeric" maxLength={2} placeholder="Ex.: 02" />
+              </Form.Item>
+              <Form.Item label="Código do beneficiário" name={["detalhes", "codigoBeneficiario"]}>
+                <Input inputMode="numeric" maxLength={12} placeholder="Convênio" />
+              </Form.Item>
+            </div>
+            <div className={estilos.linha}>
+              <Form.Item label="Juros ao mês" name={["detalhes", "juros"]}>
+                <CampoPercentual placeholder="Ex.: 1" />
+              </Form.Item>
+              <Form.Item label="Multa por atraso" name={["detalhes", "multa"]}>
+                <CampoPercentual placeholder="Ex.: 2" />
+              </Form.Item>
+              <Form.Item label="Protestar após" name={["detalhes", "diasProtesto"]}>
+                <InputNumber
+                  min={0}
+                  max={90}
+                  suffix="dias"
+                  placeholder="Não protestar"
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+              <Form.Item label="Aceitar após vencer" name={["detalhes", "diasValidade"]}>
+                <InputNumber
+                  min={0}
+                  max={60}
+                  suffix="dias"
+                  placeholder="Não aceitar"
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+            </div>
+            <Form.Item
+              name={["detalhes", "comPix"]}
+              valuePropName="checked"
+              label="Boleto com QR Code PIX"
+              extra="O pagador escolhe entre o código de barras e o PIX."
+            >
+              <Switch />
+            </Form.Item>
+            <p className={estilos.nota}>
+              As credenciais de integração com o banco (chaves, senhas e certificado) nunca ficam
+              aqui: são configuradas no servidor quando a integração for ligada.
+            </p>
+          </Secao>
+        )}
+
+        <Form.Item label="Observação" name="observacao">
+          <Input.TextArea
+            maxLength={500}
+            autoSize={{ minRows: 2, maxRows: 5 }}
+            placeholder="Opcional"
+          />
+        </Form.Item>
 
         {/* Toda forma nova nasce ativa; desativar só faz sentido depois. */}
         {forma && (

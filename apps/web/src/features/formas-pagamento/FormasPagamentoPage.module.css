@@ -4,3 +4,15 @@
   border-radius: 16px;
   background: var(--cor-superficie);
 }
+
+/* Etiqueta do uso (pagar/receber), discreta ao lado das ações. */
+.uso {
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--cor-suave-texto);
+  background: var(--cor-suave-fundo);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
