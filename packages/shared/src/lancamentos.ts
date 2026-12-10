@@ -121,10 +121,27 @@ export const lancamentoSchema = z
      * Empréstimo: obrigatório, é a conta de onde o dinheiro saiu (ou onde entrou).
      */
     pagamento: baixaSchema.omit({ valor: true }).nullable(),
+    /**
+     * Compra no cartão de crédito: as parcelas vão para as faturas (o vencimento de cada uma
+     * é o da fatura) e são pagas junto com ela.
+     */
+    cartaoId: z.uuid().nullable().default(null),
   })
   .strict()
   .superRefine((l, ctx) => {
     conferirNatureza(l.natureza, l, ctx);
+    if (l.cartaoId) {
+      if (l.natureza !== "despesa") {
+        ctx.addIssue({ code: "custom", path: ["cartaoId"], message: "No cartão, só despesa." });
+      }
+      if (l.pagamento) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["cartaoId"],
+          message: "Compra no cartão é paga junto com a fatura.",
+        });
+      }
+    }
     if (!ehEmprestimo(l.natureza)) return;
     if (!l.valorEmprestado) {
       ctx.addIssue({
@@ -199,6 +216,8 @@ export interface Parcela {
   valor: number;
   valorPago: number;
   situacao: SituacaoParcela;
+  /** Só nas compras no cartão: a fatura em que a parcela é cobrada. */
+  faturaId: string | null;
 }
 
 export interface Lancamento {
@@ -220,6 +239,8 @@ export interface Lancamento {
   versao: number;
   /** Preenchido quando foi gerado por uma recorrência. */
   recorrenciaId: string | null;
+  /** Compra no cartão de crédito. */
+  cartaoId: string | null;
   parcelas: (Parcela & { baixas: Baixa[] })[];
 }
 
@@ -231,6 +252,7 @@ export interface ParcelaLista extends Parcela {
   categoriaId: string | null;
   pessoaId: string | null;
   recorrenciaId: string | null;
+  cartaoId: string | null;
   totalParcelas: number;
   /** Parte da parcela que é juros (só em empréstimo; nos outros, 0). */
   juros: number;

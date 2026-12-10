@@ -6,6 +6,7 @@ import { dataSource } from "./database/data-source.ts";
 import { ajustesRoutes } from "./modules/ajustes/ajustes.routes.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
+import { cartoesRoutes, faturasRoutes } from "./modules/cartoes/cartoes.routes.ts";
 import { categoriasRoutes } from "./modules/categorias/categorias.routes.ts";
 import { contasRoutes } from "./modules/contas/contas.routes.ts";
 import { formasPagamentoRoutes } from "./modules/formas-pagamento/formas-pagamento.routes.ts";
@@ -65,6 +66,8 @@ export function criarApp() {
   api.use("/transferencias", transferenciasRoutes());
   api.use("/ajustes", ajustesRoutes());
   api.use("/recorrencias", recorrenciasRoutes());
+  api.use("/cartoes", cartoesRoutes());
+  api.use("/faturas", faturasRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

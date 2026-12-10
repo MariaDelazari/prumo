@@ -8,6 +8,7 @@ import {
   ManyToOne,
   PrimaryColumn,
 } from "typeorm";
+import { Fatura } from "../cartoes/fatura.entity.ts";
 import { Conta } from "../contas/conta.entity.ts";
 import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
 import { Lancamento } from "../lancamentos/lancamento.entity.ts";
@@ -17,7 +18,13 @@ import { Transferencia } from "../transferencias/transferencia.entity.ts";
 export const DIRECOES = ["entrada", "saida"] as const;
 export type Direcao = (typeof DIRECOES)[number];
 
-export const ORIGENS_MOVIMENTACAO = ["baixa", "transferencia", "ajuste", "emprestimo"] as const;
+export const ORIGENS_MOVIMENTACAO = [
+  "baixa",
+  "transferencia",
+  "ajuste",
+  "emprestimo",
+  "fatura",
+] as const;
 export type OrigemMovimentacao = (typeof ORIGENS_MOVIMENTACAO)[number];
 
 /**
@@ -26,14 +33,17 @@ export type OrigemMovimentacao = (typeof ORIGENS_MOVIMENTACAO)[number];
  */
 @Entity("movimentacoes")
 @Check("ck_movimentacoes_direcao", `"direcao" IN ('entrada', 'saida')`)
-@Check("ck_movimentacoes_origem", `"origem" IN ('baixa', 'transferencia', 'ajuste', 'emprestimo')`)
+@Check(
+  "ck_movimentacoes_origem",
+  `"origem" IN ('baixa', 'transferencia', 'ajuste', 'emprestimo', 'fatura')`,
+)
 @Check("ck_movimentacoes_valor", `"valor" > 0`)
 // Cada origem tem exatamente o seu vínculo: a baixa, a parcela; a transferência, a
 // transferência; o ajuste, nenhum vínculo, mas sempre uma justificativa; o empréstimo (o
-// dinheiro que sai ou entra quando ele é feito), o lançamento.
+// dinheiro que sai ou entra quando ele é feito), o lançamento; o pagamento de fatura, a fatura.
 @Check(
   "ck_movimentacoes_vinculo",
-  `("origem" = 'baixa' AND "parcela_id" IS NOT NULL AND "transferencia_id" IS NULL) OR ("origem" = 'transferencia' AND "transferencia_id" IS NOT NULL AND "parcela_id" IS NULL) OR ("origem" = 'ajuste' AND "justificativa" IS NOT NULL AND "parcela_id" IS NULL AND "transferencia_id" IS NULL) OR ("origem" = 'emprestimo' AND "lancamento_id" IS NOT NULL AND "parcela_id" IS NULL AND "transferencia_id" IS NULL)`,
+  `("origem" = 'baixa' AND "parcela_id" IS NOT NULL AND "transferencia_id" IS NULL) OR ("origem" = 'transferencia' AND "transferencia_id" IS NOT NULL AND "parcela_id" IS NULL) OR ("origem" = 'ajuste' AND "justificativa" IS NOT NULL AND "parcela_id" IS NULL AND "transferencia_id" IS NULL) OR ("origem" = 'emprestimo' AND "lancamento_id" IS NOT NULL AND "parcela_id" IS NULL AND "transferencia_id" IS NULL) OR ("origem" = 'fatura' AND "fatura_id" IS NOT NULL AND "parcela_id" IS NULL AND "transferencia_id" IS NULL AND "lancamento_id" IS NULL)`,
 )
 @Check("ck_movimentacoes_anulacao", `("anulada_em" IS NULL) = ("motivo_anulacao" IS NULL)`)
 export class Movimentacao {
@@ -77,6 +87,15 @@ export class Movimentacao {
   @Index()
   @Column({ type: "uuid", nullable: true })
   lancamentoId: string | null;
+
+  @ManyToOne(() => Fatura, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "fatura_id" })
+  fatura?: Fatura;
+
+  /** Só no pagamento de fatura de cartão. */
+  @Index()
+  @Column({ type: "uuid", nullable: true })
+  faturaId: string | null;
 
   @ManyToOne(() => Transferencia, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "transferencia_id" })

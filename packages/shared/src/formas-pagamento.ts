@@ -4,7 +4,6 @@ export const TIPOS_FORMA_PAGAMENTO = [
   "dinheiro",
   "pix",
   "debito",
-  "credito",
   "boleto",
   "transferencia",
   "debito_automatico",
@@ -16,7 +15,6 @@ export const NOMES_TIPO_FORMA_PAGAMENTO: Record<TipoFormaPagamento, string> = {
   dinheiro: "Dinheiro",
   pix: "PIX",
   debito: "Cartão de débito",
-  credito: "Cartão de crédito",
   boleto: "Boleto",
   transferencia: "Transferência",
   debito_automatico: "Débito automático",
@@ -108,32 +106,19 @@ const base = {
   nome: z.string().trim().min(1, "Informe o nome.").max(60),
   uso: z.enum(USOS_FORMA_PAGAMENTO, "Selecione para que ela serve."),
   /** Conta (e, por ela, o banco ou cooperativa) por onde o dinheiro passa. */
-  contaId: z.uuid("Selecione a conta.").nullable(),
+  contaId: z.uuid("Selecione a conta."),
   observacao: z.string().trim().max(500).nullable(),
   ativa: z.boolean(),
 };
 
 const OUTROS_TIPOS = TIPOS_FORMA_PAGAMENTO.filter((t) => t !== "pix" && t !== "boleto");
 
-export const formaPagamentoSchema = z
-  .discriminatedUnion("tipo", [
-    z.object({ ...base, tipo: z.literal("pix"), detalhes: detalhesPix }).strict(),
-    z.object({ ...base, tipo: z.literal("boleto"), detalhes: detalhesBoleto }).strict(),
-    z.object({ ...base, tipo: z.enum(OUTROS_TIPOS), detalhes: z.object({}).strict() }).strict(),
-  ])
-  .superRefine((forma, ctx) => {
-    // Crédito vai para a fatura do cartão (Fase 2); todas as outras passam por uma conta.
-    if (forma.tipo === "credito" && forma.contaId) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["contaId"],
-        message: "Cartão de crédito não sai direto de uma conta.",
-      });
-    }
-    if (forma.tipo !== "credito" && !forma.contaId) {
-      ctx.addIssue({ code: "custom", path: ["contaId"], message: "Selecione a conta." });
-    }
-  });
+/** Cartão de crédito não é forma de pagamento: tem cadastro próprio (Cartões). */
+export const formaPagamentoSchema = z.discriminatedUnion("tipo", [
+  z.object({ ...base, tipo: z.literal("pix"), detalhes: detalhesPix }).strict(),
+  z.object({ ...base, tipo: z.literal("boleto"), detalhes: detalhesBoleto }).strict(),
+  z.object({ ...base, tipo: z.enum(OUTROS_TIPOS), detalhes: z.object({}).strict() }).strict(),
+]);
 
 export type FormaPagamentoInput = z.infer<typeof formaPagamentoSchema>;
 export type DetalhesPix = z.infer<typeof detalhesPix>;

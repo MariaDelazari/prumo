@@ -6,6 +6,7 @@ import {
   type Lancamento as LancamentoResposta,
   type ParcelaLista,
   ehEmprestimo,
+  faturaDaCompra,
   pagamentoSai,
   situacaoParcela,
 } from "@prumo/shared";
@@ -14,6 +15,7 @@ import { dataSource } from "../../database/data-source.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
+import * as cartoes from "../cartoes/cartoes.service.ts";
 import * as categorias from "../categorias/categorias.service.ts";
 import * as contas from "../contas/contas.service.ts";
 import * as formasPagamento from "../formas-pagamento/formas-pagamento.service.ts";
@@ -45,8 +47,8 @@ function paraBaixa(m: Movimentacao) {
 }
 
 function paraParcela(p: Parcela) {
-  const { id, numero, vencimento, valor, valorPago } = p;
-  return { id, numero, vencimento, valor, valorPago, situacao: situacaoParcela(p) };
+  const { id, numero, vencimento, valor, valorPago, faturaId } = p;
+  return { id, numero, vencimento, valor, valorPago, faturaId, situacao: situacaoParcela(p) };
 }
 
 /** Lançamento completo, com as parcelas e as baixas (inclusive as estornadas) de cada uma. */
@@ -87,6 +89,7 @@ async function montar(manager: EntityManager, id: string): Promise<LancamentoRes
     motivoCancelamento: lancamento.motivoCancelamento,
     versao: lancamento.versao,
     recorrenciaId: lancamento.recorrenciaId,
+    cartaoId: lancamento.cartaoId,
     parcelas: parcelas.map((p) => ({
       ...paraParcela(p),
       baixas: baixas.filter((b) => b.parcelaId === p.id).map(paraBaixa),
@@ -222,6 +225,7 @@ export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLis
       categoriaId: l.categoriaId,
       pessoaId: l.pessoaId,
       recorrenciaId: l.recorrenciaId,
+      cartaoId: l.cartaoId,
       totalParcelas: totalDe.get(l.id) ?? 1,
       // A parte de juros de cada parcela é proporcional ao valor dela.
       juros: l.valorEmprestado
@@ -247,8 +251,18 @@ export async function criar(
     ? dados.natureza === "emprestimo_concedido"
     : pagamentoSai(dados.natureza);
   if (dados.pagamento) await validarConta(dados.pagamento, saida);
+  const cartao = dados.cartaoId ? await cartoes.garantirAtivo(dados.cartaoId) : null;
 
   const { parcelas, pagamento, ...cabecalho } = dados;
+  // No cartão, cada parcela vence com a fatura em que cai (a 1ª pela data da compra).
+  const noCartao: { vencimento: string; faturaId: string }[] = [];
+  if (cartao) {
+    for (let i = 0; i < parcelas.length; i++) {
+      const fatura = faturaDaCompra(cartao, dados.data, i);
+      const faturaId = await cartoes.garantirFatura(manager, cartao.id, fatura);
+      noCartao.push({ vencimento: fatura.vencimento, faturaId });
+    }
+  }
   const lancamento = await manager.save(
     manager.create(Lancamento, {
       ...cabecalho,
@@ -258,7 +272,13 @@ export async function criar(
   );
   const salvas = await manager.save(
     parcelas.map((p, i) =>
-      manager.create(Parcela, { ...p, numero: i + 1, valorPago: 0, lancamentoId: lancamento.id }),
+      manager.create(Parcela, {
+        ...p,
+        ...noCartao[i],
+        numero: i + 1,
+        valorPago: 0,
+        lancamentoId: lancamento.id,
+      }),
     ),
   );
   const primeira = salvas[0];
@@ -309,6 +329,9 @@ export async function atualizar(
 
     for (const nova of dados.parcelas) {
       const atual = atuais.find((a) => a.id === nova.id) as Parcela;
+      if (atual.faturaId && nova.vencimento !== atual.vencimento) {
+        throw new AppError("No cartão, o vencimento de cada parcela é o da fatura.", 422);
+      }
       if (nova.valor < atual.valorPago) {
         throw new AppError(
           `A parcela ${atual.numero} não pode ficar menor que o já pago (${reais(atual.valorPago)}).`,
@@ -366,6 +389,15 @@ export async function cancelar(
   if (parcelas.some((p) => p.valorPago > 0)) {
     throw new AppError("Estorne os pagamentos deste lançamento antes de cancelar.", 422);
   }
+  // Compra no cartão: se uma fatura dela já recebeu pagamento, a compra já foi cobrada.
+  const faturaIds = parcelas.flatMap((p) => (p.faturaId ? [p.faturaId] : []));
+  const pagas = await movimentacoes.pagamentosDeFaturas(manager, faturaIds);
+  if (pagas.some((m) => !m.anuladaEm)) {
+    throw new AppError(
+      "A fatura desta compra já tem pagamento. Estorne o pagamento da fatura antes de cancelar.",
+      422,
+    );
+  }
 
   const agora = new Date();
   await manager.update(Parcela, { lancamentoId: id }, { canceladaEm: agora });
@@ -396,6 +428,9 @@ export async function baixar(
 ): Promise<LancamentoResposta> {
   const semTrava = await manager.findOneBy(Parcela, { id: parcelaId });
   if (!semTrava) throw new AppError("Parcela não encontrada.", 404);
+  if (semTrava.faturaId) {
+    throw new AppError("Compra no cartão é paga junto com a fatura.", 422);
+  }
   const lancamento = await travar(manager, semTrava.lancamentoId);
   const parcela = await travarParcela(manager, parcelaId);
   await validarConta(baixa, pagamentoSai(lancamento.natureza));
@@ -548,4 +583,55 @@ export async function cancelarOcorrenciasDepois(
     );
   }
   return cancelar.length;
+}
+
+/** Soma das compras (parcelas não canceladas) de cada fatura. */
+export async function comprasPorFatura(
+  manager: EntityManager,
+  faturaIds: string[],
+): Promise<Map<string, number>> {
+  if (faturaIds.length === 0) return new Map();
+  const linhas = await manager
+    .createQueryBuilder(Parcela, "p")
+    .select("p.fatura_id", "faturaId")
+    .addSelect("SUM(p.valor)", "total")
+    .where("p.fatura_id IN (:...faturaIds) AND p.cancelada_em IS NULL", { faturaIds })
+    .groupBy("p.fatura_id")
+    .getRawMany<{ faturaId: string; total: string }>();
+  return new Map(linhas.map((l) => [l.faturaId, Number(l.total)]));
+}
+
+/** As compras de uma fatura, com o essencial do lançamento de cada parcela. */
+export async function itensDaFatura(manager: EntityManager, faturaId: string) {
+  const parcelas = await manager
+    .createQueryBuilder(Parcela, "p")
+    .innerJoinAndSelect("p.lancamento", "l")
+    .where("p.fatura_id = :faturaId AND p.cancelada_em IS NULL", { faturaId })
+    .orderBy("l.data", "ASC")
+    .addOrderBy("l.descricao", "ASC")
+    .getMany();
+  const ids = [...new Set(parcelas.map((p) => p.lancamentoId))];
+  const totais = ids.length
+    ? await manager
+        .createQueryBuilder(Parcela, "p")
+        .select("p.lancamento_id", "lancamentoId")
+        .addSelect("COUNT(*)::int", "total")
+        .where("p.lancamento_id IN (:...ids)", { ids })
+        .groupBy("p.lancamento_id")
+        .getRawMany<{ lancamentoId: string; total: number }>()
+    : [];
+  const totalDe = new Map(totais.map((t) => [t.lancamentoId, t.total]));
+  return parcelas.map((p) => {
+    const l = p.lancamento as Lancamento;
+    return {
+      parcelaId: p.id,
+      lancamentoId: l.id,
+      descricao: l.descricao,
+      data: l.data,
+      categoriaId: l.categoriaId,
+      numero: p.numero,
+      totalParcelas: totalDe.get(l.id) ?? 1,
+      valor: p.valor,
+    };
+  });
 }

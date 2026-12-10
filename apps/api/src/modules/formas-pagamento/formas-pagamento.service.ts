@@ -35,10 +35,6 @@ export async function garantirParaBaixa(
 ): Promise<void> {
   const forma = await repositorio().findOneBy({ id, ativa: true });
   if (!forma) throw new AppError("Selecione uma forma de pagamento ativa.", 422);
-  // Compra no crédito vai para a fatura do cartão, que chega na próxima fase.
-  if (forma.tipo === "credito") {
-    throw new AppError("Pagamentos no cartão de crédito ainda não estão disponíveis.", 422);
-  }
   const usoAceito = natureza === "despesa" ? "pagamentos" : "recebimentos";
   if (forma.uso !== usoAceito && forma.uso !== "ambos") {
     const acao = natureza === "despesa" ? "pagar" : "receber";

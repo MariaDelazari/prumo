@@ -121,6 +121,31 @@ export async function anularDoEmprestimo(
   );
 }
 
+/** Pagamento (total ou parcial) de uma fatura de cartão: saída da conta. */
+export async function registrarPagamentoFatura(
+  manager: EntityManager,
+  pagamento: { faturaId: string; contaId: string; data: string; valor: number },
+) {
+  return manager.save(
+    manager.create(Movimentacao, { ...pagamento, origem: "fatura", direcao: "saida" }),
+  );
+}
+
+/** Pagamentos das faturas, inclusive os estornados (para o histórico). */
+export async function pagamentosDeFaturas(manager: EntityManager, faturaIds: string[]) {
+  if (faturaIds.length === 0) return [];
+  return manager.find(Movimentacao, {
+    where: { faturaId: In(faturaIds), origem: "fatura" },
+    order: { data: "ASC", criadaEm: "ASC" },
+  });
+}
+
+export async function buscarPagamentoFatura(manager: EntityManager, id: string) {
+  const pagamento = await manager.findOneBy(Movimentacao, { id, origem: "fatura" });
+  if (!pagamento) throw new AppError("Pagamento não encontrado.", 404);
+  return pagamento;
+}
+
 /** Para o lançamento saber de qual parcela é a baixa antes de travar as linhas certas. */
 export async function buscar(manager: EntityManager, id: string): Promise<Movimentacao> {
   const movimentacao = await manager.findOneBy(Movimentacao, { id });

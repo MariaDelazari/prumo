@@ -17,6 +17,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from "typeorm";
+import { Cartao } from "../cartoes/cartao.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
 import { Pessoa } from "../pessoas/pessoa.entity.ts";
 import { Recorrencia } from "../recorrencias/recorrencia.entity.ts";
@@ -36,6 +37,8 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
   "ck_lancamentos_tipo",
   `("natureza" IN ('despesa', 'receita') AND "categoria_id" IS NOT NULL AND "classificacao" IS NOT NULL AND "valor_emprestado" IS NULL) OR ("natureza" IN ('emprestimo_concedido', 'emprestimo_tomado') AND "categoria_id" IS NULL AND "classificacao" IS NULL AND "pessoa_id" IS NOT NULL AND "valor_emprestado" > 0 AND "valor_emprestado" <= "valor_total")`,
 )
+// No cartão de crédito, só despesa.
+@Check("ck_lancamentos_cartao", `"cartao_id" IS NULL OR "natureza" = 'despesa'`)
 @Check(
   "ck_lancamentos_recorrencia",
   `("recorrencia_id" IS NULL) = ("competencia_recorrencia" IS NULL)`,
@@ -104,6 +107,15 @@ export class Lancamento {
   /** Data da ocorrência que gerou este lançamento. */
   @Column({ type: "date", nullable: true })
   competenciaRecorrencia: string | null;
+
+  @ManyToOne(() => Cartao, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "cartao_id" })
+  cartao?: Cartao;
+
+  /** Compra no cartão de crédito: as parcelas são cobradas nas faturas. */
+  @Index()
+  @Column({ type: "uuid", nullable: true })
+  cartaoId: string | null;
 
   /** Sobe a cada alteração: impede que duas abas sobrescrevam uma à outra. */
   @Column({ type: "int", default: 1 })

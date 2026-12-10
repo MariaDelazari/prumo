@@ -17,11 +17,10 @@ function campos(dados: { tipo: string; [campo: string]: unknown }) {
 }
 
 describe("formaPagamentoSchema", () => {
-  it("exige conta, menos no cartão de crédito, que não aceita conta", () => {
+  it("exige conta; cartão de crédito não é forma de pagamento (tem cadastro próprio)", () => {
     expect(campos({ tipo: "dinheiro" })).toEqual([]);
     expect(campos({ tipo: "dinheiro", contaId: null })).toEqual(["contaId"]);
-    expect(campos({ tipo: "credito", contaId: null })).toEqual([]);
-    expect(campos({ tipo: "credito" })).toEqual(["contaId"]);
+    expect(campos({ tipo: "credito" })).toEqual(["tipo"]);
   });
 
   it("valida a chave PIX conforme o tipo", () => {

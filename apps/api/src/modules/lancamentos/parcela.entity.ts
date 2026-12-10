@@ -8,6 +8,7 @@ import {
   PrimaryColumn,
   Unique,
 } from "typeorm";
+import { Fatura } from "../cartoes/fatura.entity.ts";
 import { Lancamento } from "./lancamento.entity.ts";
 
 /** Quanto vence e quando. `valor_pago` é a soma das baixas não anuladas. */
@@ -43,4 +44,13 @@ export class Parcela {
 
   @Column({ type: "timestamptz", nullable: true })
   canceladaEm: Date | null;
+
+  @ManyToOne(() => Fatura, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "fatura_id" })
+  fatura?: Fatura;
+
+  /** Só nas compras no cartão: a fatura que cobra esta parcela. */
+  @Index()
+  @Column({ type: "uuid", nullable: true })
+  faturaId: string | null;
 }
