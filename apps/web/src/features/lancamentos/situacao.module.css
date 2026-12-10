@@ -27,6 +27,15 @@
   background: rgba(244, 63, 94, 0.14);
 }
 
+.transferencia {
+  color: #475569;
+  background: rgba(100, 116, 139, 0.14);
+}
+
+:global(html[data-tema="escuro"]) .transferencia {
+  color: #cbd5e1;
+}
+
 .cancelada {
   color: var(--cor-texto-secundario);
   background: var(--cor-borda);

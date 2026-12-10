@@ -27,6 +27,17 @@ export function EtiquetaSituacao(props: { situacao: SituacaoTela; natureza: Natu
   );
 }
 
+/** Transferência não é paga nem recebida: só aparece como feita ou estornada. */
+export function EtiquetaTransferencia({ estornada }: { estornada: boolean }) {
+  return (
+    <span
+      className={`${estilos.etiqueta} ${estornada ? estilos.cancelada : estilos.transferencia}`}
+    >
+      {estornada ? "Estornada" : "Transferência"}
+    </span>
+  );
+}
+
 /** Verbo do botão de baixa. */
 export const acaoBaixa = (natureza: NaturezaLancamento) =>
   natureza === "despesa" ? "Pagar" : "Receber";

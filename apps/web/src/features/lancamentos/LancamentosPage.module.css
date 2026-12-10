@@ -37,6 +37,7 @@
 
 .valor strong {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .valor small {
@@ -72,4 +73,9 @@
   margin-left: 8px;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
+}
+
+.iconeBotao {
+  width: 15px;
+  height: 15px;
 }

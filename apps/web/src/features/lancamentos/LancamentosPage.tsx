@@ -1,4 +1,4 @@
-import { type ParcelaLista, somarMeses } from "@prumo/shared";
+import { type ParcelaLista, somarMeses, type Transferencia } from "@prumo/shared";
 import { Button, Grid } from "antd";
 import { ArrowLeftRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -7,26 +7,46 @@ import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { NomeTabela, normalizar, TabelaCadastro } from "../../components/TabelaCadastro.tsx";
 import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { useCategorias } from "../categorias/api.ts";
+import { useContas } from "../contas/api.ts";
 import { usePessoas } from "../pessoas/api.ts";
+import { useTransferencias } from "../transferencias/api.ts";
 import { useParcelas } from "./api.ts";
 import { type AlvoBaixa, JanelaBaixa } from "./JanelaBaixa.tsx";
 import estilos from "./LancamentosPage.module.css";
-import { acaoBaixa, EtiquetaSituacao, emAberto, situacaoNaTela } from "./situacao.tsx";
+import {
+  acaoBaixa,
+  EtiquetaSituacao,
+  EtiquetaTransferencia,
+  emAberto,
+  situacaoNaTela,
+} from "./situacao.tsx";
+
+/**
+ * Uma linha da lista: a parcela de um lançamento ou uma transferência entre contas.
+ * `ativa` apaga a linha (parcela cancelada, transferência estornada).
+ */
+type Linha =
+  | (ParcelaLista & { tipo: "parcela"; ativa: boolean })
+  | (Transferencia & { tipo: "transferencia"; ativa: boolean });
+
+const ehParcela = (l: Linha): l is Extract<Linha, { tipo: "parcela" }> => l.tipo === "parcela";
+const dataDa = (l: Linha) => (ehParcela(l) ? l.vencimento : l.data);
 
 const FILTROS = [
   { chave: "todos", rotulo: "Todos", aceita: () => true },
   {
     chave: "pagar",
     rotulo: "A pagar",
-    aceita: (p: ParcelaLista) => p.natureza === "despesa" && emAberto(p),
+    aceita: (l: Linha) => ehParcela(l) && l.natureza === "despesa" && emAberto(l),
   },
   {
     chave: "receber",
     rotulo: "A receber",
-    aceita: (p: ParcelaLista) => p.natureza === "receita" && emAberto(p),
+    aceita: (l: Linha) => ehParcela(l) && l.natureza === "receita" && emAberto(l),
   },
   { chave: "vencidos", rotulo: "Vencidos", aceita: () => true },
-  { chave: "pagos", rotulo: "Pagos", aceita: (p: ParcelaLista) => p.situacao === "paga" },
+  { chave: "pagos", rotulo: "Pagos", aceita: (l: Linha) => ehParcela(l) && l.situacao === "paga" },
+  { chave: "transferencias", rotulo: "Transferências", aceita: (l: Linha) => !ehParcela(l) },
 ] as const;
 
 type ChaveFiltro = (typeof FILTROS)[number]["chave"];
@@ -57,6 +77,9 @@ function ontem(): string {
   return data.toLocaleDateString("sv-SE");
 }
 
+const deParcelas = (parcelas: ParcelaLista[] | undefined): Linha[] | undefined =>
+  parcelas?.map((p) => ({ ...p, tipo: "parcela", ativa: p.situacao !== "cancelada" }));
+
 export function LancamentosPage() {
   const navigate = useNavigate();
   const [parametros, setParametros] = useSearchParams();
@@ -73,13 +96,31 @@ export function LancamentosPage() {
     setParametros({ mes, filtro: filtro.chave, ...novos }, { replace: true });
 
   const { de, ate } = periodo(mes);
-  const doMes = useParcelas({ de, ate });
+  const parcelasDoMes = useParcelas({ de, ate });
+  const transferencias = useTransferencias({ de, ate });
   // Vencidos não dependem do mês: tudo o que ficou para trás e segue em aberto.
   const vencidos = useParcelas({ ate: ontem(), pendentes: "true" });
-  const atual = filtro.chave === "vencidos" ? vencidos : doMes;
+
+  const doMes: Linha[] | undefined =
+    parcelasDoMes.data && transferencias.data
+      ? [
+          ...(deParcelas(parcelasDoMes.data) ?? []),
+          ...transferencias.data.map((t) => ({
+            ...t,
+            tipo: "transferencia" as const,
+            ativa: !t.anuladaEm,
+          })),
+        ].sort((a, b) => dataDa(a).localeCompare(dataDa(b)))
+      : undefined;
+  const emVencidos = filtro.chave === "vencidos";
+  const atual = emVencidos ? deParcelas(vencidos.data) : doMes;
+  const comErro = emVencidos ? vencidos.isError : parcelasDoMes.isError || transferencias.isError;
+  const tentarDeNovo = () =>
+    emVencidos ? vencidos.refetch() : (parcelasDoMes.refetch(), transferencias.refetch());
 
   const { data: categorias } = useCategorias();
   const { data: pessoas } = usePessoas();
+  const { data: contas } = useContas();
   // Subcategoria aparece com a mãe: "Moradia › Aluguel".
   const nomeCategoria = (id: string) => {
     const categoria = categorias?.find((c) => c.id === id);
@@ -87,16 +128,25 @@ export function LancamentosPage() {
     return mae ? `${mae.nome} › ${categoria.nome}` : (categoria?.nome ?? "");
   };
   const nomePessoa = (id: string | null) => (id && pessoas?.find((p) => p.id === id)?.nome) || "";
+  const nomeConta = (id: string) => contas?.find((c) => c.id === id)?.nome ?? "";
+  const titulo = (l: Linha) => (ehParcela(l) ? l.descricao : (l.descricao ?? "Transferência"));
+  const detalhe = (l: Linha) =>
+    ehParcela(l)
+      ? [
+          nomeCategoria(l.categoriaId),
+          l.totalParcelas > 1 && `Parcela ${l.numero} de ${l.totalParcelas}`,
+        ]
+      : [`${nomeConta(l.contaOrigemId)} → ${nomeConta(l.contaDestinoId)}`];
 
   const texto = normalizar(busca);
-  const linhas = atual.data?.filter(
-    (p) =>
-      filtro.aceita(p) &&
-      [p.descricao, nomeCategoria(p.categoriaId), nomePessoa(p.pessoaId)].some((t) =>
-        normalizar(t).includes(texto),
+  const linhas = atual?.filter(
+    (l) =>
+      filtro.aceita(l) &&
+      [titulo(l), ...detalhe(l), ehParcela(l) ? nomePessoa(l.pessoaId) : ""].some(
+        (t) => typeof t === "string" && normalizar(t).includes(texto),
       ),
   );
-  const abertas = linhas?.filter(emAberto) ?? [];
+  const abertas = linhas?.filter(ehParcela).filter(emAberto) ?? [];
   const total = (natureza: ParcelaLista["natureza"]) =>
     abertas.filter((p) => p.natureza === natureza).reduce((soma, p) => soma + falta(p), 0);
 
@@ -105,9 +155,9 @@ export function LancamentosPage() {
       <CabecalhoPagina
         icone={<ArrowLeftRight />}
         titulo="Lançamentos"
-        descricao="Contas a pagar e a receber do mês, com o que já foi pago."
+        descricao="Contas a pagar e a receber do mês, com o que já foi pago e as transferências."
       />
-      <TabelaCadastro<ParcelaLista>
+      <TabelaCadastro<Linha>
         filtros={{
           atual: filtro.chave,
           aoMudar: (chave) => mudar({ filtro: chave as ChaveFiltro }),
@@ -117,11 +167,11 @@ export function LancamentosPage() {
             quantidade:
               f.chave === "vencidos"
                 ? (vencidos.data?.length ?? 0)
-                : (doMes.data?.filter(f.aceita).length ?? 0),
+                : (doMes?.filter(f.aceita).length ?? 0),
           })),
         }}
         extra={
-          filtro.chave !== "vencidos" && (
+          !emVencidos && (
             <div className={estilos.mes}>
               <Button
                 type="text"
@@ -149,22 +199,30 @@ export function LancamentosPage() {
         busca={{
           valor: busca,
           aoMudar: setBusca,
-          placeholder: "Buscar descrição, categoria ou pessoa",
+          placeholder: "Buscar descrição, categoria, pessoa ou conta",
         }}
+        acoes={
+          <Button
+            icon={<ArrowLeftRight className={estilos.iconeBotao} aria-hidden />}
+            onClick={() => navigate("/lancamentos/transferencias/nova")}
+          >
+            Transferência
+          </Button>
+        }
         novo={{ rotulo: "Novo lançamento", aoClicar: () => navigate("/lancamentos/novo") }}
         dados={linhas}
-        contagem={["parcela", "parcelas"]}
+        contagem={["item", "itens"]}
         erro={
-          atual.isError
-            ? { titulo: "Não foi possível carregar os lançamentos", aoTentarDeNovo: atual.refetch }
+          comErro
+            ? { titulo: "Não foi possível carregar os lançamentos", aoTentarDeNovo: tentarDeNovo }
             : null
         }
-        vazio={
-          filtro.chave === "vencidos"
-            ? "Nada vencido. Tudo em dia!"
-            : `Nenhum lançamento em ${nomeMes(mes)}.`
+        vazio={emVencidos ? "Nada vencido. Tudo em dia!" : `Nada lançado em ${nomeMes(mes)}.`}
+        aoAbrir={(l) =>
+          navigate(
+            ehParcela(l) ? `/lancamentos/${l.lancamentoId}` : `/lancamentos/transferencias/${l.id}`,
+          )
         }
-        aoAbrir={(p) => navigate(`/lancamentos/${p.lancamentoId}`)}
         rodape={
           abertas.length > 0 && (
             <div className={estilos.totais}>
@@ -180,27 +238,25 @@ export function LancamentosPage() {
         }
         colunas={[
           {
-            title: "Vencimento",
-            key: "vencimento",
+            title: "Data",
+            key: "data",
             responsive: ["sm"],
-            render: (_, p) => (
+            render: (_, l) => (
               <NomeTabela
-                nome={formatarData(p.vencimento)}
-                detalhe={p.vencimento === dia && emAberto(p) ? "Vence hoje" : undefined}
+                nome={formatarData(dataDa(l))}
+                detalhe={
+                  ehParcela(l) && l.vencimento === dia && emAberto(l) ? "Vence hoje" : undefined
+                }
               />
             ),
           },
           {
             title: "Descrição",
             key: "descricao",
-            render: (_, p) => (
+            render: (_, l) => (
               <NomeTabela
-                nome={p.descricao}
-                detalhe={[
-                  celular && formatarData(p.vencimento),
-                  nomeCategoria(p.categoriaId),
-                  p.totalParcelas > 1 && `Parcela ${p.numero} de ${p.totalParcelas}`,
-                ]
+                nome={titulo(l)}
+                detalhe={[celular && formatarData(dataDa(l)), ...detalhe(l)]
                   .filter(Boolean)
                   .join(" · ")}
               />
@@ -210,29 +266,38 @@ export function LancamentosPage() {
             title: "Pessoa",
             key: "pessoa",
             responsive: ["lg"],
-            render: (_, p) => nomePessoa(p.pessoaId),
+            render: (_, l) => ehParcela(l) && nomePessoa(l.pessoaId),
           },
           {
             title: "Situação",
             key: "situacao",
             responsive: ["sm"],
-            render: (_, p) => (
-              <EtiquetaSituacao situacao={situacaoNaTela(p, dia)} natureza={p.natureza} />
-            ),
+            render: (_, l) =>
+              ehParcela(l) ? (
+                <EtiquetaSituacao situacao={situacaoNaTela(l, dia)} natureza={l.natureza} />
+              ) : (
+                <EtiquetaTransferencia estornada={!!l.anuladaEm} />
+              ),
           },
           {
             title: "Valor",
             key: "valor",
             align: "right",
-            render: (_, p) => (
-              <div className={estilos.valor}>
-                <strong className={p.natureza === "despesa" ? estilos.saida : estilos.entrada}>
-                  {p.natureza === "despesa" ? "− " : "+ "}
-                  {formatarReais(p.valor)}
-                </strong>
-                {p.situacao === "parcial" && <small>Falta {formatarReais(falta(p))}</small>}
-              </div>
-            ),
+            render: (_, l) =>
+              ehParcela(l) ? (
+                <div className={estilos.valor}>
+                  <strong className={l.natureza === "despesa" ? estilos.saida : estilos.entrada}>
+                    {l.natureza === "despesa" ? "− " : "+ "}
+                    {formatarReais(l.valor)}
+                  </strong>
+                  {l.situacao === "parcial" && <small>Falta {formatarReais(falta(l))}</small>}
+                </div>
+              ) : (
+                // Transferência não muda o total: valor sem sinal e sem cor.
+                <div className={estilos.valor}>
+                  <strong>{formatarReais(l.valor)}</strong>
+                </div>
+              ),
           },
           {
             title: "Ações",
@@ -240,23 +305,24 @@ export function LancamentosPage() {
             responsive: ["sm"],
             align: "center",
             width: 120,
-            render: (_, p) =>
-              emAberto(p) && (
+            render: (_, l) =>
+              ehParcela(l) &&
+              emAberto(l) && (
                 <Button
                   onClick={(e) => {
                     e.stopPropagation();
                     setAlvo({
-                      parcelaId: p.id,
-                      natureza: p.natureza,
+                      parcelaId: l.id,
+                      natureza: l.natureza,
                       titulo:
-                        p.totalParcelas > 1
-                          ? `${p.descricao} (${p.numero}/${p.totalParcelas})`
-                          : p.descricao,
-                      falta: falta(p),
+                        l.totalParcelas > 1
+                          ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
+                          : l.descricao,
+                      falta: falta(l),
                     });
                   }}
                 >
-                  {acaoBaixa(p.natureza)}
+                  {acaoBaixa(l.natureza)}
                 </Button>
               ),
           },
