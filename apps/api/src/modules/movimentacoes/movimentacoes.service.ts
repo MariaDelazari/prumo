@@ -17,6 +17,36 @@ export async function registrarBaixa(manager: EntityManager, baixa: NovaBaixa) {
   return manager.save(manager.create(Movimentacao, { ...baixa, origem: "baixa" }));
 }
 
+/** Saída da origem e entrada no destino, na transação de quem chamou. */
+export async function registrarTransferencia(
+  manager: EntityManager,
+  t: { id: string; contaOrigemId: string; contaDestinoId: string; data: string; valor: number },
+) {
+  const comum = {
+    origem: "transferencia" as const,
+    transferenciaId: t.id,
+    data: t.data,
+    valor: t.valor,
+  };
+  await manager.save([
+    manager.create(Movimentacao, { ...comum, contaId: t.contaOrigemId, direcao: "saida" }),
+    manager.create(Movimentacao, { ...comum, contaId: t.contaDestinoId, direcao: "entrada" }),
+  ]);
+}
+
+/** Estorno da transferência: as duas pontas saem dos saldos juntas. */
+export async function anularTransferencia(
+  manager: EntityManager,
+  transferenciaId: string,
+  motivo: string,
+) {
+  await manager.update(
+    Movimentacao,
+    { transferenciaId, anuladaEm: IsNull() },
+    { anuladaEm: new Date(), motivoAnulacao: motivo },
+  );
+}
+
 /** Para o lançamento saber de qual parcela é a baixa antes de travar as linhas certas. */
 export async function buscar(manager: EntityManager, id: string): Promise<Movimentacao> {
   const movimentacao = await manager.findOneBy(Movimentacao, { id });

@@ -15,6 +15,7 @@ import { Lancamento } from "../modules/lancamentos/lancamento.entity.ts";
 import { Parcela } from "../modules/lancamentos/parcela.entity.ts";
 import { Movimentacao } from "../modules/movimentacoes/movimentacao.entity.ts";
 import { Pessoa } from "../modules/pessoas/pessoa.entity.ts";
+import { Transferencia } from "../modules/transferencias/transferencia.entity.ts";
 import { SnakeNamingStrategy } from "./naming-strategy.ts";
 
 export const dataSource = new DataSource({
@@ -37,6 +38,7 @@ export const dataSource = new DataSource({
     Lancamento,
     Parcela,
     Movimentacao,
+    Transferencia,
     Auditoria,
     Idempotencia,
   ],

@@ -8,3 +8,4 @@ export * from "./formas-pagamento.ts";
 export * from "./instituicoes.ts";
 export * from "./lancamentos.ts";
 export * from "./pessoas.ts";
+export * from "./transferencias.ts";

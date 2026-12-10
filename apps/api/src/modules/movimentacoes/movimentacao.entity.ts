@@ -11,12 +11,13 @@ import {
 import { Conta } from "../contas/conta.entity.ts";
 import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
 import { Parcela } from "../lancamentos/parcela.entity.ts";
+import { Transferencia } from "../transferencias/transferencia.entity.ts";
 
 export const DIRECOES = ["entrada", "saida"] as const;
 export type Direcao = (typeof DIRECOES)[number];
 
-/** Por enquanto só baixas; transferências e ajustes entram nas próximas entregas. */
-export const ORIGENS_MOVIMENTACAO = ["baixa"] as const;
+/** Ajustes entram numa próxima entrega. */
+export const ORIGENS_MOVIMENTACAO = ["baixa", "transferencia"] as const;
 export type OrigemMovimentacao = (typeof ORIGENS_MOVIMENTACAO)[number];
 
 /**
@@ -25,9 +26,13 @@ export type OrigemMovimentacao = (typeof ORIGENS_MOVIMENTACAO)[number];
  */
 @Entity("movimentacoes")
 @Check("ck_movimentacoes_direcao", `"direcao" IN ('entrada', 'saida')`)
-@Check("ck_movimentacoes_origem", `"origem" IN ('baixa')`)
+@Check("ck_movimentacoes_origem", `"origem" IN ('baixa', 'transferencia')`)
 @Check("ck_movimentacoes_valor", `"valor" > 0`)
-@Check("ck_movimentacoes_baixa", `"origem" <> 'baixa' OR "parcela_id" IS NOT NULL`)
+// Cada origem tem exatamente o seu vínculo: a baixa, a parcela; a transferência, a transferência.
+@Check(
+  "ck_movimentacoes_vinculo",
+  `("origem" = 'baixa' AND "parcela_id" IS NOT NULL AND "transferencia_id" IS NULL) OR ("origem" = 'transferencia' AND "transferencia_id" IS NOT NULL AND "parcela_id" IS NULL)`,
+)
 @Check("ck_movimentacoes_anulacao", `("anulada_em" IS NULL) = ("motivo_anulacao" IS NULL)`)
 export class Movimentacao {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
@@ -61,6 +66,14 @@ export class Movimentacao {
   @Index()
   @Column({ type: "uuid", nullable: true })
   parcelaId: string | null;
+
+  @ManyToOne(() => Transferencia, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "transferencia_id" })
+  transferencia?: Transferencia;
+
+  @Index()
+  @Column({ type: "uuid", nullable: true })
+  transferenciaId: string | null;
 
   @ManyToOne(() => FormaPagamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "forma_pagamento_id" })
