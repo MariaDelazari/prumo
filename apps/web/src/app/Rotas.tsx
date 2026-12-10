@@ -4,6 +4,7 @@ import { useSessao } from "../features/auth/api.ts";
 import { AjusteCadastroPage } from "../features/ajustes/AjusteCadastroPage.tsx";
 import { RecorrenciaCadastroPage } from "../features/recorrencias/RecorrenciaCadastroPage.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
+import { FaturaPage } from "../features/cartoes/FaturaPage.tsx";
 import { CategoriaCadastroPage } from "../features/categorias/CategoriaCadastroPage.tsx";
 import { SubcategoriaCadastroPage } from "../features/categorias/SubcategoriaCadastroPage.tsx";
 import { ConfiguracoesPage } from "../features/configuracoes/ConfiguracoesPage.tsx";
@@ -53,6 +54,7 @@ export function Rotas() {
           <Route path="lancamentos/:id" element={<LancamentoCadastroPage />} />
           <Route path="lancamentos/transferencias/:id" element={<TransferenciaCadastroPage />} />
           <Route path="lancamentos/ajustes/:id" element={<AjusteCadastroPage />} />
+          <Route path="lancamentos/faturas/:id" element={<FaturaPage />} />
           <Route path="lancamentos/recorrencias/:id" element={<RecorrenciaCadastroPage />} />
           <Route path="pessoas" element={<PessoasPage />} />
           <Route path="pessoas/:id" element={<PessoaCadastroPage />} />

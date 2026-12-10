@@ -5,12 +5,13 @@ import {
   lancamentoSchema,
   MAXIMO_PARCELAS,
   ehEmprestimo,
+  faturaDaCompra,
   NATUREZAS_LANCAMENTO,
   type NaturezaLancamento,
   NOMES_NATUREZA_LANCAMENTO,
   pagamentoSai,
 } from "@prumo/shared";
-import { Alert, App, Button, Form, Input, InputNumber, Segmented, Switch } from "antd";
+import { Alert, App, Button, Form, Input, InputNumber, Segmented, Select, Switch } from "antd";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
@@ -26,6 +27,8 @@ import {
   useEstornar,
   useLancamento,
 } from "./api.ts";
+import { useCartoes } from "../cartoes/api.ts";
+import { tituloFatura } from "../cartoes/situacao.tsx";
 import { CamposCabecalho } from "./CamposCabecalho.tsx";
 import { CamposPagamento } from "./CamposPagamento.tsx";
 import estilos from "./formulario.module.css";
@@ -46,6 +49,9 @@ export function LancamentoCadastroPage() {
   const pedida = parametros.get("natureza");
   const natureza: NaturezaLancamento = NATUREZAS_LANCAMENTO.find((n) => n === pedida) ?? "despesa";
   const jaPago = parametros.get("pago") !== "nao";
+  // "Lançar na fatura": já vem com o cartão e uma data que cai naquela fatura.
+  const cartaoId = parametros.get("cartao") ?? undefined;
+  const data = parametros.get("data")?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0];
   const filtro = parametros.get("filtro");
   const lista = filtro ? `${LISTA}?filtro=${encodeURIComponent(filtro)}` : LISTA;
 
@@ -60,7 +66,13 @@ export function LancamentoCadastroPage() {
       estado={estado}
     >
       {novo ? (
-        <FormularioNovo natureza={natureza} jaPago={jaPago} aoSalvar={() => navigate(lista)} />
+        <FormularioNovo
+          natureza={natureza}
+          jaPago={jaPago}
+          cartaoId={cartaoId}
+          data={data}
+          aoSalvar={() => navigate(lista)}
+        />
       ) : (
         lancamento && <FormularioEdicao lancamento={lancamento} aoSalvar={() => navigate(LISTA)} />
       )}
@@ -84,11 +96,16 @@ interface ValoresNovo {
   jaPago: boolean;
   contaId?: string;
   formaPagamentoId?: string | null;
+  /** Só na despesa: pagou pela conta (ou dinheiro) ou no cartão de crédito. */
+  meio?: "conta" | "cartao";
+  cartaoId?: string;
 }
 
 function FormularioNovo(props: {
   natureza: NaturezaLancamento;
   jaPago: boolean;
+  cartaoId?: string;
+  data?: string;
   aoSalvar: () => void;
 }) {
   const [form] = Form.useForm<ValoresNovo>();
@@ -109,10 +126,23 @@ function FormularioNovo(props: {
   const quantidade = Form.useWatch("quantidade", form) ?? 1;
   const primeiroVencimento = Form.useWatch("primeiroVencimento", form) ?? hoje();
   const jaPago = Form.useWatch("jaPago", form) ?? true;
+  const { data: cartoes } = useCartoes();
+  const cartoesAtivos = cartoes?.filter((c) => c.ativa) ?? [];
+  const meio = Form.useWatch("meio", form);
+  const cartaoEscolhido = Form.useWatch("cartaoId", form);
+  const noCartao = natureza === "despesa" && meio === "cartao";
+  const cartao = cartoes?.find((c) => c.id === cartaoEscolhido);
+  const dataCompra = Form.useWatch("data", form) ?? hoje();
   const parcelas =
     valorTotal > 0 && quantidade >= 1 && quantidade <= MAXIMO_PARCELAS && primeiroVencimento
       ? gerarParcelas(valorTotal, quantidade, primeiroVencimento)
       : [];
+  /** No cartão, cada parcela vence com a fatura em que cai. */
+  const quando = (vencimento: string, i: number) => {
+    if (!noCartao || !cartao) return formatarData(vencimento);
+    const fatura = faturaDaCompra(cartao, dataCompra, i);
+    return `${tituloFatura(cartao.nome, fatura.competencia).replace("Fatura ", "fatura ")} (vence ${formatarData(fatura.vencimento)})`;
+  };
   const unicaConta =
     contas?.filter((c) => c.ativa).length === 1 ? contas.find((c) => c.ativa) : null;
 
@@ -130,13 +160,15 @@ function FormularioNovo(props: {
         classificacao: emprestimo ? null : v.classificacao,
         observacao: v.observacao ?? null,
         valorEmprestado: emprestimo ? (v.valorEmprestado ?? null) : null,
+        cartaoId: noCartao ? (v.cartaoId ?? null) : null,
         parcelas:
           total > 0 && v.quantidade
             ? gerarParcelas(total, v.quantidade, v.primeiroVencimento)
             : [{ vencimento: v.primeiroVencimento, valor: total }],
         // No empréstimo, a conta é obrigatória: é de onde o dinheiro sai (ou onde entra).
+        // No cartão, nada sai da conta agora: a compra é paga junto com a fatura.
         pagamento:
-          emprestimo || v.jaPago
+          !noCartao && (emprestimo || v.jaPago)
             ? { contaId: v.contaId, formaPagamentoId: v.formaPagamentoId ?? null, data: v.data }
             : null,
       },
@@ -169,16 +201,20 @@ function FormularioNovo(props: {
       requiredMark={false}
       initialValues={{
         natureza: props.natureza,
-        data: hoje(),
+        data: props.data ?? hoje(),
         valorTotal: null,
         valorEmprestado: null,
         quantidade: 1,
-        primeiroVencimento: hoje(),
+        primeiroVencimento: props.data ?? hoje(),
         pessoaId: null,
         classificacao: "variavel",
         jaPago: props.jaPago,
         contaId: unicaConta?.id,
         formaPagamentoId: null,
+        meio: props.cartaoId ? "cartao" : "conta",
+        cartaoId:
+          props.cartaoId ??
+          (cartoes?.filter((c) => c.ativa).length === 1 ? cartoes[0]?.id : undefined),
       }}
       onFinish={enviar}
       onValuesChange={(mudou: Partial<ValoresNovo>) => {
@@ -257,7 +293,7 @@ function FormularioNovo(props: {
             </Form.Item>
           </div>
         )}
-        <div className={emprestimo ? estilos.linha : estilos.linhaTres}>
+        <div className={emprestimo || noCartao ? estilos.linha : estilos.linhaTres}>
           {!emprestimo && (
             <Form.Item label="Valor total" name="valorTotal">
               <CampoDinheiro />
@@ -266,19 +302,22 @@ function FormularioNovo(props: {
           <Form.Item label="Parcelas" name="quantidade">
             <InputNumber min={1} max={MAXIMO_PARCELAS} precision={0} style={{ width: "100%" }} />
           </Form.Item>
-          <Form.Item
-            label={quantidade > 1 ? "1º vencimento" : "Vencimento"}
-            name="primeiroVencimento"
-          >
-            <Input type="date" />
-          </Form.Item>
+          {/* No cartão, o vencimento é o da fatura: não se escolhe. */}
+          {!noCartao && (
+            <Form.Item
+              label={quantidade > 1 ? "1º vencimento" : "Vencimento"}
+              name="primeiroVencimento"
+            >
+              <Input type="date" />
+            </Form.Item>
+          )}
         </div>
-        {parcelas.length > 1 && (
+        {(parcelas.length > 1 || (noCartao && cartao && parcelas.length > 0)) && (
           <ol className={pagina.previa}>
             {parcelas.map((p, i) => (
               <li key={p.vencimento}>
                 <span>
-                  {i + 1}ª · {formatarData(p.vencimento)}
+                  {i + 1}ª · {quando(p.vencimento, i)}
                 </span>
                 <strong>{formatarReais(p.valor)}</strong>
               </li>
@@ -298,19 +337,45 @@ function FormularioNovo(props: {
         <SecaoFormulario
           titulo={saida ? "Pagamento" : "Recebimento"}
           descricao={
-            quantidade > 1
-              ? "Marcado, a 1ª parcela já sai como quitada na data do lançamento."
-              : "Marcado, o valor já sai da conta (ou entra nela) na data do lançamento."
+            noCartao
+              ? "No cartão, nada sai da conta agora: as parcelas entram nas faturas e são pagas com elas."
+              : quantidade > 1
+                ? "Marcado, a 1ª parcela já sai como quitada na data do lançamento."
+                : "Marcado, o valor já sai da conta (ou entra nela) na data do lançamento."
           }
         >
-          <Form.Item
-            name="jaPago"
-            valuePropName="checked"
-            label={saida ? "Já está pago" : "Já recebi"}
-          >
-            <Switch />
-          </Form.Item>
-          {jaPago && <CamposPagamento saida={saida} />}
+          {natureza === "despesa" && cartoesAtivos.length > 0 && (
+            <Form.Item name="meio">
+              <Segmented
+                options={[
+                  { value: "conta", label: "Conta ou dinheiro" },
+                  { value: "cartao", label: "Cartão de crédito" },
+                ]}
+              />
+            </Form.Item>
+          )}
+          {noCartao ? (
+            <Form.Item label="Cartão" name="cartaoId">
+              <Select
+                placeholder="Selecione o cartão"
+                options={cartoesAtivos.map((c) => ({
+                  value: c.id,
+                  label: c.final ? `${c.nome} · final ${c.final}` : c.nome,
+                }))}
+              />
+            </Form.Item>
+          ) : (
+            <>
+              <Form.Item
+                name="jaPago"
+                valuePropName="checked"
+                label={saida ? "Já está pago" : "Já recebi"}
+              >
+                <Switch />
+              </Form.Item>
+              {jaPago && <CamposPagamento saida={saida} />}
+            </>
+          )}
         </SecaoFormulario>
       )}
     </Form>
@@ -394,6 +459,15 @@ function FormularioEdicao({
 
   return (
     <>
+      {lancamento.cartaoId && (
+        <Alert
+          type="info"
+          showIcon
+          className={estilos.aviso}
+          message="Compra no cartão de crédito"
+          description="Cada parcela é cobrada numa fatura e paga junto com ela. Para cancelar, a fatura não pode ter pagamento."
+        />
+      )}
       {lancamento.recorrenciaId && (
         <Alert
           type="info"
@@ -491,32 +565,46 @@ function FormularioEdicao({
                         situacao={situacaoNaTela(parcela, dia)}
                         natureza={lancamento.natureza}
                       />
-                      {emAberto(parcela) && !cancelado && (
-                        <Button
-                          size="small"
+                      {parcela.faturaId ? (
+                        <Link
                           className={pagina.acao}
-                          onClick={() =>
-                            setAlvo({
-                              parcelaId: parcela.id,
-                              natureza: lancamento.natureza,
-                              titulo:
-                                lancamento.parcelas.length > 1
-                                  ? `${lancamento.descricao} (${parcela.numero}/${lancamento.parcelas.length})`
-                                  : lancamento.descricao,
-                              falta: parcela.valor - parcela.valorPago,
-                            })
-                          }
+                          to={`/lancamentos/faturas/${parcela.faturaId}`}
                         >
-                          {acaoBaixa(lancamento.natureza)}
-                        </Button>
+                          Ver fatura
+                        </Link>
+                      ) : (
+                        emAberto(parcela) &&
+                        !cancelado && (
+                          <Button
+                            size="small"
+                            className={pagina.acao}
+                            onClick={() =>
+                              setAlvo({
+                                parcelaId: parcela.id,
+                                natureza: lancamento.natureza,
+                                titulo:
+                                  lancamento.parcelas.length > 1
+                                    ? `${lancamento.descricao} (${parcela.numero}/${lancamento.parcelas.length})`
+                                    : lancamento.descricao,
+                                falta: parcela.valor - parcela.valorPago,
+                              })
+                            }
+                          >
+                            {acaoBaixa(lancamento.natureza)}
+                          </Button>
+                        )
                       )}
                     </div>
                     <Form.Item name={[campo.name, "id"]} hidden>
                       <Input />
                     </Form.Item>
                     <div className={estilos.linha}>
-                      <Form.Item label="Vencimento" name={[campo.name, "vencimento"]}>
-                        <Input type="date" />
+                      <Form.Item
+                        label="Vencimento"
+                        name={[campo.name, "vencimento"]}
+                        extra={parcela.faturaId ? "O da fatura." : undefined}
+                      >
+                        <Input type="date" disabled={!!parcela.faturaId} />
                       </Form.Item>
                       <Form.Item label="Valor" name={[campo.name, "valor"]}>
                         <CampoDinheiro />

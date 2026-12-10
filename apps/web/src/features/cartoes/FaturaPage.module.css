@@ -1,0 +1,68 @@
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  color: var(--cor-texto-secundario);
+  font-weight: 600;
+}
+
+.voltar svg,
+.icone {
+  width: 16px;
+  height: 16px;
+}
+
+/* O conteúdo da fatura num painel, como as listagens. */
+.cartao {
+  padding: 20px 24px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.topo {
+  margin-bottom: 14px;
+}
+
+.subtitulo {
+  margin: 8px 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.linha {
+  cursor: pointer;
+}
+
+.pagamentos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagamentos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: 14px;
+}
+
+.pagamentos small {
+  display: block;
+  color: var(--cor-texto-secundario);
+}
+
+.estornado {
+  color: var(--cor-texto-secundario);
+}
+
+@media (max-width: 480px) {
+  .cartao {
+    padding: 16px;
+  }
+}

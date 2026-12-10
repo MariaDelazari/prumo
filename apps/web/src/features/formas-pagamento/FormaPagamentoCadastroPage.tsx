@@ -7,6 +7,7 @@ import {
   NOMES_TIPO_FORMA_PAGAMENTO,
   TIPOS_CHAVE_PIX,
   type TipoFormaPagamento,
+  faturaDaCompra,
 } from "@prumo/shared";
 import { App, Form, Input, InputNumber, Select, Switch } from "antd";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react";
@@ -14,7 +15,9 @@ import { useNavigate, useParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { SeletorCartoes } from "../../components/SeletorCartoes.tsx";
+import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
 import { CampoPercentual } from "../../components/CampoPercentual.tsx";
+import { formatarData, hoje } from "../../lib/formatos.ts";
 import { Sigla } from "../../components/Sigla.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useContas } from "../contas/api.ts";
@@ -25,11 +28,10 @@ import { SeletorTipoFormaPagamento } from "./tipos.tsx";
 
 const LISTA = "/configuracoes/formas-pagamento";
 
-const NOVA: FormaPagamentoInput = {
+const NOVA: Omit<FormaPagamentoInput, "contaId"> & { contaId?: string } = {
   nome: "",
   tipo: "pix",
   uso: "ambos",
-  contaId: null,
   detalhes: { tipoChave: null, chave: null },
   observacao: null,
   ativa: true,
@@ -104,6 +106,14 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
 
   // Dados de PIX e boleto servem para receber; quem só paga não precisa deles.
   const recebe = uso !== "pagamentos";
+  const credito = tipo === "credito";
+  const diaFechamento = Form.useWatch(["detalhes", "diaFechamento"], form);
+  const diaVencimento = Form.useWatch(["detalhes", "diaVencimento"], form);
+  // Exemplo com uma compra feita hoje, para conferir os dias antes de salvar.
+  const exemplo =
+    credito && diaFechamento && diaVencimento
+      ? faturaDaCompra({ diaFechamento, diaVencimento }, hoje())
+      : null;
 
   // Só contas ativas, mais a atual da forma (que pode ter sido desativada depois).
   const opcoesConta = contas
@@ -115,9 +125,10 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
 
   function enviar(valores: FormaPagamentoInput) {
     // Campos escondidos não chegam em `valores`: completa com os vazios do tipo.
-    const detalhes = recebe
-      ? { ...detalhesVazios(valores.tipo), ...valores.detalhes }
-      : detalhesVazios(valores.tipo);
+    const detalhes =
+      recebe || valores.tipo === "credito"
+        ? { ...detalhesVazios(valores.tipo), ...valores.detalhes }
+        : detalhesVazios(valores.tipo);
     const dados = validarFormulario(form, formaPagamentoSchema, {
       ...valores,
       contaId: valores.contaId ?? null,
@@ -151,7 +162,8 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
       onValuesChange={(mudou: Partial<FormaPagamentoInput>) => {
         if (!mudou.tipo) return;
         form.setFieldValue("detalhes", detalhesVazios(mudou.tipo));
-        if (mudou.tipo === "credito") form.setFieldValue("contaId", null);
+        // Cartão de crédito só serve para pagar.
+        if (mudou.tipo === "credito") form.setFieldValue("uso", "pagamentos");
         // Sem nome ainda, sugere o do tipo escolhido.
         if (!form.getFieldValue("nome")) {
           form.setFieldValue("nome", NOMES_TIPO_FORMA_PAGAMENTO[mudou.tipo]);
@@ -171,42 +183,74 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
         <Form.Item label="Nome" name="nome">
           <Input maxLength={60} placeholder="Ex.: Boleto Sicredi, PIX Nubank" />
         </Form.Item>
-        <Form.Item label="Usar para" name="uso">
+        <Form.Item label="Usar para" name="uso" hidden={credito}>
           <SeletorCartoes opcoes={USOS} colunas={3} />
         </Form.Item>
       </SecaoFormulario>
 
       <SecaoFormulario
-        titulo="Conta"
+        titulo={credito ? "Conta que paga a fatura" : "Conta"}
         descricao={
-          tipo === "credito"
-            ? undefined
+          credito
+            ? "Vem escolhida ao pagar a fatura; dá para trocar na hora. O banco vem dela."
             : "Por onde o dinheiro entra ou sai. O banco ou a cooperativa vem dela."
         }
       >
-        {tipo === "credito" ? (
-          <p className={estilos.aviso}>
-            Compras no crédito vão para a fatura do cartão. O cartão é ligado a esta forma quando
-            chegarmos aos cartões de crédito.
-          </p>
-        ) : (
-          <Form.Item name="contaId">
-            <Select
-              showSearch
-              size="large"
-              optionFilterProp="label"
-              placeholder="Selecione a conta"
-              options={opcoesConta}
-              optionRender={({ data }) => <OpcaoConta {...data} />}
-              labelRender={({ value }) => {
-                const opcao = opcoesConta.find((o) => o.value === value);
-                return opcao ? <OpcaoConta {...opcao} /> : null;
-              }}
-              notFoundContent="Cadastre uma conta antes, na aba Contas."
-            />
-          </Form.Item>
-        )}
+        <Form.Item name="contaId">
+          <Select
+            showSearch
+            size="large"
+            optionFilterProp="label"
+            placeholder="Selecione a conta"
+            options={opcoesConta}
+            optionRender={({ data }) => <OpcaoConta {...data} />}
+            labelRender={({ value }) => {
+              const opcao = opcoesConta.find((o) => o.value === value);
+              return opcao ? <OpcaoConta {...opcao} /> : null;
+            }}
+            notFoundContent="Cadastre uma conta antes, na aba Contas."
+          />
+        </Form.Item>
       </SecaoFormulario>
+
+      {credito && (
+        <SecaoFormulario
+          titulo="Cartão"
+          descricao="Compra antes do fechamento entra na fatura daquele mês; no dia ou depois, na seguinte."
+        >
+          <div className={estilos.linha}>
+            <Form.Item
+              label="Final"
+              name={["detalhes", "final"]}
+              extra="Os 4 últimos números. Opcional."
+              normalize={(valor: string) => valor.replace(/\D/g, "").slice(0, 4) || null}
+            >
+              <Input inputMode="numeric" placeholder="0000" />
+            </Form.Item>
+            <Form.Item
+              label="Limite"
+              name={["detalhes", "limite"]}
+              extra="Opcional. Mostra quanto ainda dá para gastar."
+            >
+              <CampoDinheiro />
+            </Form.Item>
+          </div>
+          <div className={estilos.linha}>
+            <Form.Item label="Dia do fechamento" name={["detalhes", "diaFechamento"]}>
+              <InputNumber min={1} max={31} precision={0} style={{ width: "100%" }} />
+            </Form.Item>
+            <Form.Item label="Dia do vencimento" name={["detalhes", "diaVencimento"]}>
+              <InputNumber min={1} max={31} precision={0} style={{ width: "100%" }} />
+            </Form.Item>
+          </div>
+          {exemplo && (
+            <p className={estilos.nota}>
+              Uma compra hoje entra na fatura que fecha em {formatarData(exemplo.fechamento)} e
+              vence em {formatarData(exemplo.vencimento)}.
+            </p>
+          )}
+        </SecaoFormulario>
+      )}
 
       {tipo === "pix" && recebe && (
         <SecaoFormulario

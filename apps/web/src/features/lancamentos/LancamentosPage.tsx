@@ -1,5 +1,8 @@
 import {
   type Ajuste,
+  type Fatura,
+  faltaNaFatura,
+  situacaoFatura,
   ehEmprestimo,
   NOMES_NATUREZA_LANCAMENTO,
   pagamentoSai,
@@ -29,6 +32,9 @@ import {
   periodoDoMes,
   somarDias,
 } from "../../lib/formatos.ts";
+import { useCartoes, useFaturas } from "../cartoes/api.ts";
+import { type AlvoFatura, JanelaPagarFatura } from "../cartoes/JanelaPagarFatura.tsx";
+import { EtiquetaFatura, tituloFatura } from "../cartoes/situacao.tsx";
 import { useCategorias } from "../categorias/api.ts";
 import { useContas } from "../contas/api.ts";
 import { usePessoas } from "../pessoas/api.ts";
@@ -56,18 +62,27 @@ type Linha =
   | (ParcelaLista & { tipo: "parcela"; ativa: boolean })
   | (Transferencia & { tipo: "transferencia"; ativa: boolean })
   | (Ajuste & { tipo: "ajuste"; ativa: boolean })
-  | (Recorrencia & { tipo: "recorrencia" });
+  | (Recorrencia & { tipo: "recorrencia" })
+  | (Fatura & { tipo: "fatura"; ativa: boolean });
 
 const ehParcela = (l: Linha): l is Extract<Linha, { tipo: "parcela" }> => l.tipo === "parcela";
 const dataDa = (l: Linha) =>
-  l.tipo === "parcela" ? l.vencimento : l.tipo === "recorrencia" ? (l.proxima ?? "") : l.data;
+  l.tipo === "parcela" || l.tipo === "fatura"
+    ? l.vencimento
+    : l.tipo === "recorrencia"
+      ? (l.proxima ?? "")
+      : l.data;
+
+/** Fatura com valor ainda a pagar. */
+const faturaEmAberto = (l: Linha) => l.tipo === "fatura" && faltaNaFatura(l) > 0;
 
 const FILTROS = [
   { chave: "todos", rotulo: "Todos", aceita: () => true },
   {
     chave: "pagar",
     rotulo: "A pagar",
-    aceita: (l: Linha) => ehParcela(l) && pagamentoSai(l.natureza) && emAberto(l),
+    aceita: (l: Linha) =>
+      (ehParcela(l) && pagamentoSai(l.natureza) && emAberto(l)) || faturaEmAberto(l),
   },
   {
     chave: "receber",
@@ -75,7 +90,13 @@ const FILTROS = [
     aceita: (l: Linha) => ehParcela(l) && !pagamentoSai(l.natureza) && emAberto(l),
   },
   { chave: "vencidos", rotulo: "Vencidos", aceita: () => true },
-  { chave: "pagos", rotulo: "Pagos", aceita: (l: Linha) => ehParcela(l) && l.situacao === "paga" },
+  {
+    chave: "pagos",
+    rotulo: "Pagos",
+    aceita: (l: Linha) =>
+      (ehParcela(l) && l.situacao === "paga") || (l.tipo === "fatura" && l.pago >= l.total),
+  },
+  { chave: "faturas", rotulo: "Faturas", aceita: (l: Linha) => l.tipo === "fatura" },
   {
     chave: "transferencias",
     rotulo: "Transferências",
@@ -121,14 +142,24 @@ function novoDoFiltro(chave: ChaveFiltro): { rotulo: string; para: string } {
 
 const falta = (p: ParcelaLista) => p.valor - p.valorPago;
 
+/** Compras no cartão não aparecem uma a uma: estão dentro das faturas. */
 const deParcelas = (parcelas: ParcelaLista[] | undefined): Linha[] | undefined =>
-  parcelas?.map((p) => ({ ...p, tipo: "parcela", ativa: p.situacao !== "cancelada" }));
+  parcelas
+    ?.filter((p) => !p.cartaoId)
+    .map((p) => ({ ...p, tipo: "parcela", ativa: p.situacao !== "cancelada" }));
+
+/** Faturas sem nenhum gasto não aparecem. */
+const deFaturas = (faturas: Fatura[] | undefined): Linha[] =>
+  (faturas ?? [])
+    .filter((f) => f.total > 0)
+    .map((f) => ({ ...f, tipo: "fatura" as const, ativa: true }));
 
 export function LancamentosPage() {
   const navigate = useNavigate();
   const [parametros, setParametros] = useSearchParams();
   const [busca, setBusca] = useState("");
   const [alvo, setAlvo] = useState<AlvoBaixa | null>(null);
+  const [alvoFatura, setAlvoFatura] = useState<AlvoFatura | null>(null);
   const dia = hoje();
   // No celular a data vai para baixo da descrição, para a tabela caber sem rolar.
   const celular = !Grid.useBreakpoint().sm;
@@ -145,14 +176,18 @@ export function LancamentosPage() {
   const ajustes = useAjustes({ de, ate });
   // Vencidos não dependem do mês: tudo o que ficou para trás e segue em aberto.
   const vencidos = useParcelas({ ate: somarDias(dia, -1), pendentes: "true" });
+  const faturasDoMes = useFaturas({ de, ate });
+  const faturasVencidas = useFaturas({ ate: somarDias(dia, -1), pendentes: "true" });
+  const { data: cartoes } = useCartoes();
 
   // Recorrentes também não dependem do mês: são as regras, não os lançamentos.
   const recorrencias = useRecorrencias();
 
   const doMes: Linha[] | undefined =
-    parcelasDoMes.data && transferencias.data && ajustes.data
+    parcelasDoMes.data && transferencias.data && ajustes.data && faturasDoMes.data
       ? [
           ...(deParcelas(parcelasDoMes.data) ?? []),
+          ...deFaturas(faturasDoMes.data),
           ...transferencias.data.map((t) => ({
             ...t,
             tipo: "transferencia" as const,
@@ -166,15 +201,19 @@ export function LancamentosPage() {
   const emRecorrentes = filtro.chave === "recorrentes";
   const semMes = emVencidos || emRecorrentes;
   const atual: Linha[] | undefined = emVencidos
-    ? deParcelas(vencidos.data)
+    ? vencidos.data &&
+      faturasVencidas.data && [
+        ...(deParcelas(vencidos.data) ?? []),
+        ...deFaturas(faturasVencidas.data),
+      ]
     : emRecorrentes
       ? recorrencias.data?.map((r) => ({ ...r, tipo: "recorrencia" as const }))
       : doMes;
   const consultas = emVencidos
-    ? [vencidos]
+    ? [vencidos, faturasVencidas]
     : emRecorrentes
       ? [recorrencias]
-      : [parcelasDoMes, transferencias, ajustes];
+      : [parcelasDoMes, transferencias, ajustes, faturasDoMes];
   const comErro = consultas.some((c) => c.isError);
   const tentarDeNovo = () => consultas.forEach((c) => c.refetch());
 
@@ -189,12 +228,15 @@ export function LancamentosPage() {
   };
   const nomePessoa = (id: string | null) => (id && pessoas?.find((p) => p.id === id)?.nome) || "";
   const nomeConta = (id: string) => contas?.find((c) => c.id === id)?.nome ?? "";
+  const cartaoDe = (id: string) => cartoes?.find((c) => c.id === id);
   const titulo = (l: Linha) =>
     l.tipo === "transferencia"
       ? (l.descricao ?? "Transferência")
       : l.tipo === "ajuste"
         ? "Ajuste de saldo"
-        : l.descricao;
+        : l.tipo === "fatura"
+          ? tituloFatura(cartaoDe(l.cartaoId)?.nome ?? "do cartão", l.competencia)
+          : l.descricao;
   const detalhe = (l: Linha) => {
     switch (l.tipo) {
       case "parcela":
@@ -212,6 +254,10 @@ export function LancamentosPage() {
         return [nomeConta(l.contaId), l.justificativa];
       case "recorrencia":
         return [quandoRepete(l), nomeCategoria(l.categoriaId)];
+      case "fatura": {
+        const final = cartaoDe(l.cartaoId)?.final;
+        return [final && `Final ${final}`, `Fecha em ${formatarData(l.fechamento)}`];
+      }
     }
   };
   const pessoaDa = (l: Linha) =>
@@ -228,7 +274,13 @@ export function LancamentosPage() {
   const abertas = linhas?.filter(ehParcela).filter(emAberto) ?? [];
   /** Em aberto que sai (a pagar) ou que entra (a receber). */
   const total = (sai: boolean) =>
-    abertas.filter((p) => pagamentoSai(p.natureza) === sai).reduce((soma, p) => soma + falta(p), 0);
+    abertas
+      .filter((p) => pagamentoSai(p.natureza) === sai)
+      .reduce((soma, p) => soma + falta(p), 0) +
+    // Faturas são sempre a pagar.
+    (sai
+      ? (linhas ?? []).reduce((soma, l) => soma + (l.tipo === "fatura" ? faltaNaFatura(l) : 0), 0)
+      : 0);
 
   return (
     <>
@@ -246,7 +298,7 @@ export function LancamentosPage() {
             rotulo: f.rotulo,
             quantidade:
               f.chave === "vencidos"
-                ? (vencidos.data?.length ?? 0)
+                ? (deParcelas(vencidos.data)?.length ?? 0) + deFaturas(faturasVencidas.data).length
                 : f.chave === "recorrentes"
                   ? (recorrencias.data?.filter((r) => r.ativa).length ?? 0)
                   : (doMes?.filter(f.aceita).length ?? 0),
@@ -335,7 +387,9 @@ export function LancamentosPage() {
                 ? `/lancamentos/transferencias/${l.id}`
                 : l.tipo === "ajuste"
                   ? `/lancamentos/ajustes/${l.id}`
-                  : `/lancamentos/recorrencias/${l.id}`,
+                  : l.tipo === "fatura"
+                    ? `/lancamentos/faturas/${l.id}`
+                    : `/lancamentos/recorrencias/${l.id}`,
           )
         }
         rodape={
@@ -391,6 +445,8 @@ export function LancamentosPage() {
             render: (_, l) =>
               ehParcela(l) ? (
                 <EtiquetaSituacao situacao={situacaoNaTela(l, dia)} natureza={l.natureza} />
+              ) : l.tipo === "fatura" ? (
+                <EtiquetaFatura situacao={situacaoFatura(l, dia)} />
               ) : l.tipo === "recorrencia" ? (
                 <EtiquetaMovimento
                   estornado={situacaoRecorrencia(l, dia) !== "Ativa"}
@@ -426,6 +482,13 @@ export function LancamentosPage() {
                     <small>Falta {formatarReais(falta(l))}</small>
                   )}
                 </div>
+              ) : l.tipo === "fatura" ? (
+                <div className={estilos.valor}>
+                  <strong className={estilos.saida}>− {formatarReais(l.total)}</strong>
+                  {l.pago > 0 && faltaNaFatura(l) > 0 && (
+                    <small>Falta {formatarReais(faltaNaFatura(l))}</small>
+                  )}
+                </div>
               ) : (
                 // Transferência e ajuste não são receita nem despesa: valor sem cor.
                 <div className={estilos.valor}>
@@ -443,29 +506,46 @@ export function LancamentosPage() {
             align: "center",
             width: 120,
             render: (_, l) =>
-              ehParcela(l) &&
-              emAberto(l) && (
-                <Button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setAlvo({
-                      parcelaId: l.id,
-                      natureza: l.natureza,
-                      titulo:
-                        l.totalParcelas > 1
-                          ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
-                          : l.descricao,
-                      falta: falta(l),
-                    });
-                  }}
-                >
-                  {acaoBaixa(l.natureza)}
-                </Button>
-              ),
+              l.tipo === "fatura"
+                ? faltaNaFatura(l) > 0 && (
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAlvoFatura({
+                          faturaId: l.id,
+                          titulo: titulo(l),
+                          falta: faltaNaFatura(l),
+                          contaId: cartaoDe(l.cartaoId)?.contaId ?? null,
+                        });
+                      }}
+                    >
+                      Pagar
+                    </Button>
+                  )
+                : ehParcela(l) &&
+                  emAberto(l) && (
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setAlvo({
+                          parcelaId: l.id,
+                          natureza: l.natureza,
+                          titulo:
+                            l.totalParcelas > 1
+                              ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
+                              : l.descricao,
+                          falta: falta(l),
+                        });
+                      }}
+                    >
+                      {acaoBaixa(l.natureza)}
+                    </Button>
+                  ),
           },
         ]}
       />
       <JanelaBaixa alvo={alvo} aoFechar={() => setAlvo(null)} />
+      <JanelaPagarFatura alvo={alvoFatura} aoFechar={() => setAlvoFatura(null)} />
     </>
   );
 }

@@ -1,8 +1,11 @@
-import { type ParcelaLista, pagamentoSai } from "@prumo/shared";
+import { faltaNaFatura, type ParcelaLista, pagamentoSai } from "@prumo/shared";
 import { Button, Empty, Skeleton } from "antd";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { diasEntre, formatarData, formatarReais, hoje, somarDias } from "../../lib/formatos.ts";
+import { useCartoes, useFaturas } from "../cartoes/api.ts";
+import { type AlvoFatura, JanelaPagarFatura } from "../cartoes/JanelaPagarFatura.tsx";
+import { tituloFatura } from "../cartoes/situacao.tsx";
 import { useParcelas } from "../lancamentos/api.ts";
 import { type AlvoBaixa, JanelaBaixa } from "../lancamentos/JanelaBaixa.tsx";
 import { acaoBaixa } from "../lancamentos/situacao.tsx";
@@ -23,16 +26,74 @@ function quando(vencimento: string, dia: string): string {
 
 const falta = (p: ParcelaLista) => p.valor - p.valorPago;
 
+interface Item {
+  chave: string;
+  descricao: string;
+  vencimento: string;
+  /** Quanto falta, em centavos. */
+  valor: number;
+  sai: boolean;
+  abrir: string;
+  rotuloAcao: string;
+  aoPagar: () => void;
+}
+
 /** O que está vencido e o que vence nos próximos dias, para pagar ou receber dali mesmo. */
 export function ProximosVencimentos() {
   const dia = hoje();
   const navigate = useNavigate();
   const [alvo, setAlvo] = useState<AlvoBaixa | null>(null);
-  const { data: parcelas, isPending } = useParcelas({
-    ate: somarDias(dia, DIAS),
-    pendentes: "true",
-  });
-  const vencidas = parcelas?.filter((p) => p.vencimento < dia).length ?? 0;
+  const [alvoFatura, setAlvoFatura] = useState<AlvoFatura | null>(null);
+  const filtro = { ate: somarDias(dia, DIAS), pendentes: "true" } as const;
+  const parcelas = useParcelas(filtro);
+  const faturas = useFaturas(filtro);
+  const { data: cartoes } = useCartoes();
+
+  // Compras no cartão não entram uma a uma: aparecem dentro da fatura.
+  const itens: Item[] | undefined =
+    parcelas.data && faturas.data
+      ? [
+          ...parcelas.data
+            .filter((p) => !p.cartaoId)
+            .map((p) => ({
+              chave: p.id,
+              descricao: p.descricao,
+              vencimento: p.vencimento,
+              valor: falta(p),
+              sai: pagamentoSai(p.natureza),
+              abrir: `/lancamentos/${p.lancamentoId}`,
+              rotuloAcao: acaoBaixa(p.natureza),
+              aoPagar: () =>
+                setAlvo({
+                  parcelaId: p.id,
+                  natureza: p.natureza,
+                  titulo: p.descricao,
+                  falta: falta(p),
+                }),
+            })),
+          ...faturas.data.map((f) => {
+            const cartao = cartoes?.find((c) => c.id === f.cartaoId);
+            const titulo = tituloFatura(cartao?.nome ?? "do cartão", f.competencia);
+            return {
+              chave: f.id,
+              descricao: titulo,
+              vencimento: f.vencimento,
+              valor: faltaNaFatura(f),
+              sai: true,
+              abrir: `/lancamentos/faturas/${f.id}`,
+              rotuloAcao: "Pagar",
+              aoPagar: () =>
+                setAlvoFatura({
+                  faturaId: f.id,
+                  titulo,
+                  falta: faltaNaFatura(f),
+                  contaId: cartao?.contaId ?? null,
+                }),
+            };
+          }),
+        ].sort((a, b) => a.vencimento.localeCompare(b.vencimento))
+      : undefined;
+  const vencidas = itens?.filter((i) => i.vencimento < dia).length ?? 0;
 
   return (
     <section className={estilos.cartao}>
@@ -45,9 +106,9 @@ export function ProximosVencimentos() {
         )}
       </header>
 
-      {isPending ? (
+      {!itens ? (
         <Skeleton active paragraph={{ rows: 4 }} />
-      ) : !parcelas?.length ? (
+      ) : !itens.length ? (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
           description={`Nada vencido nem vencendo nos próximos ${DIAS} dias.`}
@@ -55,36 +116,20 @@ export function ProximosVencimentos() {
       ) : (
         <>
           <ul className={estilos.vencimentos}>
-            {parcelas.slice(0, MAXIMO).map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  className={estilos.item}
-                  onClick={() => navigate(`/lancamentos/${p.lancamentoId}`)}
-                >
-                  <strong>{p.descricao}</strong>
-                  <small className={p.vencimento < dia ? estilos.textoSaida : undefined}>
-                    {quando(p.vencimento, dia)} · {formatarData(p.vencimento)}
+            {itens.slice(0, MAXIMO).map((item) => (
+              <li key={item.chave}>
+                <button type="button" className={estilos.item} onClick={() => navigate(item.abrir)}>
+                  <strong>{item.descricao}</strong>
+                  <small className={item.vencimento < dia ? estilos.textoSaida : undefined}>
+                    {quando(item.vencimento, dia)} · {formatarData(item.vencimento)}
                   </small>
                 </button>
-                <span
-                  className={pagamentoSai(p.natureza) ? estilos.textoSaida : estilos.textoEntrada}
-                >
-                  {pagamentoSai(p.natureza) ? "− " : "+ "}
-                  {formatarReais(falta(p))}
+                <span className={item.sai ? estilos.textoSaida : estilos.textoEntrada}>
+                  {item.sai ? "− " : "+ "}
+                  {formatarReais(item.valor)}
                 </span>
-                <Button
-                  size="small"
-                  onClick={() =>
-                    setAlvo({
-                      parcelaId: p.id,
-                      natureza: p.natureza,
-                      titulo: p.descricao,
-                      falta: falta(p),
-                    })
-                  }
-                >
-                  {acaoBaixa(p.natureza)}
+                <Button size="small" onClick={item.aoPagar}>
+                  {item.rotuloAcao}
                 </Button>
               </li>
             ))}
@@ -93,8 +138,8 @@ export function ProximosVencimentos() {
             to={vencidas > 0 ? "/lancamentos?filtro=vencidos" : "/lancamentos"}
             className={estilos.verTodos}
           >
-            {parcelas.length > MAXIMO
-              ? `Ver todos (${parcelas.length})`
+            {itens.length > MAXIMO
+              ? `Ver todos (${itens.length})`
               : vencidas > 0
                 ? "Ver vencidos"
                 : "Ver lançamentos"}
@@ -102,6 +147,7 @@ export function ProximosVencimentos() {
         </>
       )}
       <JanelaBaixa alvo={alvo} aoFechar={() => setAlvo(null)} />
+      <JanelaPagarFatura alvo={alvoFatura} aoFechar={() => setAlvoFatura(null)} />
     </section>
   );
 }

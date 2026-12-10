@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.ts";
+import { useFaturas } from "../cartoes/api.ts";
 import { useParcelas } from "../lancamentos/api.ts";
 import estilos from "./dashboard.module.css";
 
@@ -17,14 +18,15 @@ const EMPRESTIMO_DE: Record<NaturezaResultado, ParcelaLista["natureza"]> = {
  * Previsto (parcelas do mês) e quanto disso já foi pago ou recebido. De um empréstimo,
  * só a parte de juros de cada parcela entra; o valor emprestado só volta, não é ganho.
  */
-function somar(parcelas: ParcelaLista[], natureza: NaturezaResultado) {
+function somar(parcelas: ParcelaLista[], natureza: NaturezaResultado, faturasPagas: Set<string>) {
   let previsto = 0;
   let realizado = 0;
   for (const p of parcelas) {
     if (p.situacao === "cancelada") continue;
     if (p.natureza === natureza) {
       previsto += p.valor;
-      realizado += p.valorPago;
+      // Compra no cartão conta como paga quando a fatura dela está quitada.
+      realizado += p.faturaId ? (faturasPagas.has(p.faturaId) ? p.valor : 0) : p.valorPago;
     } else if (p.natureza === EMPRESTIMO_DE[natureza] && p.juros > 0) {
       previsto += p.juros;
       realizado += Math.round((p.valorPago * p.juros) / p.valor);
@@ -70,8 +72,10 @@ function Linha({ rotulo, acao, entrada, previsto, realizado }: LinhaProps) {
 export function ResumoMes() {
   const [mes, setMes] = useState(hoje().slice(0, 7));
   const { data: parcelas, isPending } = useParcelas(periodoDoMes(mes));
-  const receitas = somar(parcelas ?? [], "receita");
-  const despesas = somar(parcelas ?? [], "despesa");
+  const { data: faturas } = useFaturas(periodoDoMes(mes));
+  const pagas = new Set((faturas ?? []).filter((f) => f.pago >= f.total).map((f) => f.id));
+  const receitas = somar(parcelas ?? [], "receita", pagas);
+  const despesas = somar(parcelas ?? [], "despesa", pagas);
   const resultado = receitas.previsto - despesas.previsto;
   const trocar = (meses: number) => setMes(somarMeses(`${mes}-01`, meses).slice(0, 7));
 

@@ -27,14 +27,16 @@ export function useLancamento(id: string | null) {
   });
 }
 
-/** Toda mudança em lançamento mexe nas listagens e no saldo das contas. */
+/** Toda mudança em lançamento mexe nas listagens, no saldo das contas e nas faturas. */
 function useAtualizarTudo() {
   const queryClient = useQueryClient();
   return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: CHAVE }),
-      queryClient.invalidateQueries({ queryKey: ["contas"] }),
-    ]);
+    Promise.all(
+      // Compra no cartão também muda as faturas e o limite do cartão.
+      [CHAVE, ["contas"], ["faturas"], ["cartoes"]].map((queryKey) =>
+        queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
 }
 
 /** `chave` é criada quando o formulário abre: enviar duas vezes não duplica. */

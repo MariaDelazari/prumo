@@ -10,22 +10,10 @@
   gap: 0 16px;
 }
 
-.aviso,
-.nota {
-  color: var(--cor-texto-secundario);
-  font-size: 13px;
-}
-
-.aviso {
-  margin: 0 0 24px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--cor-suave-fundo);
-  color: var(--cor-suave-texto);
-}
-
 .nota {
   margin: 0 0 16px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
 }
 
 .opcao {
