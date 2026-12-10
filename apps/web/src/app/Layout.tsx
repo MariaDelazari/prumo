@@ -1,4 +1,10 @@
-import { HomeOutlined, LogoutOutlined, MenuOutlined, WalletOutlined } from "@ant-design/icons";
+import {
+  HomeOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  TagsOutlined,
+  WalletOutlined,
+} from "@ant-design/icons";
 import { Avatar, Button, Drawer, Grid, Menu, Tooltip, Typography } from "antd";
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
@@ -15,6 +21,7 @@ const ITENS_MENU = [
     children: [
       // Cadastros auxiliares (ex.: instituições) ficam em "Mais ações" da tela de contexto.
       { key: "/contas", icon: <WalletOutlined />, label: "Contas" },
+      { key: "/categorias", icon: <TagsOutlined />, label: "Categorias" },
     ],
   },
 ];

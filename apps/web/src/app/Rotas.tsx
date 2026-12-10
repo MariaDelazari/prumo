@@ -2,6 +2,7 @@ import { Button, Result, Spin } from "antd";
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { useSessao } from "../features/auth/api.ts";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
+import { CategoriasPage } from "../features/categorias/CategoriasPage.tsx";
 import { ContasPage } from "../features/contas/ContasPage.tsx";
 import { FormasPagamentoPage } from "../features/formas-pagamento/FormasPagamentoPage.tsx";
 import { InicioPage } from "../features/inicio/InicioPage.tsx";
@@ -40,6 +41,7 @@ export function Rotas() {
         <Route element={<Layout />}>
           <Route index element={<InicioPage />} />
           <Route path="contas" element={<ContasPage />} />
+          <Route path="categorias" element={<CategoriasPage />} />
           <Route path="contas/instituicoes" element={<InstituicoesPage />} />
           <Route path="contas/formas-pagamento" element={<FormasPagamentoPage />} />
         </Route>

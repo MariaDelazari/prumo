@@ -1,0 +1,55 @@
+.abas {
+  max-width: 420px;
+  margin-bottom: 28px;
+}
+
+.vazio {
+  padding: 56px 16px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+}
+
+/* Cada categoria principal com suas subcategorias, separada da próxima por uma linha fina. */
+.bloco + .bloco::before {
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 4px 20px;
+  background: var(--cor-borda);
+}
+
+/* Subcategorias recuadas, alinhadas ao nome da categoria mãe. */
+.filhas {
+  padding-left: 38px;
+}
+
+/* Mais baixas que a linha da mãe (o seletor mais específico vence o da lista). */
+.bloco .filhas > * {
+  min-height: 44px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.bloco .filhas > *:last-child {
+  margin-bottom: 6px;
+}
+
+.ponto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 15px;
+  border-radius: 50%;
+  background: var(--cor-borda);
+}
+
+@media (max-width: 600px) {
+  .abas {
+    max-width: none;
+  }
+
+  .filhas {
+    padding-left: 20px;
+  }
+}
