@@ -46,4 +46,6 @@ export type ContaInput = z.infer<typeof contaSchema>;
 
 export interface Conta extends ContaInput {
   id: string;
+  /** Saldo inicial mais as entradas e menos as saídas registradas. */
+  saldoAtual: number;
 }

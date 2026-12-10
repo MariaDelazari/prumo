@@ -42,6 +42,25 @@ async function garantirPaiValido(dados: CategoriaInput, paiAtual?: string | null
   }
 }
 
+/**
+ * Para lançamentos: a categoria precisa ser do mesmo tipo (despesa ou receita) e estar ativa,
+ * exceto se já era a do lançamento (um lançamento antigo continua na categoria desativada).
+ */
+export async function garantirParaLancamento(
+  id: string,
+  tipo: CategoriaInput["tipo"],
+  atual?: string,
+): Promise<void> {
+  const categoria = await repositorio().findOneBy({ id });
+  if (!categoria || (id !== atual && !categoria.ativa)) {
+    throw new AppError("Selecione uma categoria ativa.", 422);
+  }
+  if (categoria.tipo !== tipo) {
+    const nome = tipo === "despesa" ? "despesa" : "receita";
+    throw new AppError(`Selecione uma categoria de ${nome}.`, 422);
+  }
+}
+
 export async function listar(): Promise<CategoriaResposta[]> {
   const categorias = await repositorio().find({ order: { nome: "ASC" } });
   return categorias.map(paraResposta);

@@ -3,12 +3,17 @@ import "./tipos-pg.ts";
 import path from "node:path";
 import { DataSource } from "typeorm";
 import { env } from "../config/env.ts";
+import { Auditoria } from "../modules/auditoria/auditoria.entity.ts";
 import { Sessao } from "../modules/auth/sessao.entity.ts";
 import { Usuario } from "../modules/auth/usuario.entity.ts";
 import { Categoria } from "../modules/categorias/categoria.entity.ts";
 import { Conta } from "../modules/contas/conta.entity.ts";
 import { FormaPagamento } from "../modules/formas-pagamento/forma-pagamento.entity.ts";
+import { Idempotencia } from "../modules/idempotencia/idempotencia.entity.ts";
 import { Instituicao } from "../modules/instituicoes/instituicao.entity.ts";
+import { Lancamento } from "../modules/lancamentos/lancamento.entity.ts";
+import { Parcela } from "../modules/lancamentos/parcela.entity.ts";
+import { Movimentacao } from "../modules/movimentacoes/movimentacao.entity.ts";
 import { Pessoa } from "../modules/pessoas/pessoa.entity.ts";
 import { SnakeNamingStrategy } from "./naming-strategy.ts";
 
@@ -21,7 +26,20 @@ export const dataSource = new DataSource({
   password: env.DB_PASSWORD,
   namingStrategy: new SnakeNamingStrategy(),
   // Lista explícita: toda entidade nova precisa ser registrada aqui.
-  entities: [Usuario, Sessao, Instituicao, Conta, FormaPagamento, Categoria, Pessoa],
+  entities: [
+    Usuario,
+    Sessao,
+    Instituicao,
+    Conta,
+    FormaPagamento,
+    Categoria,
+    Pessoa,
+    Lancamento,
+    Parcela,
+    Movimentacao,
+    Auditoria,
+    Idempotencia,
+  ],
   migrations: [path.join(import.meta.dirname, "migrations/*.{ts,js}")],
   // O schema só muda por migrations revisadas, aplicadas pelo comando de deploy.
   synchronize: false,

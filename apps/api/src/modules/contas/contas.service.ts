@@ -3,13 +3,24 @@ import { Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { AppError } from "../../shared/errors.ts";
 import * as instituicoes from "../instituicoes/instituicoes.service.ts";
+import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
 import { Conta } from "./conta.entity.ts";
 
 const repositorio = () => dataSource.getRepository(Conta);
 
-function paraResposta(conta: Conta): ContaResposta {
+/** `movimentado`: entradas menos saídas registradas na conta depois do saldo inicial. */
+function paraResposta(conta: Conta, movimentado = 0): ContaResposta {
   const { id, nome, tipo, instituicaoId, saldoInicial, dataSaldoInicial, ativa } = conta;
-  return { id, nome, tipo, instituicaoId, saldoInicial, dataSaldoInicial, ativa };
+  return {
+    id,
+    nome,
+    tipo,
+    instituicaoId,
+    saldoInicial,
+    dataSaldoInicial,
+    ativa,
+    saldoAtual: saldoInicial + movimentado,
+  };
 }
 
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
@@ -28,14 +39,18 @@ async function buscar(id: string): Promise<Conta> {
 }
 
 /** Para outros módulos: só se vincula algo novo a uma conta ativa. */
-export async function garantirAtiva(id: string): Promise<void> {
-  const ativa = await repositorio().existsBy({ id, ativa: true });
-  if (!ativa) throw new AppError("Selecione uma conta ativa.", 422);
+export async function garantirAtiva(id: string): Promise<{ dataSaldoInicial: string }> {
+  const conta = await repositorio().findOneBy({ id, ativa: true });
+  if (!conta) throw new AppError("Selecione uma conta ativa.", 422);
+  return { dataSaldoInicial: conta.dataSaldoInicial };
 }
 
 export async function listar(): Promise<ContaResposta[]> {
-  const contas = await repositorio().find({ order: { nome: "ASC" } });
-  return contas.map(paraResposta);
+  const [contas, saldos] = await Promise.all([
+    repositorio().find({ order: { nome: "ASC" } }),
+    movimentacoes.saldosPorConta(),
+  ]);
+  return contas.map((conta) => paraResposta(conta, saldos.get(conta.id)));
 }
 
 export async function criar(dados: ContaInput): Promise<ContaResposta> {
@@ -51,7 +66,8 @@ export async function atualizar(id: string, dados: ContaInput): Promise<ContaRes
   if (dados.instituicaoId && dados.instituicaoId !== conta.instituicaoId) {
     await instituicoes.garantirAtiva(dados.instituicaoId);
   }
-  return paraResposta(await repositorio().save(repositorio().merge(conta, dados)));
+  const salva = await repositorio().save(repositorio().merge(conta, dados));
+  return paraResposta(salva, (await movimentacoes.saldosPorConta()).get(id));
 }
 
 /** Só exclui se nada usa a conta; caso contrário, o banco recusa (409) e ela pode ser desativada. */

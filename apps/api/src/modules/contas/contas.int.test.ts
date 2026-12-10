@@ -37,7 +37,7 @@ describe("contas", () => {
   it("cria e devolve centavos como número e a data sem fuso", async () => {
     const res = await criar(corrente());
     expect(res.status).toBe(201);
-    expect(res.body).toEqual({ id: expect.any(String), ...corrente() });
+    expect(res.body).toEqual({ id: expect.any(String), ...corrente(), saldoAtual: 123456 });
 
     const [lida] = (await api.get("/api/contas")).body;
     expect(lida.saldoInicial).toBe(123456);

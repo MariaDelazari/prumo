@@ -28,6 +28,24 @@ async function buscar(id: string): Promise<FormaPagamento> {
   return forma;
 }
 
+/** Para baixas: forma ativa, que sirva para pagar (despesa) ou receber (receita). */
+export async function garantirParaBaixa(
+  id: string,
+  natureza: "despesa" | "receita",
+): Promise<void> {
+  const forma = await repositorio().findOneBy({ id, ativa: true });
+  if (!forma) throw new AppError("Selecione uma forma de pagamento ativa.", 422);
+  // Compra no crédito vai para a fatura do cartão, que chega na próxima fase.
+  if (forma.tipo === "credito") {
+    throw new AppError("Pagamentos no cartão de crédito ainda não estão disponíveis.", 422);
+  }
+  const usoAceito = natureza === "despesa" ? "pagamentos" : "recebimentos";
+  if (forma.uso !== usoAceito && forma.uso !== "ambos") {
+    const acao = natureza === "despesa" ? "pagar" : "receber";
+    throw new AppError(`Esta forma de pagamento não está liberada para ${acao}.`, 422);
+  }
+}
+
 export async function listar(): Promise<FormaPagamentoResposta[]> {
   const formas = await repositorio().find({ order: { nome: "ASC" } });
   return formas.map(paraResposta);

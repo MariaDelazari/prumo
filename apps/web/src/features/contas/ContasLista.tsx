@@ -71,7 +71,7 @@ export function ContasLista() {
         filtradas &&
         filtradas.length > 0 && (
           <span className={estilos.total}>
-            Saldo inicial das ativas <Valor centavos={somar(filtradas.filter((c) => c.ativa))} />
+            Saldo das ativas <Valor centavos={somar(filtradas.filter((c) => c.ativa))} />
           </span>
         )
       }
@@ -100,14 +100,14 @@ export function ContasLista() {
           },
         },
         {
-          title: "Saldo inicial",
+          title: "Saldo atual",
           key: "saldo",
           align: "right",
-          render: (_, conta) => <Valor centavos={conta.saldoInicial} />,
+          render: (_, conta) => <Valor centavos={conta.saldoAtual} />,
         },
         ...colunasSituacao<Conta>({
           aoEditar: (conta) => navigate(`${LISTA}/${conta.id}`),
-          aoAlternarAtiva: ({ id, ...dados }, ativa) =>
+          aoAlternarAtiva: ({ id, saldoAtual: _saldo, ...dados }, ativa) =>
             salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),
         }),
       ]}

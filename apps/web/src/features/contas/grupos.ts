@@ -5,7 +5,7 @@ export interface GrupoContas {
   contas: Conta[];
 }
 
-export const somar = (contas: Conta[]) => contas.reduce((total, c) => total + c.saldoInicial, 0);
+export const somar = (contas: Conta[]) => contas.reduce((total, c) => total + c.saldoAtual, 0);
 
 /** Contas ativas agrupadas por tipo, na ordem dos tipos; as inativas vão para um grupo no fim. */
 export function agrupar(contas: Conta[]): GrupoContas[] {

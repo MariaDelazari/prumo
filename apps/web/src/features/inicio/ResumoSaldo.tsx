@@ -52,8 +52,8 @@ export function ResumoSaldo({ contas }: { contas: Conta[] }) {
       <strong className={estilos.total}>{formatarReais(somar(ativas))}</strong>
       <span className={estilos.nota}>
         {ativas.length === 1
-          ? "Saldo inicial da única conta ativa"
-          : `Soma dos saldos iniciais das ${ativas.length} contas ativas`}
+          ? "Saldo atual da única conta ativa"
+          : `Soma dos saldos das ${ativas.length} contas ativas`}
       </span>
       <Distribuicao grupos={agrupar(ativas)} />
     </section>

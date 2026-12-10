@@ -30,6 +30,12 @@ async function buscar(id: string): Promise<Pessoa> {
   return pessoa;
 }
 
+/** Para outros módulos: só se vincula algo novo a uma pessoa ativa. */
+export async function garantirAtiva(id: string): Promise<void> {
+  const ativa = await repositorio().existsBy({ id, ativa: true });
+  if (!ativa) throw new AppError("Selecione uma pessoa ativa.", 422);
+}
+
 export async function listar(): Promise<PessoaResposta[]> {
   const pessoas = await repositorio().find({ order: { nome: "ASC" } });
   return pessoas.map(paraResposta);
