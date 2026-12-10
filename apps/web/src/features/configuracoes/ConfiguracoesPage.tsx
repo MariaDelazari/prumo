@@ -1,8 +1,9 @@
 import { Tabs } from "antd";
-import { CreditCard, Landmark, Settings, Tags, Wallet } from "lucide-react";
+import { CreditCard, Landmark, ListTree, Settings, Tags, Wallet } from "lucide-react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { CategoriasLista } from "../categorias/CategoriasLista.tsx";
+import { SubcategoriasLista } from "../categorias/SubcategoriasLista.tsx";
 import { ContasLista } from "../contas/ContasLista.tsx";
 import { FormasPagamentoLista } from "../formas-pagamento/FormasPagamentoLista.tsx";
 import { InstituicoesLista } from "../instituicoes/InstituicoesLista.tsx";
@@ -18,6 +19,12 @@ const ABAS = [
     lista: <FormasPagamentoLista />,
   },
   { key: "categorias", rotulo: "Categorias", icone: <Tags />, lista: <CategoriasLista /> },
+  {
+    key: "subcategorias",
+    rotulo: "Subcategorias",
+    icone: <ListTree />,
+    lista: <SubcategoriasLista />,
+  },
   {
     key: "instituicoes",
     rotulo: "Instituições",

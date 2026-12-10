@@ -9,7 +9,7 @@ import {
   NOMES_TIPO_CATEGORIA,
   TIPOS_CATEGORIA,
 } from "@prumo/shared";
-import { App, Form, Input, Segmented, Select, Switch } from "antd";
+import { App, Form, Input, Segmented, Switch } from "antd";
 import { Check } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
@@ -29,7 +29,8 @@ export function CategoriaCadastroPage() {
   const { message, modal } = App.useApp();
 
   const nova = id === "nova";
-  const categoria = categorias?.find((c) => c.id === id) ?? null;
+  // Aqui só as principais; subcategorias têm a tela delas.
+  const categoria = categorias?.find((c) => c.id === id && !c.paiId) ?? null;
   const estado = nova || categoria ? "pronto" : isPending ? "carregando" : "nao-encontrado";
   // Volta para a aba do tipo em que se estava.
   const tipo = categoria?.tipo ?? (busca.get("tipo") === "receita" ? "receita" : "despesa");
@@ -39,7 +40,7 @@ export function CategoriaCadastroPage() {
     if (!categoria) return;
     modal.confirm({
       title: `Excluir ${categoria.nome}?`,
-      content: "Se ela já tiver subcategorias ou lançamentos, desative em vez de excluir.",
+      content: "Se ela já tiver subcategorias ou lançamentos, inative em vez de excluir.",
       okText: "Excluir",
       okButtonProps: { danger: true },
       cancelText: "Cancelar",
@@ -57,16 +58,16 @@ export function CategoriaCadastroPage() {
   const inicial: CategoriaInput = categoria ?? {
     nome: "",
     tipo,
-    paiId: busca.get("pai"),
-    icone: busca.get("pai") ? null : "outros",
-    cor: busca.get("pai") ? null : "verde",
+    paiId: null,
+    icone: "outros",
+    cor: "verde",
     ativa: true,
   };
 
   return (
     <PaginaCadastro
       voltar={{ para: lista, rotulo: "Categorias" }}
-      titulo={categoria?.nome ?? (inicial.paiId ? "Nova subcategoria" : "Nova categoria")}
+      titulo={categoria?.nome ?? "Nova categoria"}
       formulario="form-categoria"
       aoExcluir={categoria ? confirmarExclusao : undefined}
       estado={estado}
@@ -90,32 +91,18 @@ interface FormularioProps {
 
 function Formulario({ id, inicial, categorias, aoSalvar }: FormularioProps) {
   const [form] = Form.useForm<CategoriaInput>();
-  const tipo = Form.useWatch("tipo", form);
-  const paiId = Form.useWatch("paiId", form);
   const icone = Form.useWatch("icone", form);
   const cor = Form.useWatch("cor", form);
   const salvar = useSalvarCategoria();
   const { message } = App.useApp();
 
-  // Quem já tem subcategorias continua principal e não muda de tipo (só há dois níveis).
+  // Com subcategorias, não muda de tipo: elas precisam ser do mesmo tipo da categoria.
   const temFilhas = categorias.some((c) => id && c.paiId === id);
-  const mae = categorias.find((c) => c.id === paiId);
-
-  // Mães possíveis: principais, ativas (ou a atual) e do mesmo tipo, menos ela mesma.
-  const opcoesMae = categorias
-    .filter((c) => !c.paiId && c.id !== id && c.tipo === tipo)
-    .filter((c) => c.ativa || c.id === inicial.paiId)
-    .toSorted((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
-    .map((c) => ({ value: c.id, label: c.nome, icone: c.icone, cor: c.cor }));
 
   function enviar(valores: CategoriaInput) {
-    const principal = !valores.paiId;
     const dados = validarFormulario(form, categoriaSchema, {
       ...valores,
-      paiId: valores.paiId ?? null,
-      // Subcategoria usa o ícone e a cor da mãe.
-      icone: principal ? (valores.icone ?? null) : null,
-      cor: principal ? (valores.cor ?? null) : null,
+      paiId: null,
       ativa: valores.ativa ?? true,
     });
     if (!dados) return;
@@ -139,19 +126,11 @@ function Formulario({ id, inicial, categorias, aoSalvar }: FormularioProps) {
       requiredMark={false}
       initialValues={inicial}
       onFinish={enviar}
-      onValuesChange={(mudou: Partial<CategoriaInput>) => {
-        // A mãe precisa ser do mesmo tipo: ao trocar o tipo, a escolha é desfeita.
-        if (mudou.tipo) form.setFieldValue("paiId", null);
-        // Virando principal, precisa de ícone e cor; começa com valores padrão.
-        if ("paiId" in mudou && !mudou.paiId && !form.getFieldValue("icone")) {
-          form.setFieldsValue({ icone: "outros", cor: "verde" });
-        }
-      }}
     >
       <Form.Item
         label="Tipo"
         name="tipo"
-        extra={temFilhas ? "Para trocar o tipo, mova as subcategorias antes." : undefined}
+        extra={temFilhas ? "Para trocar o tipo, mude as subcategorias antes." : undefined}
       >
         <Segmented
           block
@@ -161,49 +140,19 @@ function Formulario({ id, inicial, categorias, aoSalvar }: FormularioProps) {
       </Form.Item>
 
       <div className={estilos.nome}>
-        <IconeCategoriaVisual
-          icone={mae ? mae.icone : (icone ?? null)}
-          cor={mae ? mae.cor : (cor ?? null)}
-          tamanho={48}
-        />
+        <IconeCategoriaVisual icone={icone ?? null} cor={cor ?? null} tamanho={48} />
         <Form.Item label="Nome" name="nome" className={estilos.campoNome}>
           <Input maxLength={60} placeholder="Ex.: Alimentação, Mercado, Salário" />
         </Form.Item>
       </div>
 
-      {!temFilhas && (
-        <Form.Item
-          label="Dentro de"
-          name="paiId"
-          extra="Escolha uma categoria para esta ser uma subcategoria dela."
-        >
-          <Select
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            placeholder="Nenhuma (categoria principal)"
-            options={opcoesMae}
-            optionRender={({ data }) => (
-              <span className={estilos.opcao}>
-                <IconeCategoriaVisual icone={data.icone} cor={data.cor} tamanho={28} />
-                {data.label}
-              </span>
-            )}
-          />
-        </Form.Item>
-      )}
-
-      {/* Só a principal escolhe ícone e cor; a subcategoria herda os da mãe. */}
-      {!paiId && (
-        <>
-          <Form.Item label="Ícone" name="icone">
-            <SeletorIcone cor={cor ?? "verde"} />
-          </Form.Item>
-          <Form.Item label="Cor" name="cor">
-            <SeletorCor />
-          </Form.Item>
-        </>
-      )}
+      {/* As subcategorias usam o ícone e a cor da categoria. */}
+      <Form.Item label="Ícone" name="icone">
+        <SeletorIcone cor={cor ?? "verde"} />
+      </Form.Item>
+      <Form.Item label="Cor" name="cor">
+        <SeletorCor />
+      </Form.Item>
 
       {/* Toda categoria nova nasce ativa; desativar só faz sentido depois. */}
       {id && (

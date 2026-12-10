@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router";
 import { useSessao } from "../features/auth/api.ts";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { CategoriaCadastroPage } from "../features/categorias/CategoriaCadastroPage.tsx";
+import { SubcategoriaCadastroPage } from "../features/categorias/SubcategoriaCadastroPage.tsx";
 import { ConfiguracoesPage } from "../features/configuracoes/ConfiguracoesPage.tsx";
 import { ContaCadastroPage } from "../features/contas/ContaCadastroPage.tsx";
 import { FormaPagamentoCadastroPage } from "../features/formas-pagamento/FormaPagamentoCadastroPage.tsx";
@@ -53,6 +54,7 @@ export function Rotas() {
             element={<FormaPagamentoCadastroPage />}
           />
           <Route path="configuracoes/categorias/:id" element={<CategoriaCadastroPage />} />
+          <Route path="configuracoes/subcategorias/:id" element={<SubcategoriaCadastroPage />} />
           <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
         </Route>
       </Route>
