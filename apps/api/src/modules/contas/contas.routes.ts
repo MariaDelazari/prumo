@@ -1,4 +1,4 @@
-import { contaSchema } from "@prumo/shared";
+import { contaSchema, dataSchema, z } from "@prumo/shared";
 import { Router } from "express";
 import { idDaRota } from "../../shared/http/params.ts";
 import * as contas from "./contas.service.ts";
@@ -8,6 +8,12 @@ export function contasRoutes(): Router {
 
   router.get("/", async (_req, res) => {
     res.json(await contas.listar());
+  });
+
+  router.get("/:id/saldo", async (req, res) => {
+    const id = idDaRota(req);
+    const { data } = z.object({ data: dataSchema }).parse(req.query);
+    res.json({ contaId: id, data, saldo: await contas.saldoEm(id, data) });
   });
 
   router.post("/", async (req, res) => {

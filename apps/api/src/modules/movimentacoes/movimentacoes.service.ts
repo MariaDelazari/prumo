@@ -47,6 +47,48 @@ export async function anularTransferencia(
   );
 }
 
+/** Ajuste de saldo: entrada ou saída da diferença, com a justificativa. */
+export async function registrarAjuste(
+  manager: EntityManager,
+  ajuste: { contaId: string; data: string; direcao: Direcao; valor: number; justificativa: string },
+) {
+  return manager.save(manager.create(Movimentacao, { ...ajuste, origem: "ajuste" }));
+}
+
+export async function buscarAjuste(manager: EntityManager, id: string, travar = false) {
+  const ajuste = await manager.findOne(Movimentacao, {
+    where: { id, origem: "ajuste" },
+    ...(travar && { lock: { mode: "pessimistic_write" as const } }),
+  });
+  if (!ajuste) throw new AppError("Ajuste não encontrado.", 404);
+  return ajuste;
+}
+
+export async function listarAjustes(filtro: { de?: string; ate?: string }) {
+  const consulta = dataSource
+    .createQueryBuilder(Movimentacao, "m")
+    .where("m.origem = 'ajuste'")
+    .orderBy("m.data", "ASC")
+    .addOrderBy("m.criada_em", "ASC")
+    .limit(2000);
+  if (filtro.de) consulta.andWhere("m.data >= :de", { de: filtro.de });
+  if (filtro.ate) consulta.andWhere("m.data <= :ate", { ate: filtro.ate });
+  return consulta.getMany();
+}
+
+/** Entradas menos saídas não anuladas de uma conta até a data (inclusive). */
+export async function somaAte(manager: EntityManager, contaId: string, data: string) {
+  const linha = await manager
+    .createQueryBuilder(Movimentacao, "m")
+    .select(
+      "COALESCE(SUM(CASE WHEN m.direcao = 'entrada' THEN m.valor ELSE -m.valor END), 0)",
+      "saldo",
+    )
+    .where("m.conta_id = :contaId AND m.data <= :data AND m.anulada_em IS NULL", { contaId, data })
+    .getRawOne<{ saldo: string }>();
+  return lerBigint(linha?.saldo ?? "0");
+}
+
 /** Para o lançamento saber de qual parcela é a baixa antes de travar as linhas certas. */
 export async function buscar(manager: EntityManager, id: string): Promise<Movimentacao> {
   const movimentacao = await manager.findOneBy(Movimentacao, { id });

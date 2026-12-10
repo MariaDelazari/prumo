@@ -16,8 +16,7 @@ import { Transferencia } from "../transferencias/transferencia.entity.ts";
 export const DIRECOES = ["entrada", "saida"] as const;
 export type Direcao = (typeof DIRECOES)[number];
 
-/** Ajustes entram numa próxima entrega. */
-export const ORIGENS_MOVIMENTACAO = ["baixa", "transferencia"] as const;
+export const ORIGENS_MOVIMENTACAO = ["baixa", "transferencia", "ajuste"] as const;
 export type OrigemMovimentacao = (typeof ORIGENS_MOVIMENTACAO)[number];
 
 /**
@@ -26,12 +25,13 @@ export type OrigemMovimentacao = (typeof ORIGENS_MOVIMENTACAO)[number];
  */
 @Entity("movimentacoes")
 @Check("ck_movimentacoes_direcao", `"direcao" IN ('entrada', 'saida')`)
-@Check("ck_movimentacoes_origem", `"origem" IN ('baixa', 'transferencia')`)
+@Check("ck_movimentacoes_origem", `"origem" IN ('baixa', 'transferencia', 'ajuste')`)
 @Check("ck_movimentacoes_valor", `"valor" > 0`)
-// Cada origem tem exatamente o seu vínculo: a baixa, a parcela; a transferência, a transferência.
+// Cada origem tem exatamente o seu vínculo: a baixa, a parcela; a transferência, a
+// transferência; o ajuste, nenhum vínculo, mas sempre uma justificativa.
 @Check(
   "ck_movimentacoes_vinculo",
-  `("origem" = 'baixa' AND "parcela_id" IS NOT NULL AND "transferencia_id" IS NULL) OR ("origem" = 'transferencia' AND "transferencia_id" IS NOT NULL AND "parcela_id" IS NULL)`,
+  `("origem" = 'baixa' AND "parcela_id" IS NOT NULL AND "transferencia_id" IS NULL) OR ("origem" = 'transferencia' AND "transferencia_id" IS NOT NULL AND "parcela_id" IS NULL) OR ("origem" = 'ajuste' AND "justificativa" IS NOT NULL AND "parcela_id" IS NULL AND "transferencia_id" IS NULL)`,
 )
 @Check("ck_movimentacoes_anulacao", `("anulada_em" IS NULL) = ("motivo_anulacao" IS NULL)`)
 export class Movimentacao {
@@ -82,6 +82,10 @@ export class Movimentacao {
   @Index()
   @Column({ type: "uuid", nullable: true })
   formaPagamentoId: string | null;
+
+  /** Só nos ajustes: por que o saldo foi corrigido. */
+  @Column({ type: "varchar", length: 500, nullable: true })
+  justificativa: string | null;
 
   @Column({ type: "timestamptz", nullable: true })
   anuladaEm: Date | null;

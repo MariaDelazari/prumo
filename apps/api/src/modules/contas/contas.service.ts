@@ -1,5 +1,5 @@
 import type { Conta as ContaResposta, ContaInput } from "@prumo/shared";
-import { Not, Raw } from "typeorm";
+import { type EntityManager, Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { AppError } from "../../shared/errors.ts";
 import * as instituicoes from "../instituicoes/instituicoes.service.ts";
@@ -43,6 +43,27 @@ export async function garantirAtiva(id: string): Promise<{ dataSaldoInicial: str
   const conta = await repositorio().findOneBy({ id, ativa: true });
   if (!conta) throw new AppError("Selecione uma conta ativa.", 422);
   return { dataSaldoInicial: conta.dataSaldoInicial };
+}
+
+/**
+ * Saldo da conta ao fim do dia `data`. Com `manager` de uma transação e `travar`,
+ * a conta fica travada até o fim dela (dois ajustes ao mesmo tempo não somam a diferença duas vezes).
+ */
+export async function saldoEm(
+  id: string,
+  data: string,
+  manager: EntityManager = dataSource.manager,
+  travar = false,
+): Promise<number> {
+  const conta = await manager.findOne(Conta, {
+    where: { id },
+    ...(travar && { lock: { mode: "pessimistic_write" as const } }),
+  });
+  if (!conta) throw new AppError("Conta não encontrada.", 404);
+  if (data < conta.dataSaldoInicial) {
+    throw new AppError("A data é anterior ao saldo inicial da conta.", 422);
+  }
+  return conta.saldoInicial + (await movimentacoes.somaAte(manager, id, data));
 }
 
 export async function listar(): Promise<ContaResposta[]> {

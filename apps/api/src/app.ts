@@ -3,6 +3,7 @@ import express, { Router } from "express";
 import helmet from "helmet";
 import { env } from "./config/env.ts";
 import { dataSource } from "./database/data-source.ts";
+import { ajustesRoutes } from "./modules/ajustes/ajustes.routes.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
 import { categoriasRoutes } from "./modules/categorias/categorias.routes.ts";
@@ -61,6 +62,7 @@ export function criarApp() {
   api.use("/pessoas", pessoasRoutes());
   api.use("/lancamentos", lancamentosRoutes());
   api.use("/transferencias", transferenciasRoutes());
+  api.use("/ajustes", ajustesRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);
