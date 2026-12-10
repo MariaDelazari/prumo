@@ -1,18 +1,14 @@
 import {
-  AppstoreOutlined,
   BankOutlined,
   DeleteOutlined,
   DownOutlined,
   EditOutlined,
   MoreOutlined,
   PlusOutlined,
-  RiseOutlined,
-  SafetyOutlined,
-  WalletOutlined,
 } from "@ant-design/icons";
-import { type Conta, NOMES_TIPO_CONTA, TIPOS_CONTA, type TipoConta } from "@prumo/shared";
-import { App, Button, Dropdown, Empty, Grid, Result, Skeleton } from "antd";
-import { type ReactNode, useState } from "react";
+import { type Conta, NOMES_TIPO_CONTA, TIPOS_CONTA } from "@prumo/shared";
+import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
@@ -21,18 +17,11 @@ import { formatarReais } from "../../lib/formatos.ts";
 import { useInstituicoes } from "../instituicoes/api.ts";
 import { useContas, useExcluirConta } from "./api.ts";
 import { ContaModal } from "./ContaModal.tsx";
+import { ICONES_TIPO_CONTA } from "./tipos.tsx";
 import estilos from "./ContasPage.module.css";
 
 /** undefined: modal fechado; null: nova conta; objeto: edição. */
 type Edicao = Conta | null | undefined;
-
-const ICONES: Record<TipoConta, ReactNode> = {
-  corrente: <BankOutlined />,
-  poupanca: <SafetyOutlined />,
-  investimento: <RiseOutlined />,
-  carteira: <WalletOutlined />,
-  outra: <AppstoreOutlined />,
-};
 
 const somar = (contas: Conta[]) => contas.reduce((total, c) => total + c.saldoInicial, 0);
 
@@ -118,8 +107,6 @@ export function ContasPage() {
     });
   }
 
-  // No celular, as ações viram botões redondos ao lado do título.
-  const telaPequena = !Grid.useBreakpoint().md;
   const acoes = (
     <div className={estilos.acoes}>
       <Dropdown
@@ -129,34 +116,13 @@ export function ContasPage() {
           onClick: () => navigate("/contas/instituicoes"),
         }}
       >
-        {telaPequena ? (
-          <Button
-            shape="circle"
-            size="large"
-            className={estilos.maisAcoes}
-            icon={<MoreOutlined />}
-            aria-label="Mais ações"
-          />
-        ) : (
-          <Button className={estilos.maisAcoes}>
-            Mais ações <DownOutlined />
-          </Button>
-        )}
-      </Dropdown>
-      {telaPequena ? (
-        <Button
-          type="primary"
-          shape="circle"
-          size="large"
-          icon={<PlusOutlined />}
-          aria-label="Nova conta"
-          onClick={() => setEdicao(null)}
-        />
-      ) : (
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
-          Nova conta
+        <Button size="large" className={estilos.maisAcoes}>
+          Mais ações <DownOutlined />
         </Button>
-      )}
+      </Dropdown>
+      <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
+        Nova conta
+      </Button>
     </div>
   );
 
@@ -188,8 +154,9 @@ export function ContasPage() {
           <span className={estilos.rotulo}>Saldo total</span>
           <strong className={estilos.total}>{formatarReais(somar(ativas))}</strong>
           <span className={estilos.nota}>
-            Soma dos saldos iniciais das {ativas.length} {ativas.length === 1 ? "conta" : "contas"}{" "}
-            ativas
+            {ativas.length === 1
+              ? "Saldo inicial da única conta ativa"
+              : `Soma dos saldos iniciais das ${ativas.length} contas ativas`}
           </span>
           <Distribuicao grupos={grupos.filter((g) => g.titulo !== "Inativas")} />
         </section>
@@ -211,7 +178,7 @@ export function ContasPage() {
                     instituicao ? (
                       <Sigla nome={instituicao.nome} ispb={instituicao.ispb} />
                     ) : (
-                      <Sigla nome={conta.nome} icone={ICONES[conta.tipo]} />
+                      <Sigla nome={conta.nome} icone={ICONES_TIPO_CONTA[conta.tipo]} />
                     )
                   }
                   titulo={conta.nome}
