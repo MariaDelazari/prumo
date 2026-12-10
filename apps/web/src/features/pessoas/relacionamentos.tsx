@@ -12,7 +12,11 @@ import {
 import estilos from "./relacionamentos.module.css";
 
 /** Na ordem da tela: primeiro quem recebe de você, depois quem te paga, depois dívidas. */
-const OPCOES: { valor: Relacionamento; icone: LucideIcon; descricao: string }[] = [
+export const OPCOES_RELACIONAMENTO: {
+  valor: Relacionamento;
+  icone: LucideIcon;
+  descricao: string;
+}[] = [
   { valor: "fornecedor", icone: ArrowUpRight, descricao: "Você paga por produtos ou serviços" },
   { valor: "cliente", icone: ArrowDownLeft, descricao: "Te paga por produtos ou serviços" },
   { valor: "fonte_renda", icone: Briefcase, descricao: "Salário, pró-labore, aluguel recebido" },
@@ -35,7 +39,7 @@ export function SeletorRelacionamentos({ value = [], onChange }: Props) {
 
   return (
     <div className={estilos.grade} role="group">
-      {OPCOES.map(({ valor, icone: Icone, descricao }) => {
+      {OPCOES_RELACIONAMENTO.map(({ valor, icone: Icone, descricao }) => {
         const marcado = value.includes(valor);
         return (
           <button

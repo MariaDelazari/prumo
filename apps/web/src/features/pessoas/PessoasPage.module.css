@@ -1,23 +1,121 @@
-.vazio {
-  padding: 56px 16px;
-  border: 1px dashed var(--cor-borda);
-  border-radius: 16px;
-  background: var(--cor-superficie);
+/* Tabela no padrão do LookOS: painel com borda fina, uma linha por cadastro. */
+.tabela :global(.ant-table) {
+  background: transparent;
 }
 
-/* Linha de filtros e busca, separada da lista por uma linha fina. */
+.tabela :global(.ant-table-thead > tr > th) {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tabela :global(.ant-table-tbody > tr) {
+  cursor: pointer;
+}
+
+.tabela :global(.ant-table-tbody > tr > td) {
+  white-space: nowrap;
+}
+
+.tabela :global(.ant-table-cell:first-child) {
+  padding-left: 16px !important;
+}
+
+.tabela :global(.ant-pagination) {
+  margin: 12px 16px !important;
+}
+
+.nome strong,
+.nome small {
+  display: block;
+}
+
+.nome strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nome small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.etiquetas {
+  display: flex;
+  gap: 6px;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  color: var(--cor-suave-texto);
+  background: var(--cor-suave-fundo);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.etiqueta svg {
+  width: 13px;
+  height: 13px;
+}
+
+.lapis {
+  width: 14px;
+  height: 14px;
+}
+
+.inativa {
+  opacity: 0.55;
+}
+
+/* Um painel só: filtros, busca e botão de cadastro em cima da tabela. */
+.painel {
+  overflow: hidden;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
 .barra {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding-bottom: 14px;
+  gap: 12px 16px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--cor-borda);
+}
+
+.ferramentas {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.contato {
+  display: flex;
+  flex-direction: column;
+}
+
+.contato small {
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.carregando {
+  padding: 24px;
 }
 
 .filtros {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
   gap: 4px;
   min-width: 0;
   overflow-x: auto;
@@ -47,7 +145,7 @@
 
 .filtro:hover {
   color: var(--cor-texto);
-  background: var(--cor-superficie);
+  background: var(--cor-fundo);
 }
 
 .filtro:focus-visible {
@@ -68,10 +166,9 @@
 
 .ativo,
 .ativo:hover {
-  border-color: var(--cor-borda);
   color: var(--cor-texto);
-  background: var(--cor-superficie);
-  box-shadow: 0 1px 2px var(--cor-sombra);
+  background: var(--cor-fundo);
+  font-weight: 600;
 }
 
 .ativo .quantidade {
@@ -81,7 +178,7 @@
 
 .busca {
   flex: none;
-  width: 280px;
+  width: 240px;
 }
 
 .lupa {
@@ -90,8 +187,29 @@
   color: var(--cor-texto-secundario);
 }
 
+/* Telas médias: filtros em cima; busca à esquerda e botão à direita embaixo. */
+@media (max-width: 1439px) {
+  .ferramentas {
+    width: 100%;
+  }
+
+  .busca {
+    flex: 0 1 360px;
+    width: auto;
+    margin-right: auto;
+  }
+}
+
 /* No celular: busca em cima, filtros embaixo rolando para o lado. */
 @media (max-width: 760px) {
+  .filtros {
+    flex: none;
+  }
+
+  .ferramentas {
+    margin-left: 0;
+  }
+
   .barra {
     flex-direction: column-reverse;
     align-items: stretch;
@@ -99,6 +217,7 @@
   }
 
   .busca {
-    width: 100%;
+    flex: 1;
+    width: auto;
   }
 }

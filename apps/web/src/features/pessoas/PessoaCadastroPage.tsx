@@ -12,6 +12,7 @@ import { formatarDocumento, formatarTelefone } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
 import { GRUPOS_PESSOAS, grupoPessoas } from "./grupos.ts";
+import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import estilos from "./PessoaCadastroPage.module.css";
 import { SeletorRelacionamentos } from "./relacionamentos.tsx";
 
@@ -134,70 +135,78 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
         if (mudou.tipo) form.setFieldValue("documento", null);
       }}
     >
-      <Form.Item name="tipo">
-        <Segmented
-          block
-          size="large"
-          options={TIPOS_PESSOA.map((t) => ({ value: t, label: NOMES_TIPO_PESSOA[t] }))}
-        />
-      </Form.Item>
-
-      <div className={estilos.linha}>
-        <Form.Item label={empresa ? "Razão social ou nome" : "Nome"} name="nome">
-          <Input maxLength={150} placeholder={empresa ? "Ex.: Omega Sistemas" : "Ex.: Ana Souza"} />
-        </Form.Item>
-        <Form.Item
-          label={empresa ? "CNPJ" : "CPF"}
-          name="documento"
-          extra="Opcional. Evita cadastrar a mesma pessoa duas vezes."
-          normalize={(valor: string) => formatarDocumento(valor) || null}
-        >
-          <Input
-            inputMode="numeric"
-            placeholder={empresa ? "00.000.000/0000-00" : "000.000.000-00"}
+      <SecaoFormulario titulo="Identificação" descricao="Quem é e como aparece nos lançamentos.">
+        <Form.Item name="tipo">
+          <Segmented
+            block
+            size="large"
+            options={TIPOS_PESSOA.map((t) => ({ value: t, label: NOMES_TIPO_PESSOA[t] }))}
           />
         </Form.Item>
-      </div>
 
-      <Form.Item
-        label="Relacionamento"
-        name="relacionamentos"
-        extra="Marque todos que valem: uma empresa pode ser fornecedora e também me dever."
+        <div className={estilos.linha}>
+          <Form.Item label={empresa ? "Razão social ou nome" : "Nome"} name="nome">
+            <Input
+              maxLength={150}
+              placeholder={empresa ? "Ex.: Omega Sistemas" : "Ex.: Ana Souza"}
+            />
+          </Form.Item>
+          <Form.Item
+            label={empresa ? "CNPJ" : "CPF"}
+            name="documento"
+            extra="Opcional. Evita cadastrar a mesma pessoa duas vezes."
+            normalize={(valor: string) => formatarDocumento(valor) || null}
+          >
+            <Input
+              inputMode="numeric"
+              placeholder={empresa ? "00.000.000/0000-00" : "000.000.000-00"}
+            />
+          </Form.Item>
+        </div>
+      </SecaoFormulario>
+
+      <SecaoFormulario
+        titulo="Relacionamento"
+        descricao="Marque todos que valem: uma empresa pode ser fornecedora e também te dever."
       >
-        <SeletorRelacionamentos />
-      </Form.Item>
-
-      <div className={estilos.linha}>
-        <Form.Item
-          label="Telefone"
-          name="telefone"
-          normalize={(valor: string) => formatarTelefone(valor) || null}
-        >
-          <Input inputMode="tel" placeholder="(00) 00000-0000" />
+        <Form.Item name="relacionamentos">
+          <SeletorRelacionamentos />
         </Form.Item>
-        <Form.Item label="E-mail" name="email">
-          <Input inputMode="email" maxLength={254} placeholder="Opcional" />
-        </Form.Item>
-      </div>
+      </SecaoFormulario>
 
-      <Form.Item label="Observação" name="observacao">
-        <Input.TextArea
-          maxLength={1000}
-          autoSize={{ minRows: 2, maxRows: 6 }}
-          placeholder="Ex.: fornece o sistema de gestão; contrato renova em março."
-        />
-      </Form.Item>
+      <SecaoFormulario titulo="Contato" descricao="Opcional. Para achar rápido quando precisar.">
+        <div className={estilos.linha}>
+          <Form.Item
+            label="Telefone"
+            name="telefone"
+            normalize={(valor: string) => formatarTelefone(valor) || null}
+          >
+            <Input inputMode="tel" placeholder="(00) 00000-0000" />
+          </Form.Item>
+          <Form.Item label="E-mail" name="email">
+            <Input inputMode="email" maxLength={254} placeholder="Opcional" />
+          </Form.Item>
+        </div>
+
+        <Form.Item label="Observação" name="observacao">
+          <Input.TextArea
+            maxLength={1000}
+            autoSize={{ minRows: 2, maxRows: 6 }}
+            placeholder="Ex.: fornece o sistema de gestão; contrato renova em março."
+          />
+        </Form.Item>
+      </SecaoFormulario>
 
       {/* Todo cadastro novo nasce ativo; desativar só faz sentido depois. */}
       {pessoa && (
-        <Form.Item
-          name="ativa"
-          valuePropName="checked"
-          label="Cadastro ativo"
-          extra="Cadastros inativos não aparecem ao lançar, mas continuam no histórico."
+        <SecaoFormulario
+          titulo="Situação"
+          descricao="Cadastros inativos não aparecem ao lançar, mas continuam no histórico."
         >
-          <Switch />
-        </Form.Item>
+          <Form.Item name="ativa" valuePropName="checked" label="Cadastro ativo">
+            <Switch />
+          </Form.Item>
+        </SecaoFormulario>
       )}
     </Form>
   );
