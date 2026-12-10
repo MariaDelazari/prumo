@@ -61,6 +61,7 @@ export function criarTema(escuro: boolean): ThemeConfig {
       // O menu lateral é sempre escuro, nos dois temas.
       Menu: {
         darkItemBg: "#09090b",
+        darkSubMenuItemBg: "#09090b",
         darkItemColor: "#a1a1aa",
         darkGroupTitleColor: "#71717a",
         darkItemHoverColor: "#fafafa",

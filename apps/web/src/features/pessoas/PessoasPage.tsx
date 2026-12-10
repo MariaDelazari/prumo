@@ -1,22 +1,16 @@
 import { PlusOutlined } from "@ant-design/icons";
-import {
-  NOMES_RELACIONAMENTO,
-  type Pessoa,
-  RELACIONAMENTOS,
-  type Relacionamento,
-} from "@prumo/shared";
+import { NOMES_RELACIONAMENTO, type Pessoa, RELACIONAMENTOS } from "@prumo/shared";
 import { Button, Empty, Input, Result, Skeleton } from "antd";
 import { Building2, Search, User } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
 import { formatarDocumento } from "../../lib/formatos.ts";
 import { usePessoas } from "./api.ts";
+import { grupoPessoas } from "./grupos.ts";
 import estilos from "./PessoasPage.module.css";
-
-const LISTA = "/pessoas";
 
 /** Busca sem diferenciar maiúsculas nem acentos, também pelo documento só em números. */
 function normalizar(texto: string): string {
@@ -41,7 +35,10 @@ export function PessoasPage() {
   const { data: pessoas, isPending, isError, refetch } = usePessoas();
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<Relacionamento | null>(null);
+  const grupo = grupoPessoas(useParams().grupo);
+  if (!grupo) return <Navigate to="/pessoas/todas" replace />;
+  const doGrupo = grupo.relacionamentos;
+  const cadastro = (id: string) => `/pessoas/cadastro/${id}?grupo=${grupo.chave}`;
 
   function descricao(pessoa: Pessoa): string {
     const partes = [
@@ -66,16 +63,13 @@ export function PessoasPage() {
       );
     }
     if (pessoas.length === 0) {
-      return (
-        <Empty
-          className={estilos.vazio}
-          description="Nenhuma pessoa ou empresa cadastrada ainda."
-        />
-      );
+      return <Empty className={estilos.vazio} description="Ninguém cadastrado aqui ainda." />;
     }
 
     const encontradas = pessoas.filter(
-      (p) => combina(p, busca) && (!filtro || p.relacionamentos.includes(filtro)),
+      (p) =>
+        combina(p, busca) &&
+        (!doGrupo || p.relacionamentos.some((r) => (doGrupo as readonly string[]).includes(r))),
     );
     return (
       <>
@@ -88,23 +82,10 @@ export function PessoasPage() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
           />
-          <div className={estilos.chips}>
-            {[null, ...RELACIONAMENTOS].map((r) => (
-              <button
-                key={r ?? "todos"}
-                type="button"
-                aria-pressed={filtro === r}
-                className={`${estilos.chip} ${filtro === r ? estilos.marcado : ""}`}
-                onClick={() => setFiltro(r)}
-              >
-                {r ? NOMES_RELACIONAMENTO[r] : "Todos"}
-              </button>
-            ))}
-          </div>
         </div>
 
         {encontradas.length === 0 ? (
-          <Empty className={estilos.vazio} description="Ninguém encontrado com esse filtro." />
+          <Empty className={estilos.vazio} description="Ninguém encontrado com essa busca." />
         ) : (
           <GrupoLista
             titulo={`${encontradas.length} ${encontradas.length === 1 ? "cadastro" : "cadastros"}`}
@@ -113,7 +94,7 @@ export function PessoasPage() {
               <ItemLista
                 key={pessoa.id}
                 inativo={!pessoa.ativa}
-                aoAbrir={() => navigate(`${LISTA}/${pessoa.id}`)}
+                aoAbrir={() => navigate(cadastro(pessoa.id))}
                 sigla={
                   <Sigla
                     nome={pessoa.nome}
@@ -133,14 +114,14 @@ export function PessoasPage() {
   return (
     <>
       <CabecalhoPagina
-        titulo="Pessoas"
-        descricao="Pessoas e empresas com quem você tem dinheiro envolvido: fornecedores, clientes, quem te deve e a quem você deve."
+        titulo={grupo.titulo}
+        descricao={grupo.descricao}
         acoes={
           <Button
             type="primary"
             size="large"
             icon={<PlusOutlined />}
-            onClick={() => navigate(`${LISTA}/nova`)}
+            onClick={() => navigate(cadastro("nova"))}
           >
             Nova pessoa ou empresa
           </Button>

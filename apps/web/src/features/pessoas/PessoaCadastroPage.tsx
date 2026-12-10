@@ -6,15 +6,14 @@ import {
   TIPOS_PESSOA,
 } from "@prumo/shared";
 import { App, Form, Input, Segmented, Switch } from "antd";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { formatarDocumento, formatarTelefone } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
+import { GRUPOS_PESSOAS, grupoPessoas } from "./grupos.ts";
 import estilos from "./PessoaCadastroPage.module.css";
 import { SeletorRelacionamentos } from "./relacionamentos.tsx";
-
-const LISTA = "/pessoas";
 
 const NOVA: PessoaInput = {
   tipo: "fisica",
@@ -33,6 +32,9 @@ export function PessoaCadastroPage() {
   const excluir = useExcluirPessoa();
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
+  // Volta para o submenu de onde se veio; um cadastro novo já nasce com o relacionamento dele.
+  const grupo = grupoPessoas(useSearchParams()[0].get("grupo")) ?? GRUPOS_PESSOAS[0];
+  const LISTA = `/pessoas/${grupo.chave}`;
 
   const nova = id === "nova";
   const pessoa = pessoas?.find((p) => p.id === id) ?? null;
@@ -59,18 +61,29 @@ export function PessoaCadastroPage() {
 
   return (
     <PaginaCadastro
-      voltar={{ para: LISTA, rotulo: "Pessoas" }}
+      voltar={{ para: LISTA, rotulo: grupo.titulo }}
       titulo={nova ? "Nova pessoa ou empresa" : (pessoa?.nome ?? "Pessoa")}
       formulario="form-pessoa"
       aoExcluir={pessoa ? confirmarExclusao : undefined}
       estado={estado}
     >
-      <Formulario pessoa={pessoa} aoSalvar={() => navigate(LISTA)} />
+      <Formulario
+        pessoa={pessoa}
+        inicial={{ ...NOVA, relacionamentos: grupo.relacionamentos?.slice(0, 1) ?? [] }}
+        aoSalvar={() => navigate(LISTA)}
+      />
     </PaginaCadastro>
   );
 }
 
-function Formulario({ pessoa, aoSalvar }: { pessoa: Pessoa | null; aoSalvar: () => void }) {
+interface FormularioProps {
+  pessoa: Pessoa | null;
+  /** Valores de um cadastro novo. */
+  inicial: PessoaInput;
+  aoSalvar: () => void;
+}
+
+function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
   const [form] = Form.useForm<PessoaInput>();
   const tipo = Form.useWatch("tipo", form);
   const salvar = useSalvarPessoa();
@@ -113,7 +126,7 @@ function Formulario({ pessoa, aoSalvar }: { pessoa: Pessoa | null; aoSalvar: () 
               documento: formatarDocumento(pessoa.documento),
               telefone: formatarTelefone(pessoa.telefone),
             }
-          : NOVA
+          : inicial
       }
       onFinish={enviar}
       // O documento de um tipo não serve para o outro (CPF × CNPJ).

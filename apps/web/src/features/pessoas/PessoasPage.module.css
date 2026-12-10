@@ -17,36 +17,3 @@
   height: 18px;
   color: var(--cor-texto-secundario);
 }
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  min-height: 34px;
-  padding: 4px 14px;
-  border: 1px solid var(--cor-borda);
-  border-radius: 999px;
-  color: var(--cor-texto-secundario);
-  background: var(--cor-superficie);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.chip:hover {
-  color: var(--cor-texto);
-}
-
-.marcado {
-  border-color: var(--cor-texto);
-  color: var(--cor-fundo);
-  background: var(--cor-texto);
-}
-
-.marcado:hover {
-  color: var(--cor-fundo);
-}

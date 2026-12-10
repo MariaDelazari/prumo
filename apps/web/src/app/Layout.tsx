@@ -11,18 +11,31 @@ import { Outlet, useLocation, useNavigate } from "react-router";
 import { BotaoTema } from "../components/BotaoTema.tsx";
 import { Marca } from "../components/Marca.tsx";
 import { useLogout, useSessao } from "../features/auth/api.ts";
+import { GRUPOS_PESSOAS } from "../features/pessoas/grupos.ts";
 import estilos from "./Layout.module.css";
 
 /** O dia a dia; os cadastros ficam em Configurações, no pé do menu. */
 const ITENS_MENU = [
   { key: "/", icon: <HomeOutlined />, label: "Início" },
-  { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
+  {
+    key: "pessoas",
+    icon: <TeamOutlined />,
+    label: "Pessoas",
+    children: GRUPOS_PESSOAS.map((g) => ({ key: `/pessoas/${g.chave}`, label: g.rotulo })),
+  },
 ];
 
 const ITENS_RODAPE = [{ key: "/configuracoes", icon: <SettingOutlined />, label: "Configurações" }];
 
-/** "/configuracoes/contas/123" mantém "Configurações" destacado no menu. */
-function menuAtivo(pathname: string): string {
+/**
+ * Item destacado no menu: "/configuracoes/contas/123" destaca Configurações; em Pessoas,
+ * o submenu aberto (no cadastro, o de onde se veio).
+ */
+function menuAtivo(pathname: string, search: string): string {
+  if (pathname.startsWith("/pessoas/cadastro")) {
+    return `/pessoas/${new URLSearchParams(search).get("grupo") ?? "todas"}`;
+  }
+  if (pathname.startsWith("/pessoas/")) return pathname;
   return pathname === "/" ? "/" : `/${pathname.split("/")[1]}`;
 }
 
@@ -73,7 +86,7 @@ function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
   const { data: usuario } = useSessao();
   const logout = useLogout();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const email = usuario?.email ?? "";
 
   return (
@@ -88,7 +101,8 @@ function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
           key={i}
           theme="dark"
           mode="inline"
-          selectedKeys={[menuAtivo(pathname)]}
+          selectedKeys={[menuAtivo(pathname, search)]}
+          defaultOpenKeys={["pessoas"]}
           items={itens}
           className={i === 0 ? estilos.menu : estilos.menuRodape}
           onClick={({ key }) => {
