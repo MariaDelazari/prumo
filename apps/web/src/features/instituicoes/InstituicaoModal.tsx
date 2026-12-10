@@ -11,6 +11,8 @@ interface Props {
   /** Instituição em edição; null para cadastrar uma nova. */
   instituicao: Instituicao | null;
   onFechar: () => void;
+  /** Chamado com a instituição salva (ex.: para selecioná-la no cadastro de conta). */
+  aoSalvar?: (instituicao: Instituicao) => void;
 }
 
 /** Busca sem diferenciar maiúsculas nem acentos: "itau" encontra "Itaú". */
@@ -31,7 +33,7 @@ function relevancia(opcao: { busca: string; temLogo: boolean }, texto: string): 
   return posicao * 2 + (opcao.temLogo ? 0 : 1);
 }
 
-export function InstituicaoModal({ instituicao, onFechar }: Props) {
+export function InstituicaoModal({ instituicao, onFechar, aoSalvar }: Props) {
   const [form] = Form.useForm<InstituicaoInput>();
   const salvar = useSalvarInstituicao();
   const { message } = App.useApp();
@@ -59,8 +61,9 @@ export function InstituicaoModal({ instituicao, onFechar }: Props) {
     salvar.mutate(
       { id: instituicao?.id, dados },
       {
-        onSuccess: () => {
+        onSuccess: (salva) => {
           message.success(instituicao ? "Instituição atualizada." : "Instituição cadastrada.");
+          aoSalvar?.(salva);
           onFechar();
         },
         onError: (erro) => message.error(erro.message),
