@@ -1,6 +1,4 @@
 import {
-  CLASSIFICACOES_LANCAMENTO,
-  type Categoria,
   gerarParcelas,
   type Lancamento,
   lancamentoEdicaoSchema,
@@ -8,20 +6,17 @@ import {
   MAXIMO_PARCELAS,
   NATUREZAS_LANCAMENTO,
   type NaturezaLancamento,
-  NOMES_CLASSIFICACAO_LANCAMENTO,
   NOMES_NATUREZA_LANCAMENTO,
 } from "@prumo/shared";
-import { Alert, App, Button, Form, Input, InputNumber, Segmented, Select, Switch } from "antd";
+import { Alert, App, Button, Form, Input, InputNumber, Segmented, Switch } from "antd";
 import { useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
-import { useCategorias } from "../categorias/api.ts";
 import { useContas } from "../contas/api.ts";
-import { usePessoas } from "../pessoas/api.ts";
 import {
   useCancelarLancamento,
   useCriarLancamento,
@@ -29,6 +24,7 @@ import {
   useEstornar,
   useLancamento,
 } from "./api.ts";
+import { CamposCabecalho } from "./CamposCabecalho.tsx";
 import { CamposPagamento } from "./CamposPagamento.tsx";
 import estilos from "./formulario.module.css";
 import { type AlvoBaixa, JanelaBaixa } from "./JanelaBaixa.tsx";
@@ -61,76 +57,6 @@ export function LancamentoCadastroPage() {
         lancamento && <FormularioEdicao lancamento={lancamento} aoSalvar={() => navigate(LISTA)} />
       )}
     </PaginaCadastro>
-  );
-}
-
-/** Categorias ativas do tipo, com as subcategorias logo abaixo da principal ("Casa › Luz"). */
-function opcoesCategoria(categorias: Categoria[], tipo: NaturezaLancamento, atual?: string) {
-  const usaveis = categorias.filter((c) => c.tipo === tipo && (c.ativa || c.id === atual));
-  return usaveis
-    .filter((c) => !c.paiId)
-    .flatMap((principal) => [
-      { value: principal.id, label: principal.nome },
-      ...usaveis
-        .filter((s) => s.paiId === principal.id)
-        .map((s) => ({ value: s.id, label: `${principal.nome} › ${s.nome}` })),
-    ]);
-}
-
-/** Descrição, categoria, pessoa, classificação e observação: iguais na criação e na edição. */
-function CamposCabecalho({
-  natureza,
-  atual,
-}: {
-  natureza: NaturezaLancamento;
-  atual?: Lancamento;
-}) {
-  const { data: categorias } = useCategorias();
-  const { data: pessoas } = usePessoas();
-
-  return (
-    <>
-      <div className={estilos.linha}>
-        <Form.Item label="Categoria" name="categoriaId">
-          <Select
-            showSearch
-            optionFilterProp="label"
-            placeholder="Selecione a categoria"
-            options={opcoesCategoria(categorias ?? [], natureza, atual?.categoriaId)}
-          />
-        </Form.Item>
-        <Form.Item label={natureza === "despesa" ? "Para quem" : "De quem"} name="pessoaId">
-          <Select
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            placeholder="Opcional"
-            options={pessoas
-              ?.filter((p) => p.ativa || p.id === atual?.pessoaId)
-              .map((p) => ({ value: p.id, label: p.nome }))}
-          />
-        </Form.Item>
-      </div>
-      <Form.Item
-        label="Classificação"
-        name="classificacao"
-        extra="Fixa se repete todo mês com valor parecido (aluguel); variável muda (mercado)."
-      >
-        <Segmented
-          options={CLASSIFICACOES_LANCAMENTO.map((c) => ({
-            value: c,
-            label: NOMES_CLASSIFICACAO_LANCAMENTO[c],
-          }))}
-        />
-      </Form.Item>
-      <Form.Item label="Observação" name="observacao">
-        <Input.TextArea
-          maxLength={1000}
-          autoSize={{ minRows: 2, maxRows: 6 }}
-          placeholder="Opcional"
-        />
-      </Form.Item>
-    </>
   );
 }
 
@@ -395,6 +321,22 @@ function FormularioEdicao({
 
   return (
     <>
+      {lancamento.recorrenciaId && (
+        <Alert
+          type="info"
+          showIcon
+          className={estilos.aviso}
+          message="Criado por uma conta recorrente"
+          description={
+            <>
+              Mudar aqui vale só para este mês.{" "}
+              <Link to={`/lancamentos/recorrencias/${lancamento.recorrenciaId}`}>
+                Ver a recorrência
+              </Link>
+            </>
+          }
+        />
+      )}
       {cancelado && (
         <Alert
           type="warning"
