@@ -14,10 +14,12 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryColumn,
+  Unique,
   UpdateDateColumn,
 } from "typeorm";
 import { Categoria } from "../categorias/categoria.entity.ts";
 import { Pessoa } from "../pessoas/pessoa.entity.ts";
+import { Recorrencia } from "../recorrencias/recorrencia.entity.ts";
 import { Parcela } from "./parcela.entity.ts";
 
 const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(", ");
@@ -28,6 +30,12 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
 @Check("ck_lancamentos_classificacao", `"classificacao" IN (${emSql(CLASSIFICACOES_LANCAMENTO)})`)
 @Check("ck_lancamentos_valor", `"valor_total" > 0`)
 @Check("ck_lancamentos_cancelamento", `("cancelado_em" IS NULL) = ("motivo_cancelamento" IS NULL)`)
+@Check(
+  "ck_lancamentos_recorrencia",
+  `("recorrencia_id" IS NULL) = ("competencia_recorrencia" IS NULL)`,
+)
+// Uma ocorrência por data em cada recorrência: gerar duas vezes não duplica.
+@Unique("uq_lancamentos_recorrencia", ["recorrenciaId", "competenciaRecorrencia"])
 export class Lancamento {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
@@ -74,6 +82,18 @@ export class Lancamento {
 
   @Column({ type: "varchar", length: 500, nullable: true })
   motivoCancelamento: string | null;
+
+  @ManyToOne(() => Recorrencia, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "recorrencia_id" })
+  recorrencia?: Recorrencia;
+
+  /** Só nos gerados por uma recorrência. */
+  @Column({ type: "uuid", nullable: true })
+  recorrenciaId: string | null;
+
+  /** Data da ocorrência que gerou este lançamento. */
+  @Column({ type: "date", nullable: true })
+  competenciaRecorrencia: string | null;
 
   /** Sobe a cada alteração: impede que duas abas sobrescrevam uma à outra. */
   @Column({ type: "int", default: 1 })

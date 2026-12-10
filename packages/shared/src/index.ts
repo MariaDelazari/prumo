@@ -10,3 +10,4 @@ export * from "./lancamentos.ts";
 export * from "./pessoas.ts";
 export * from "./transferencias.ts";
 export * from "./ajustes.ts";
+export * from "./recorrencias.ts";

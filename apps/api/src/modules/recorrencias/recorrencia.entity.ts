@@ -1,0 +1,98 @@
+import {
+  CLASSIFICACOES_LANCAMENTO,
+  type ClassificacaoLancamento,
+  FREQUENCIAS_RECORRENCIA,
+  type FrequenciaRecorrencia,
+  NATUREZAS_LANCAMENTO,
+  type NaturezaLancamento,
+} from "@prumo/shared";
+import {
+  Check,
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+  UpdateDateColumn,
+} from "typeorm";
+import { Categoria } from "../categorias/categoria.entity.ts";
+import { Pessoa } from "../pessoas/pessoa.entity.ts";
+
+const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(", ");
+
+/**
+ * Regra de uma conta que se repete (aluguel, salário). Gera lançamentos comuns, um por
+ * ocorrência, alguns meses à frente; o índice único nos lançamentos impede duplicar.
+ */
+@Entity("recorrencias")
+@Check("ck_recorrencias_natureza", `"natureza" IN (${emSql(NATUREZAS_LANCAMENTO)})`)
+@Check("ck_recorrencias_classificacao", `"classificacao" IN (${emSql(CLASSIFICACOES_LANCAMENTO)})`)
+@Check("ck_recorrencias_frequencia", `"frequencia" IN (${emSql(FREQUENCIAS_RECORRENCIA)})`)
+@Check("ck_recorrencias_valor", `"valor" > 0`)
+@Check("ck_recorrencias_dia", `"dia" BETWEEN 1 AND 31`)
+// Anual tem mês; mensal, não.
+@Check(
+  "ck_recorrencias_mes",
+  `("frequencia" = 'anual' AND "mes" BETWEEN 1 AND 12) OR ("frequencia" = 'mensal' AND "mes" IS NULL)`,
+)
+@Check("ck_recorrencias_periodo", `"fim" IS NULL OR "fim" >= "inicio"`)
+export class Recorrencia {
+  @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
+  id: string;
+
+  @Column({ type: "varchar", length: 10 })
+  natureza: NaturezaLancamento;
+
+  @Column({ type: "varchar", length: 150 })
+  descricao: string;
+
+  @ManyToOne(() => Categoria, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "categoria_id" })
+  categoria?: Categoria;
+
+  @Column({ type: "uuid" })
+  categoriaId: string;
+
+  @ManyToOne(() => Pessoa, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "pessoa_id" })
+  pessoa?: Pessoa;
+
+  @Column({ type: "uuid", nullable: true })
+  pessoaId: string | null;
+
+  @Column({ type: "varchar", length: 10 })
+  classificacao: ClassificacaoLancamento;
+
+  @Column({ type: "varchar", length: 1000, nullable: true })
+  observacao: string | null;
+
+  /** Valor estimado de cada ocorrência, em centavos. */
+  @Column({ type: "bigint" })
+  valor: number;
+
+  @Column({ type: "varchar", length: 10 })
+  frequencia: FrequenciaRecorrencia;
+
+  @Column({ type: "smallint" })
+  dia: number;
+
+  @Column({ type: "smallint", nullable: true })
+  mes: number | null;
+
+  @Column({ type: "date" })
+  inicio: string;
+
+  @Column({ type: "date", nullable: true })
+  fim: string | null;
+
+  /** Desativada, para de gerar; as já geradas continuam. */
+  @Column({ type: "boolean", default: true })
+  ativa: boolean;
+
+  @CreateDateColumn({ type: "timestamptz" })
+  criadaEm: Date;
+
+  @UpdateDateColumn({ type: "timestamptz" })
+  atualizadaEm: Date;
+}

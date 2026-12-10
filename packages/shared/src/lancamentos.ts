@@ -130,6 +130,8 @@ export interface Lancamento {
   canceladoEm: string | null;
   motivoCancelamento: string | null;
   versao: number;
+  /** Preenchido quando foi gerado por uma recorrência. */
+  recorrenciaId: string | null;
   parcelas: (Parcela & { baixas: Baixa[] })[];
 }
 
@@ -140,6 +142,7 @@ export interface ParcelaLista extends Parcela {
   descricao: string;
   categoriaId: string;
   pessoaId: string | null;
+  recorrenciaId: string | null;
   totalParcelas: number;
 }
 

@@ -7,7 +7,7 @@ import {
   type ParcelaLista,
   situacaoParcela,
 } from "@prumo/shared";
-import type { EntityManager } from "typeorm";
+import { type EntityManager, In, IsNull, MoreThan, MoreThanOrEqual } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
@@ -18,6 +18,7 @@ import * as formasPagamento from "../formas-pagamento/formas-pagamento.service.t
 import type { Movimentacao } from "../movimentacoes/movimentacao.entity.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
 import * as pessoas from "../pessoas/pessoas.service.ts";
+import type { Recorrencia } from "../recorrencias/recorrencia.entity.ts";
 import { Lancamento } from "./lancamento.entity.ts";
 import { Parcela } from "./parcela.entity.ts";
 
@@ -73,6 +74,7 @@ async function montar(manager: EntityManager, id: string): Promise<LancamentoRes
     canceladoEm: lancamento.canceladoEm?.toISOString() ?? null,
     motivoCancelamento: lancamento.motivoCancelamento,
     versao: lancamento.versao,
+    recorrenciaId: lancamento.recorrenciaId,
     parcelas: parcelas.map((p) => ({
       ...paraParcela(p),
       baixas: baixas.filter((b) => b.parcelaId === p.id).map(paraBaixa),
@@ -191,6 +193,7 @@ export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLis
       descricao: l.descricao,
       categoriaId: l.categoriaId,
       pessoaId: l.pessoaId,
+      recorrenciaId: l.recorrenciaId,
       totalParcelas: totalDe.get(l.id) ?? 1,
     };
   });
@@ -383,4 +386,115 @@ export async function estornar(
     depois: { parcela: parcela.numero, ...paraBaixa(anulada) },
   });
   return montar(manager, lancamento.id);
+}
+
+/**
+ * Cria a ocorrência de uma recorrência numa data: lançamento de 1 parcela, sem baixa.
+ * Se já existir (o índice único impede duplicar), não faz nada e devolve false.
+ */
+export async function gerarOcorrencia(
+  manager: EntityManager,
+  regra: Recorrencia,
+  data: string,
+): Promise<boolean> {
+  const { natureza, descricao, categoriaId, pessoaId, classificacao, observacao, valor } = regra;
+  const inserido = await manager
+    .createQueryBuilder()
+    .insert()
+    .into(Lancamento)
+    .values({
+      natureza,
+      descricao,
+      data,
+      categoriaId,
+      pessoaId,
+      classificacao,
+      observacao,
+      valorTotal: valor,
+      versao: 1,
+      recorrenciaId: regra.id,
+      competenciaRecorrencia: data,
+    })
+    .orIgnore()
+    .returning("id")
+    .execute();
+  const id = (inserido.raw as { id: string }[])[0]?.id;
+  if (!id) return false;
+  await manager.insert(Parcela, {
+    lancamentoId: id,
+    numero: 1,
+    valor,
+    valorPago: 0,
+    vencimento: data,
+  });
+  return true;
+}
+
+/** Data da última ocorrência já criada de uma recorrência (para gerar só as seguintes). */
+export async function ultimaOcorrencia(
+  manager: EntityManager,
+  recorrenciaId: string,
+): Promise<string | null> {
+  const ultima = await manager.findOne(Lancamento, {
+    where: { recorrenciaId },
+    order: { competenciaRecorrencia: "DESC" },
+  });
+  return ultima?.competenciaRecorrencia ?? null;
+}
+
+/**
+ * Leva a mudança da regra às próximas ocorrências que ninguém mexeu ainda
+ * (versão 1: sem edição, sem pagamento). As alteradas à mão ficam como estão.
+ */
+export async function atualizarOcorrencias(
+  manager: EntityManager,
+  regra: Recorrencia,
+  desde: string,
+): Promise<number> {
+  const intocadas = await manager.find(Lancamento, {
+    where: {
+      recorrenciaId: regra.id,
+      versao: 1,
+      canceladoEm: IsNull(),
+      competenciaRecorrencia: MoreThanOrEqual(desde),
+    },
+  });
+  if (intocadas.length === 0) return 0;
+  const ids = intocadas.map((l) => l.id);
+  const { descricao, categoriaId, pessoaId, classificacao, observacao, valor } = regra;
+  await manager.update(
+    Lancamento,
+    { id: In(ids) },
+    { descricao, categoriaId, pessoaId, classificacao, observacao, valorTotal: valor },
+  );
+  await manager.update(Parcela, { lancamentoId: In(ids) }, { valor });
+  return ids.length;
+}
+
+/** Cancela as ocorrências não pagas depois de uma data (fim da recorrência). */
+export async function cancelarOcorrenciasDepois(
+  manager: EntityManager,
+  recorrenciaId: string,
+  data: string,
+  motivo: string,
+): Promise<number> {
+  const depois = await manager.find(Lancamento, {
+    where: { recorrenciaId, canceladoEm: IsNull(), competenciaRecorrencia: MoreThan(data) },
+  });
+  if (depois.length === 0) return 0;
+  const parcelas = await manager.find(Parcela, {
+    where: { lancamentoId: In(depois.map((l) => l.id)) },
+  });
+  const pagos = new Set(parcelas.filter((p) => p.valorPago > 0).map((p) => p.lancamentoId));
+  const cancelar = depois.filter((l) => !pagos.has(l.id));
+  const agora = new Date();
+  for (const lancamento of cancelar) {
+    await manager.update(Parcela, { lancamentoId: lancamento.id }, { canceladaEm: agora });
+    await manager.update(
+      Lancamento,
+      { id: lancamento.id },
+      { canceladoEm: agora, motivoCancelamento: motivo, versao: lancamento.versao + 1 },
+    );
+  }
+  return cancelar.length;
 }
