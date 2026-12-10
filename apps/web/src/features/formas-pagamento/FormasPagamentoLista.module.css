@@ -1,18 +1,12 @@
-.vazio {
-  padding: 56px 16px;
-  border: 1px dashed var(--cor-borda);
-  border-radius: 16px;
-  background: var(--cor-superficie);
+/* Tipo com o ícone dele, discreto. */
+.tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
-/* Etiqueta do uso (pagar/receber), discreta ao lado das ações. */
-.uso {
-  padding: 4px 10px;
-  border-radius: 999px;
-  color: var(--cor-suave-texto);
-  background: var(--cor-suave-fundo);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  white-space: nowrap;
+.tipo svg {
+  width: 16px;
+  height: 16px;
+  color: var(--cor-texto-secundario);
 }

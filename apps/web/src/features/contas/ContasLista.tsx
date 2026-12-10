@@ -1,91 +1,116 @@
-import { PlusOutlined } from "@ant-design/icons";
-import { NOMES_TIPO_CONTA } from "@prumo/shared";
-import { Button, Empty, Result, Skeleton } from "antd";
-import { useNavigate } from "react-router";
-import { BarraLista } from "../../components/BarraLista.tsx";
-import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
+import { type Conta, NOMES_TIPO_CONTA, TIPOS_CONTA } from "@prumo/shared";
+import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { Sigla } from "../../components/Sigla.tsx";
+import {
+  colunasSituacao,
+  NomeTabela,
+  normalizar,
+  TabelaCadastro,
+  useAvisosSituacao,
+} from "../../components/TabelaCadastro.tsx";
 import { formatarReais } from "../../lib/formatos.ts";
 import { useInstituicoes } from "../instituicoes/api.ts";
-import { useContas } from "./api.ts";
+import { useContas, useSalvarConta } from "./api.ts";
 import estilos from "./ContasLista.module.css";
-import { agrupar, somar } from "./grupos.ts";
-import { ICONES_TIPO_CONTA } from "./tipos.tsx";
+import { somar } from "./grupos.ts";
 
 const LISTA = "/configuracoes/contas";
 
 function Valor({ centavos }: { centavos: number }) {
   return (
-    <span className={centavos < 0 ? estilos.negativo : undefined}>{formatarReais(centavos)}</span>
+    <span className={`${estilos.valor} ${centavos < 0 ? estilos.negativo : ""}`}>
+      {formatarReais(centavos)}
+    </span>
   );
 }
 
 export function ContasLista() {
-  const { data: contas, isPending, isError, refetch } = useContas();
+  const { data: contas, isError, refetch } = useContas();
   const { data: instituicoes = [] } = useInstituicoes();
+  const salvar = useSalvarConta();
+  const avisos = useAvisosSituacao();
   const navigate = useNavigate();
+  const [busca, setBusca] = useState("");
+  const [parametros, setParametros] = useSearchParams();
+  const tipo = parametros.get("tipo") ?? "todas";
 
-  function conteudo() {
-    if (isPending) return <Skeleton active />;
-    if (isError) {
-      return (
-        <Result
-          status="warning"
-          title="Não foi possível carregar as contas"
-          extra={<Button onClick={() => refetch()}>Tentar novamente</Button>}
-        />
-      );
-    }
-    if (contas.length === 0) {
-      return <Empty className={estilos.vazio} description="Nenhuma conta cadastrada ainda." />;
-    }
-
-    return agrupar(contas).map((grupo) => (
-      <GrupoLista
-        key={grupo.titulo}
-        titulo={grupo.titulo}
-        total={<Valor centavos={somar(grupo.contas)} />}
-      >
-        {grupo.contas.map((conta) => {
-          const instituicao = instituicoes.find((i) => i.id === conta.instituicaoId);
-          return (
-            <ItemLista
-              key={conta.id}
-              inativo={!conta.ativa}
-              aoAbrir={() => navigate(`${LISTA}/${conta.id}`)}
-              sigla={
-                instituicao ? (
-                  <Sigla nome={instituicao.nome} ispb={instituicao.ispb} />
-                ) : (
-                  <Sigla nome={conta.nome} icone={ICONES_TIPO_CONTA[conta.tipo]} />
-                )
-              }
-              titulo={conta.nome}
-              subtitulo={instituicao?.nome ?? NOMES_TIPO_CONTA[conta.tipo]}
-              valor={<Valor centavos={conta.saldoInicial} />}
-            />
-          );
-        })}
-      </GrupoLista>
-    ));
-  }
+  const instituicaoDe = (conta: Conta) => instituicoes.find((i) => i.id === conta.instituicaoId);
+  const filtradas = contas?.filter(
+    (c) =>
+      (tipo === "todas" || c.tipo === tipo) &&
+      normalizar(`${c.nome} ${instituicaoDe(c)?.nome ?? ""}`).includes(normalizar(busca)),
+  );
+  // Só aparecem os tipos que têm conta.
+  const tipos = TIPOS_CONTA.filter((t) => contas?.some((c) => c.tipo === t));
 
   return (
-    <>
-      <BarraLista
-        descricao="Contas bancárias, poupanças, investimentos e a carteira, com o saldo de cada uma."
-        acao={
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => navigate(`${LISTA}/nova`)}
-          >
-            Nova conta
-          </Button>
-        }
-      />
-      {conteudo()}
-    </>
+    <TabelaCadastro
+      filtros={{
+        atual: tipo,
+        aoMudar: (chave) =>
+          setParametros(chave === "todas" ? {} : { tipo: chave }, { replace: true }),
+        opcoes: [
+          { chave: "todas", rotulo: "Todas", quantidade: contas?.length ?? 0 },
+          ...tipos.map((t) => ({
+            chave: t,
+            rotulo: NOMES_TIPO_CONTA[t],
+            quantidade: contas?.filter((c) => c.tipo === t).length ?? 0,
+          })),
+        ],
+      }}
+      busca={{ valor: busca, aoMudar: setBusca, placeholder: "Buscar conta ou banco" }}
+      novo={{ rotulo: "Nova conta", aoClicar: () => navigate(`${LISTA}/nova`) }}
+      dados={filtradas}
+      erro={
+        isError ? { titulo: "Não foi possível carregar as contas", aoTentarDeNovo: refetch } : null
+      }
+      vazio="Nenhuma conta cadastrada ainda."
+      aoAbrir={(conta) => navigate(`${LISTA}/${conta.id}`)}
+      rodape={
+        filtradas &&
+        filtradas.length > 0 && (
+          <span className={estilos.total}>
+            Saldo inicial das ativas <Valor centavos={somar(filtradas.filter((c) => c.ativa))} />
+          </span>
+        )
+      }
+      colunas={[
+        {
+          title: "Conta",
+          key: "nome",
+          render: (_, conta) => (
+            <NomeTabela nome={conta.nome} detalhe={NOMES_TIPO_CONTA[conta.tipo]} />
+          ),
+        },
+        {
+          title: "Instituição",
+          key: "instituicao",
+          responsive: ["sm"],
+          render: (_, conta) => {
+            const instituicao = instituicaoDe(conta);
+            return (
+              instituicao && (
+                <span className={estilos.instituicao}>
+                  <Sigla nome={instituicao.nome} ispb={instituicao.ispb} />
+                  {instituicao.nome}
+                </span>
+              )
+            );
+          },
+        },
+        {
+          title: "Saldo inicial",
+          key: "saldo",
+          align: "right",
+          render: (_, conta) => <Valor centavos={conta.saldoInicial} />,
+        },
+        ...colunasSituacao<Conta>({
+          aoEditar: (conta) => navigate(`${LISTA}/${conta.id}`),
+          aoAlternarAtiva: ({ id, ...dados }, ativa) =>
+            salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),
+        }),
+      ]}
+    />
   );
 }

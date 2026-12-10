@@ -1,75 +1,68 @@
-import { PlusOutlined } from "@ant-design/icons";
 import type { Instituicao } from "@prumo/shared";
-import { Button, Empty, Result, Skeleton } from "antd";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { BarraLista } from "../../components/BarraLista.tsx";
-import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
+import {
+  colunasSituacao,
+  NomeTabela,
+  normalizar,
+  TabelaCadastro,
+  useAvisosSituacao,
+} from "../../components/TabelaCadastro.tsx";
 import { useContas } from "../contas/api.ts";
-import { useInstituicoes } from "./api.ts";
+import { useInstituicoes, useSalvarInstituicao } from "./api.ts";
 import estilos from "./InstituicoesLista.module.css";
 
 const LISTA = "/configuracoes/instituicoes";
 
 export function InstituicoesLista() {
-  const { data: instituicoes, isPending, isError, refetch } = useInstituicoes();
+  const { data: instituicoes, isError, refetch } = useInstituicoes();
   const { data: contas = [] } = useContas();
+  const salvar = useSalvarInstituicao();
+  const avisos = useAvisosSituacao();
   const navigate = useNavigate();
+  const [busca, setBusca] = useState("");
 
-  function descricao(instituicao: Instituicao): string {
+  function quantasContas(instituicao: Instituicao): string {
     const quantidade = contas.filter((c) => c.instituicaoId === instituicao.id).length;
-    const texto = quantidade === 1 ? "1 conta" : `${quantidade || "Nenhuma"} contas`;
-    return instituicao.ativa ? texto : `${texto} · Inativa`;
-  }
-
-  function conteudo() {
-    if (isPending) return <Skeleton active />;
-    if (isError) {
-      return (
-        <Result
-          status="warning"
-          title="Não foi possível carregar as instituições"
-          extra={<Button onClick={() => refetch()}>Tentar novamente</Button>}
-        />
-      );
-    }
-    if (instituicoes.length === 0) {
-      return (
-        <Empty className={estilos.vazio} description="Nenhuma instituição cadastrada ainda." />
-      );
-    }
-    return (
-      <GrupoLista titulo={`${instituicoes.length} cadastradas`}>
-        {instituicoes.map((instituicao) => (
-          <ItemLista
-            key={instituicao.id}
-            inativo={!instituicao.ativa}
-            aoAbrir={() => navigate(`${LISTA}/${instituicao.id}`)}
-            sigla={<Sigla nome={instituicao.nome} ispb={instituicao.ispb} />}
-            titulo={instituicao.nome}
-            subtitulo={descricao(instituicao)}
-          />
-        ))}
-      </GrupoLista>
-    );
+    return quantidade === 1 ? "1 conta" : `${quantidade || "Nenhuma"} contas`;
   }
 
   return (
-    <>
-      <BarraLista
-        descricao="Bancos, cooperativas e corretoras onde ficam suas contas."
-        acao={
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => navigate(`${LISTA}/nova`)}
-          >
-            Nova instituição
-          </Button>
-        }
-      />
-      {conteudo()}
-    </>
+    <TabelaCadastro
+      busca={{ valor: busca, aoMudar: setBusca, placeholder: "Buscar instituição" }}
+      novo={{ rotulo: "Nova instituição", aoClicar: () => navigate(`${LISTA}/nova`) }}
+      dados={instituicoes?.filter((i) => normalizar(i.nome).includes(normalizar(busca)))}
+      erro={
+        isError
+          ? { titulo: "Não foi possível carregar as instituições", aoTentarDeNovo: refetch }
+          : null
+      }
+      vazio="Nenhuma instituição cadastrada ainda."
+      aoAbrir={(instituicao) => navigate(`${LISTA}/${instituicao.id}`)}
+      colunas={[
+        {
+          title: "Instituição",
+          key: "nome",
+          render: (_, instituicao) => (
+            <span className={estilos.nome}>
+              <Sigla nome={instituicao.nome} ispb={instituicao.ispb} />
+              <NomeTabela nome={instituicao.nome} />
+            </span>
+          ),
+        },
+        {
+          title: "Contas",
+          key: "contas",
+          responsive: ["sm"],
+          render: (_, instituicao) => quantasContas(instituicao),
+        },
+        ...colunasSituacao<Instituicao>({
+          aoEditar: (instituicao) => navigate(`${LISTA}/${instituicao.id}`),
+          aoAlternarAtiva: ({ id, ...dados }, ativa) =>
+            salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),
+        }),
+      ]}
+    />
   );
 }

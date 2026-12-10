@@ -1,10 +1,31 @@
+.valor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .negativo {
   color: #f43f5e;
 }
 
-.vazio {
-  padding: 56px 16px;
-  border: 1px dashed var(--cor-borda);
-  border-radius: 18px;
-  background: var(--cor-superficie);
+.total {
+  color: var(--cor-texto-secundario);
+}
+
+.total .valor {
+  margin-left: 8px;
+  color: var(--cor-texto);
+  font-size: 16px;
+}
+
+/* Logo do banco pequeno, ao lado do nome. */
+.instituicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.instituicao > :first-child {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
 }

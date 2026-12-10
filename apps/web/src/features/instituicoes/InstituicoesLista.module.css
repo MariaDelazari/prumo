@@ -1,6 +1,12 @@
-.vazio {
-  padding: 56px 16px;
-  border: 1px dashed var(--cor-borda);
-  border-radius: 16px;
-  background: var(--cor-superficie);
+/* Logo do banco pequeno, ao lado do nome. */
+.nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nome > :first-child {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
 }
