@@ -1,11 +1,12 @@
 import { Tabs } from "antd";
-import { CreditCard, Landmark, Settings, Tags, Wallet } from "lucide-react";
+import { CreditCard, Landmark, Settings, Tags, Users, Wallet } from "lucide-react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { CategoriasLista } from "../categorias/CategoriasLista.tsx";
 import { ContasLista } from "../contas/ContasLista.tsx";
 import { FormasPagamentoLista } from "../formas-pagamento/FormasPagamentoLista.tsx";
 import { InstituicoesLista } from "../instituicoes/InstituicoesLista.tsx";
+import { PessoasLista } from "../pessoas/PessoasLista.tsx";
 import estilos from "./ConfiguracoesPage.module.css";
 
 /** Cada aba é uma listagem; o cadastro de cada item abre na sua própria tela. */
@@ -18,6 +19,7 @@ const ABAS = [
     lista: <FormasPagamentoLista />,
   },
   { key: "categorias", rotulo: "Categorias", icone: <Tags />, lista: <CategoriasLista /> },
+  { key: "pessoas", rotulo: "Pessoas", icone: <Users />, lista: <PessoasLista /> },
   {
     key: "instituicoes",
     rotulo: "Instituições",

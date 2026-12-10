@@ -8,6 +8,7 @@ import { ContaCadastroPage } from "../features/contas/ContaCadastroPage.tsx";
 import { FormaPagamentoCadastroPage } from "../features/formas-pagamento/FormaPagamentoCadastroPage.tsx";
 import { InicioPage } from "../features/inicio/InicioPage.tsx";
 import { InstituicaoCadastroPage } from "../features/instituicoes/InstituicaoCadastroPage.tsx";
+import { PessoaCadastroPage } from "../features/pessoas/PessoaCadastroPage.tsx";
 import { Layout } from "./Layout.tsx";
 
 /** Só deixa passar quem tem (rotas protegidas) ou não tem (login) sessão. */
@@ -50,6 +51,7 @@ export function Rotas() {
           />
           <Route path="configuracoes/categorias/:id" element={<CategoriaCadastroPage />} />
           <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
+          <Route path="configuracoes/pessoas/:id" element={<PessoaCadastroPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

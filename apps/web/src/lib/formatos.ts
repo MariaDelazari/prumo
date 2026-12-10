@@ -15,3 +15,30 @@ export function formatarData(data: string): string {
 export function hoje(): string {
   return new Date().toLocaleDateString("sv-SE");
 }
+
+/** Aplica um molde de "#" aos dígitos, até onde eles forem: ("123", "###.###") → "123". */
+function moldar(digitos: string, molde: string): string {
+  let i = 0;
+  let saida = "";
+  for (const caractere of molde) {
+    if (i >= digitos.length) break;
+    saida += caractere === "#" ? digitos[i++] : caractere;
+  }
+  return saida;
+}
+
+/** "12345678909" → "123.456.789-09"; "11222333000181" → "11.222.333/0001-81". */
+export function formatarDocumento(texto: string | null): string {
+  const digitos = (texto ?? "").replace(/\D/g, "").slice(0, 14);
+  return digitos.length <= 11
+    ? moldar(digitos, "###.###.###-##")
+    : moldar(digitos, "##.###.###/####-##");
+}
+
+/** "51999998888" → "(51) 99999-8888"; com 10 dígitos, "(51) 3333-4444". */
+export function formatarTelefone(texto: string | null): string {
+  const digitos = (texto ?? "").replace(/\D/g, "").slice(0, 11);
+  return digitos.length <= 10
+    ? moldar(digitos, "(##) ####-####")
+    : moldar(digitos, "(##) #####-####");
+}

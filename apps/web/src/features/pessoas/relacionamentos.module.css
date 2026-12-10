@@ -1,0 +1,45 @@
+.lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.etiqueta:hover {
+  border-color: #10b981;
+}
+
+.etiqueta:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+.etiqueta svg {
+  width: 15px;
+  height: 15px;
+}
+
+.marcada {
+  border-color: #10b981;
+  color: var(--cor-suave-texto);
+  background: var(--cor-suave-fundo);
+}
