@@ -27,6 +27,12 @@ async function buscar(id: string): Promise<Conta> {
   return conta;
 }
 
+/** Para outros módulos: só se vincula algo novo a uma conta ativa. */
+export async function garantirAtiva(id: string): Promise<void> {
+  const ativa = await repositorio().existsBy({ id, ativa: true });
+  if (!ativa) throw new AppError("Selecione uma conta ativa.", 422);
+}
+
 export async function listar(): Promise<ContaResposta[]> {
   const contas = await repositorio().find({ order: { nome: "ASC" } });
   return contas.map(paraResposta);

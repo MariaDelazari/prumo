@@ -6,6 +6,7 @@ import { dataSource } from "./database/data-source.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
 import { contasRoutes } from "./modules/contas/contas.routes.ts";
+import { formasPagamentoRoutes } from "./modules/formas-pagamento/formas-pagamento.routes.ts";
 import { instituicoesRoutes } from "./modules/instituicoes/instituicoes.routes.ts";
 import { errorHandler, rotaNaoEncontrada } from "./shared/http/error-handler.ts";
 import { criarLimitadores, semCache, verificarOrigem } from "./shared/http/seguranca.ts";
@@ -51,6 +52,7 @@ export function criarApp() {
   api.use(autenticar);
   api.use("/instituicoes", instituicoesRoutes());
   api.use("/contas", contasRoutes());
+  api.use("/formas-pagamento", formasPagamentoRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);
