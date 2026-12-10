@@ -1,0 +1,72 @@
+.aviso {
+  margin-bottom: 16px;
+}
+
+/* Prévia das parcelas geradas: uma linha por mês, rolando se forem muitas. */
+.previa {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 16px;
+  max-height: 220px;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  list-style: none;
+}
+
+.previa li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.previa strong {
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cada parcela na edição: cabeçalho com a situação, campos e pagamentos. */
+.parcela + .parcela {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--cor-borda);
+}
+
+.cabecalhoParcela {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.acao {
+  margin-left: auto;
+}
+
+.baixas {
+  margin: -8px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.baixas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.baixas small {
+  display: block;
+  color: var(--cor-texto-secundario);
+}
+
+.estornada {
+  color: var(--cor-texto-secundario);
+}

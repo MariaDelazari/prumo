@@ -1,0 +1,75 @@
+/* Navegação de mês: ‹ dezembro de 2026 › */
+.mes {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* No celular, o mês ocupa a linha toda, acima da busca. */
+@media (max-width: 760px) {
+  .mes {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+.mes svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nomeMes {
+  min-width: 150px;
+  padding: 0 4px;
+  border: none;
+  color: var(--cor-texto);
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.valor strong,
+.valor small {
+  display: block;
+}
+
+.valor strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.valor small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.saida {
+  color: #e11d48;
+}
+
+.entrada {
+  color: #059669;
+}
+
+:global(html[data-tema="escuro"]) .saida {
+  color: #fb7185;
+}
+
+:global(html[data-tema="escuro"]) .entrada {
+  color: #34d399;
+}
+
+.totais {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 28px;
+  color: var(--cor-texto-secundario);
+}
+
+.totais strong {
+  margin-left: 8px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}

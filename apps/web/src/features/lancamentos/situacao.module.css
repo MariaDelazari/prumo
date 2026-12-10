@@ -1,0 +1,45 @@
+.etiqueta {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pendente {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.parcial {
+  color: #1d4ed8;
+  background: rgba(59, 130, 246, 0.14);
+}
+
+.paga {
+  color: var(--cor-suave-texto);
+  background: var(--cor-suave-fundo);
+}
+
+.vencida {
+  color: #be123c;
+  background: rgba(244, 63, 94, 0.14);
+}
+
+.cancelada {
+  color: var(--cor-texto-secundario);
+  background: var(--cor-borda);
+}
+
+:global(html[data-tema="escuro"]) .pendente {
+  color: #fbbf24;
+}
+
+:global(html[data-tema="escuro"]) .parcial {
+  color: #93c5fd;
+}
+
+:global(html[data-tema="escuro"]) .vencida {
+  color: #fda4af;
+}

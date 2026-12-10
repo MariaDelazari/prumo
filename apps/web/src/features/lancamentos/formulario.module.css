@@ -1,0 +1,19 @@
+/* Campos lado a lado; no celular, um embaixo do outro. */
+.linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.linhaTres {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0 16px;
+}
+
+@media (max-width: 560px) {
+  .linha,
+  .linhaTres {
+    grid-template-columns: 1fr;
+  }
+}

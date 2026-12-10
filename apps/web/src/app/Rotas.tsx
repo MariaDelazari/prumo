@@ -8,6 +8,8 @@ import { ConfiguracoesPage } from "../features/configuracoes/ConfiguracoesPage.t
 import { ContaCadastroPage } from "../features/contas/ContaCadastroPage.tsx";
 import { FormaPagamentoCadastroPage } from "../features/formas-pagamento/FormaPagamentoCadastroPage.tsx";
 import { InicioPage } from "../features/inicio/InicioPage.tsx";
+import { LancamentoCadastroPage } from "../features/lancamentos/LancamentoCadastroPage.tsx";
+import { LancamentosPage } from "../features/lancamentos/LancamentosPage.tsx";
 import { InstituicaoCadastroPage } from "../features/instituicoes/InstituicaoCadastroPage.tsx";
 import { PessoaCadastroPage } from "../features/pessoas/PessoaCadastroPage.tsx";
 import { PessoasPage } from "../features/pessoas/PessoasPage.tsx";
@@ -44,6 +46,8 @@ export function Rotas() {
       <Route element={<ExigirSessao logado />}>
         <Route element={<Layout />}>
           <Route index element={<InicioPage />} />
+          <Route path="lancamentos" element={<LancamentosPage />} />
+          <Route path="lancamentos/:id" element={<LancamentoCadastroPage />} />
           <Route path="pessoas" element={<PessoasPage />} />
           <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
           <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />

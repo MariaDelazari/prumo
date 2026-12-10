@@ -3,6 +3,7 @@ import {
   LogoutOutlined,
   MenuOutlined,
   SettingOutlined,
+  SwapOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Drawer, Grid, Menu, Tooltip, Typography } from "antd";
@@ -16,6 +17,7 @@ import estilos from "./Layout.module.css";
 /** O dia a dia; os cadastros ficam em Configurações, no pé do menu. */
 const ITENS_MENU = [
   { key: "/", icon: <HomeOutlined />, label: "Início" },
+  { key: "/lancamentos", icon: <SwapOutlined />, label: "Lançamentos" },
   { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
 ];
 
