@@ -202,6 +202,24 @@
     flex: 1;
     width: auto;
   }
+
+  /* Com dois botões, a busca ocupa a linha e os botões vêm embaixo, na largura toda. */
+  .ferramentas:has(> button + button) .busca {
+    flex-basis: 100%;
+  }
+
+  .ferramentas:has(> button + button) > button {
+    flex: 1;
+  }
+
+  /* O detalhe embaixo do nome quebra linha em vez de empurrar a tabela para o lado. */
+  .tabela :global(.ant-table-tbody > tr > td):has(.nome) {
+    white-space: normal;
+  }
+
+  .tabela :global(.ant-table-content > table) {
+    width: 100% !important;
+  }
 }
 
 /* Rodapé com o total, alinhado à direita. */

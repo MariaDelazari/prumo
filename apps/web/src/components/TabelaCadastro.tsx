@@ -16,6 +16,8 @@ interface Props<T> {
   /** Controle extra antes da busca, ex.: o mês da listagem de lançamentos. */
   extra?: ReactNode;
   busca: { valor: string; aoMudar: (valor: string) => void; placeholder: string };
+  /** Botões antes do de cadastrar, ex.: "Transferência" em Lançamentos. */
+  acoes?: ReactNode;
   /** Botão de cadastrar, ex.: "Nova conta". */
   novo: { rotulo: string; aoClicar: () => void };
   colunas: TableColumnsType<T>;
@@ -32,7 +34,8 @@ interface Props<T> {
 
 /** Listagem de cadastro: um painel com filtros, busca e botão de cadastro em cima da tabela. */
 export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props: Props<T>) {
-  const { filtros, extra, busca, novo, colunas, dados, erro, vazio, aoAbrir, rodape } = props;
+  const { filtros, extra, busca, acoes, novo, colunas, dados, erro, vazio, aoAbrir, rodape } =
+    props;
   const [singular, plural] = props.contagem ?? ["cadastro", "cadastros"];
 
   return (
@@ -64,6 +67,7 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
             value={busca.valor}
             onChange={(e) => busca.aoMudar(e.target.value)}
           />
+          {acoes}
           <Button type="primary" icon={<PlusOutlined />} onClick={novo.aoClicar}>
             {novo.rotulo}
           </Button>
