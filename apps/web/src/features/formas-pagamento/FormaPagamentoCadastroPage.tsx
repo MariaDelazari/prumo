@@ -8,9 +8,12 @@ import {
   TIPOS_CHAVE_PIX,
   type TipoFormaPagamento,
 } from "@prumo/shared";
-import { App, Form, Input, InputNumber, Segmented, Select, Switch } from "antd";
+import { App, Form, Input, InputNumber, Select, Switch } from "antd";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
+import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
+import { SeletorCartoes } from "../../components/SeletorCartoes.tsx";
 import { CampoPercentual } from "../../components/CampoPercentual.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
@@ -33,10 +36,10 @@ const NOVA: FormaPagamentoInput = {
 };
 
 const USOS = [
-  { value: "pagamentos", label: "Pagar" },
-  { value: "recebimentos", label: "Receber" },
-  { value: "ambos", label: "Os dois" },
-];
+  { valor: "pagamentos", rotulo: "Pagar", icone: <ArrowUpRight /> },
+  { valor: "recebimentos", rotulo: "Receber", icone: <ArrowDownLeft /> },
+  { valor: "ambos", rotulo: "Pagar e receber", icone: <ArrowLeftRight /> },
+] as const;
 
 const PLACEHOLDER_CHAVE: Record<string, string> = {
   cpf: "Só números, 11 dígitos",
@@ -45,15 +48,6 @@ const PLACEHOLDER_CHAVE: Record<string, string> = {
   telefone: "+5551999998888",
   aleatoria: "Chave de 36 caracteres",
 };
-
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <section className={estilos.secao}>
-      <h3>{titulo}</h3>
-      {children}
-    </section>
-  );
-}
 
 export function FormaPagamentoCadastroPage() {
   const { id } = useParams();
@@ -164,46 +158,61 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
         }
       }}
     >
-      <Form.Item label="Tipo" name="tipo">
-        <SeletorTipoFormaPagamento />
-      </Form.Item>
+      <SecaoFormulario titulo="Tipo" descricao="Como o dinheiro se move nesta forma.">
+        <Form.Item name="tipo">
+          <SeletorTipoFormaPagamento />
+        </Form.Item>
+      </SecaoFormulario>
 
-      <div className={estilos.linha}>
+      <SecaoFormulario
+        titulo="Identificação"
+        descricao="Como ela aparece nas listas e nos lançamentos."
+      >
         <Form.Item label="Nome" name="nome">
           <Input maxLength={60} placeholder="Ex.: Boleto Sicredi, PIX Nubank" />
         </Form.Item>
         <Form.Item label="Usar para" name="uso">
-          <Segmented block options={USOS} />
+          <SeletorCartoes opcoes={USOS} colunas={3} />
         </Form.Item>
-      </div>
+      </SecaoFormulario>
 
-      {tipo === "credito" ? (
-        <p className={estilos.aviso}>
-          O cartão e a fatura são ligados a esta forma quando chegarmos aos cartões de crédito.
-        </p>
-      ) : (
-        <Form.Item label="Conta" name="contaId" extra="Por onde o dinheiro entra ou sai.">
-          <Select
-            showSearch
-            optionFilterProp="label"
-            placeholder="Selecione a conta"
-            options={opcoesConta}
-            optionRender={({ data }) => (
-              <span className={estilos.opcao}>
-                <Sigla nome={data.banco ?? data.label} ispb={data.ispb} />
-                <span>
-                  {data.label}
-                  {data.banco && <small>{data.banco}</small>}
-                </span>
-              </span>
-            )}
-            notFoundContent="Cadastre uma conta antes, em Contas."
-          />
-        </Form.Item>
-      )}
+      <SecaoFormulario
+        titulo="Conta"
+        descricao={
+          tipo === "credito"
+            ? undefined
+            : "Por onde o dinheiro entra ou sai. O banco ou a cooperativa vem dela."
+        }
+      >
+        {tipo === "credito" ? (
+          <p className={estilos.aviso}>
+            Compras no crédito vão para a fatura do cartão. O cartão é ligado a esta forma quando
+            chegarmos aos cartões de crédito.
+          </p>
+        ) : (
+          <Form.Item name="contaId">
+            <Select
+              showSearch
+              size="large"
+              optionFilterProp="label"
+              placeholder="Selecione a conta"
+              options={opcoesConta}
+              optionRender={({ data }) => <OpcaoConta {...data} />}
+              labelRender={({ value }) => {
+                const opcao = opcoesConta.find((o) => o.value === value);
+                return opcao ? <OpcaoConta {...opcao} /> : null;
+              }}
+              notFoundContent="Cadastre uma conta antes, na aba Contas."
+            />
+          </Form.Item>
+        )}
+      </SecaoFormulario>
 
       {tipo === "pix" && recebe && (
-        <Secao titulo="Para receber por PIX">
+        <SecaoFormulario
+          titulo="Recebimento por PIX"
+          descricao="A chave que você passa para quem vai te pagar."
+        >
           <div className={estilos.linha}>
             <Form.Item label="Tipo da chave" name={["detalhes", "tipoChave"]}>
               <Select
@@ -219,82 +228,116 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
               <Input maxLength={77} placeholder={PLACEHOLDER_CHAVE[tipoChave] ?? "Sua chave PIX"} />
             </Form.Item>
           </div>
-        </Secao>
+        </SecaoFormulario>
       )}
 
       {tipo === "boleto" && recebe && (
-        <Secao titulo="Para emitir boletos">
-          <div className={estilos.tres}>
-            <Form.Item label="Agência / cooperativa" name={["detalhes", "agencia"]}>
-              <Input inputMode="numeric" maxLength={5} placeholder="Ex.: 0100" />
+        <>
+          <SecaoFormulario
+            titulo="Beneficiário"
+            descricao="Os seus dados no banco para emitir boletos (estão no contrato de cobrança)."
+          >
+            <div className={estilos.tres}>
+              <Form.Item label="Agência / cooperativa" name={["detalhes", "agencia"]}>
+                <Input inputMode="numeric" maxLength={5} placeholder="Ex.: 0100" />
+              </Form.Item>
+              <Form.Item label="Posto" name={["detalhes", "posto"]}>
+                <Input inputMode="numeric" maxLength={2} placeholder="Ex.: 02" />
+              </Form.Item>
+              <Form.Item label="Código do beneficiário" name={["detalhes", "codigoBeneficiario"]}>
+                <Input inputMode="numeric" maxLength={12} placeholder="Convênio" />
+              </Form.Item>
+            </div>
+            <p className={estilos.nota}>
+              Chaves, senhas e certificado da integração com o banco nunca ficam aqui: são
+              configurados no servidor quando a integração for ligada.
+            </p>
+          </SecaoFormulario>
+
+          <SecaoFormulario
+            titulo="Cobrança padrão"
+            descricao="Valem para todo boleto emitido; dá para mudar em cada um."
+          >
+            <div className={estilos.linha}>
+              <Form.Item label="Juros ao mês" name={["detalhes", "juros"]}>
+                <CampoPercentual placeholder="Ex.: 1" />
+              </Form.Item>
+              <Form.Item label="Multa por atraso" name={["detalhes", "multa"]}>
+                <CampoPercentual placeholder="Ex.: 2" />
+              </Form.Item>
+              <Form.Item label="Protestar após" name={["detalhes", "diasProtesto"]}>
+                <InputNumber
+                  min={0}
+                  max={90}
+                  suffix="dias"
+                  placeholder="Não protestar"
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+              <Form.Item label="Aceitar após vencer" name={["detalhes", "diasValidade"]}>
+                <InputNumber
+                  min={0}
+                  max={60}
+                  suffix="dias"
+                  placeholder="Não aceitar"
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+            </div>
+            <Form.Item
+              name={["detalhes", "comPix"]}
+              valuePropName="checked"
+              label="Boleto com QR Code PIX"
+              extra="O pagador escolhe entre o código de barras e o PIX."
+            >
+              <Switch />
             </Form.Item>
-            <Form.Item label="Posto" name={["detalhes", "posto"]}>
-              <Input inputMode="numeric" maxLength={2} placeholder="Ex.: 02" />
-            </Form.Item>
-            <Form.Item label="Código do beneficiário" name={["detalhes", "codigoBeneficiario"]}>
-              <Input inputMode="numeric" maxLength={12} placeholder="Convênio" />
-            </Form.Item>
-          </div>
-          <div className={estilos.linha}>
-            <Form.Item label="Juros ao mês" name={["detalhes", "juros"]}>
-              <CampoPercentual placeholder="Ex.: 1" />
-            </Form.Item>
-            <Form.Item label="Multa por atraso" name={["detalhes", "multa"]}>
-              <CampoPercentual placeholder="Ex.: 2" />
-            </Form.Item>
-            <Form.Item label="Protestar após" name={["detalhes", "diasProtesto"]}>
-              <InputNumber
-                min={0}
-                max={90}
-                suffix="dias"
-                placeholder="Não protestar"
-                style={{ width: "100%" }}
-              />
-            </Form.Item>
-            <Form.Item label="Aceitar após vencer" name={["detalhes", "diasValidade"]}>
-              <InputNumber
-                min={0}
-                max={60}
-                suffix="dias"
-                placeholder="Não aceitar"
-                style={{ width: "100%" }}
-              />
-            </Form.Item>
-          </div>
+          </SecaoFormulario>
+        </>
+      )}
+
+      <SecaoFormulario titulo="Observações">
+        <Form.Item name="observacao">
+          <Input.TextArea
+            maxLength={500}
+            autoSize={{ minRows: 2, maxRows: 5 }}
+            placeholder="Opcional. Ex.: tarifa de R$ 2,50 por boleto pago."
+          />
+        </Form.Item>
+
+        {/* Toda forma nova nasce ativa; desativar só faz sentido depois. */}
+        {forma && (
           <Form.Item
-            name={["detalhes", "comPix"]}
+            name="ativa"
             valuePropName="checked"
-            label="Boleto com QR Code PIX"
-            extra="O pagador escolhe entre o código de barras e o PIX."
+            label="Forma de pagamento ativa"
+            extra="Formas inativas não aparecem ao lançar, mas continuam no histórico."
           >
             <Switch />
           </Form.Item>
-          <p className={estilos.nota}>
-            As credenciais de integração com o banco (chaves, senhas e certificado) nunca ficam
-            aqui: são configuradas no servidor quando a integração for ligada.
-          </p>
-        </Secao>
-      )}
-
-      <Form.Item label="Observação" name="observacao">
-        <Input.TextArea
-          maxLength={500}
-          autoSize={{ minRows: 2, maxRows: 5 }}
-          placeholder="Opcional"
-        />
-      </Form.Item>
-
-      {/* Toda forma nova nasce ativa; desativar só faz sentido depois. */}
-      {forma && (
-        <Form.Item
-          name="ativa"
-          valuePropName="checked"
-          label="Forma de pagamento ativa"
-          extra="Formas inativas não aparecem ao lançar, mas continuam no histórico."
-        >
-          <Switch />
-        </Form.Item>
-      )}
+        )}
+      </SecaoFormulario>
     </Form>
+  );
+}
+
+/** Conta com o logo do banco, na lista e no campo já escolhido. */
+function OpcaoConta({
+  label,
+  banco,
+  ispb,
+}: {
+  label: string;
+  banco?: string;
+  ispb?: string | null;
+}) {
+  return (
+    <span className={estilos.opcao}>
+      <Sigla nome={banco ?? label} ispb={ispb} />
+      <span>
+        {label}
+        {banco && <small>{banco}</small>}
+      </span>
+    </span>
   );
 }

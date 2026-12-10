@@ -10,22 +10,6 @@
   gap: 0 16px;
 }
 
-/* Bloco de dados próprios do tipo, destacado do resto do formulário. */
-.secao {
-  margin: 4px 0 24px;
-  padding: 18px 18px 2px;
-  border: 1px solid var(--cor-borda);
-  border-radius: 14px;
-  background: var(--cor-fundo);
-}
-
-.secao h3 {
-  margin: 0 0 14px;
-  color: var(--cor-texto);
-  font-size: 14px;
-  font-weight: 700;
-}
-
 .aviso,
 .nota {
   color: var(--cor-texto-secundario);
@@ -52,7 +36,8 @@
 
 .opcao > span:last-child {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: 8px;
   line-height: 1.3;
 }
 
