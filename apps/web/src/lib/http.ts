@@ -14,15 +14,23 @@ export class ApiError extends Error {
 interface Opcoes {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   corpo?: unknown;
+  /** Idempotency-Key: a mesma operação enviada duas vezes só vale uma. */
+  chave?: string;
 }
 
 /** Chama a API do Prumo. O cookie de sessão vai automaticamente (mesmo domínio). */
-export async function api<T>(caminho: string, { method = "GET", corpo }: Opcoes = {}): Promise<T> {
+export async function api<T>(
+  caminho: string,
+  { method = "GET", corpo, chave }: Opcoes = {},
+): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(`/api${caminho}`, {
       method,
-      headers: corpo === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: {
+        ...(corpo !== undefined && { "Content-Type": "application/json" }),
+        ...(chave && { "Idempotency-Key": chave }),
+      },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
   } catch {

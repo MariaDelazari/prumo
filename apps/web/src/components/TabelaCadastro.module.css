@@ -188,6 +188,7 @@
   }
 
   .ferramentas {
+    flex-wrap: wrap;
     margin-left: 0;
   }
 

@@ -13,6 +13,8 @@ interface Filtro {
 interface Props<T> {
   /** Filtros em linha, com a quantidade de cada um. */
   filtros?: { opcoes: Filtro[]; atual: string; aoMudar: (chave: string) => void };
+  /** Controle extra antes da busca, ex.: o mês da listagem de lançamentos. */
+  extra?: ReactNode;
   busca: { valor: string; aoMudar: (valor: string) => void; placeholder: string };
   /** Botão de cadastrar, ex.: "Nova conta". */
   novo: { rotulo: string; aoClicar: () => void };
@@ -24,11 +26,14 @@ interface Props<T> {
   aoAbrir: (item: T) => void;
   /** Rodapé da tabela, ex.: o total. */
   rodape?: ReactNode;
+  /** Como contar as linhas no rodapé: singular e plural. */
+  contagem?: [string, string];
 }
 
 /** Listagem de cadastro: um painel com filtros, busca e botão de cadastro em cima da tabela. */
-export function TabelaCadastro<T extends { id: string; ativa: boolean }>(props: Props<T>) {
-  const { filtros, busca, novo, colunas, dados, erro, vazio, aoAbrir, rodape } = props;
+export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props: Props<T>) {
+  const { filtros, extra, busca, novo, colunas, dados, erro, vazio, aoAbrir, rodape } = props;
+  const [singular, plural] = props.contagem ?? ["cadastro", "cadastros"];
 
   return (
     <section className={estilos.painel}>
@@ -50,6 +55,7 @@ export function TabelaCadastro<T extends { id: string; ativa: boolean }>(props: 
           </nav>
         )}
         <div className={estilos.ferramentas}>
+          {extra}
           <Input
             allowClear
             className={estilos.busca}
@@ -80,14 +86,14 @@ export function TabelaCadastro<T extends { id: string; ativa: boolean }>(props: 
           loading={!dados}
           columns={colunas}
           dataSource={dados}
-          rowClassName={(item) => (item.ativa ? "" : (estilos.inativa ?? ""))}
+          rowClassName={(item) => (item.ativa === false ? (estilos.inativa ?? "") : "")}
           onRow={(item) => ({ onClick: () => aoAbrir(item) })}
           footer={rodape ? () => rodape : undefined}
           pagination={{
             pageSize: 20,
             hideOnSinglePage: true,
             showSizeChanger: false,
-            showTotal: (total) => `${total} ${total === 1 ? "cadastro" : "cadastros"}`,
+            showTotal: (total) => `${total} ${total === 1 ? singular : plural}`,
           }}
           locale={{
             emptyText: (
