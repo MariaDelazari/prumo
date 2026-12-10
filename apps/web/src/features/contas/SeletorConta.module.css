@@ -1,0 +1,10 @@
+.opcao {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.opcao small {
+  color: var(--cor-texto-secundario);
+  font-variant-numeric: tabular-nums;
+}

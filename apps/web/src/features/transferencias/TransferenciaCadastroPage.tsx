@@ -1,11 +1,10 @@
 import {
-  type Conta,
   type Transferencia,
   transferenciaEdicaoSchema,
   type TransferenciaInput,
   transferenciaSchema,
 } from "@prumo/shared";
-import { Alert, App, Button, Form, Input, Select } from "antd";
+import { Alert, App, Button, Form, Input } from "antd";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
@@ -14,6 +13,7 @@ import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useContas } from "../contas/api.ts";
+import { SeletorConta } from "../contas/SeletorConta.tsx";
 import estilos from "../lancamentos/formulario.module.css";
 import { JanelaMotivo } from "../lancamentos/JanelaMotivo.tsx";
 import {
@@ -22,7 +22,6 @@ import {
   useEstornarTransferencia,
   useTransferencia,
 } from "./api.ts";
-import pagina from "./TransferenciaCadastroPage.module.css";
 
 const LISTA = "/lancamentos?filtro=transferencias";
 
@@ -49,32 +48,6 @@ export function TransferenciaCadastroPage() {
         )
       )}
     </PaginaCadastro>
-  );
-}
-
-/** Contas ativas com o saldo atual ao lado, para ver de onde dá para tirar. */
-function opcoesConta(contas: Conta[] | undefined) {
-  return contas
-    ?.filter((c) => c.ativa)
-    .map((c) => ({ value: c.id, label: c.nome, saldo: c.saldoAtual }));
-}
-
-function SeletorConta(props: { value?: string; onChange?: (id: string) => void }) {
-  const { data: contas } = useContas();
-  return (
-    <Select
-      {...props}
-      showSearch
-      optionFilterProp="label"
-      placeholder="Selecione a conta"
-      options={opcoesConta(contas)}
-      optionRender={(opcao) => (
-        <div className={pagina.opcao}>
-          <span>{opcao.label}</span>
-          <small>{formatarReais(opcao.data.saldo)}</small>
-        </div>
-      )}
-    />
   );
 }
 
@@ -184,7 +157,7 @@ function FormularioDetalhe(props: { transferencia: Transferencia; aoSalvar: () =
         <Alert
           type="warning"
           showIcon
-          className={pagina.aviso}
+          className={estilos.aviso}
           message="Transferência estornada"
           description={`Motivo: ${t.motivoAnulacao}`}
         />
@@ -201,7 +174,7 @@ function FormularioDetalhe(props: { transferencia: Transferencia; aoSalvar: () =
           titulo="Transferência"
           descricao="Contas, valor e data não mudam. Se algo estiver errado, estorne e faça de novo."
         >
-          <dl className={pagina.resumo}>
+          <dl className={estilos.resumo}>
             <div>
               <dt>Sai de</dt>
               <dd>{nomeConta(t.contaOrigemId)}</dd>

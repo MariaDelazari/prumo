@@ -1,7 +1,3 @@
-.aviso {
-  margin-bottom: 16px;
-}
-
 /* Prévia das parcelas geradas: uma linha por mês, rolando se forem muitas. */
 .previa {
   display: grid;

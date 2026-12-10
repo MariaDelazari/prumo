@@ -17,3 +17,35 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Aviso de estornado ou cancelado, no topo do formulário. */
+.aviso {
+  margin-bottom: 16px;
+}
+
+/* Dados que não mudam depois de feitos (transferência, ajuste): lado a lado, só leitura. */
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 16px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--cor-fundo);
+}
+
+.resumo dt {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.resumo dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .resumo {
+    grid-template-columns: 1fr 1fr;
+  }
+}

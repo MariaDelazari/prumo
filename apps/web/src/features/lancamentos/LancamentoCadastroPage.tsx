@@ -399,7 +399,7 @@ function FormularioEdicao({
         <Alert
           type="warning"
           showIcon
-          className={pagina.aviso}
+          className={estilos.aviso}
           message="Lançamento cancelado"
           description={`Motivo: ${lancamento.motivoCancelamento}`}
         />
