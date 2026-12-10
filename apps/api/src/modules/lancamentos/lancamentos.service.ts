@@ -5,6 +5,8 @@ import {
   type LancamentoEdicaoDados,
   type Lancamento as LancamentoResposta,
   type ParcelaLista,
+  ehEmprestimo,
+  pagamentoSai,
   situacaoParcela,
 } from "@prumo/shared";
 import { type EntityManager, In, IsNull, MoreThan, MoreThanOrEqual } from "typeorm";
@@ -59,6 +61,9 @@ async function montar(manager: EntityManager, id: string): Promise<LancamentoRes
     manager,
     parcelas.map((p) => p.id),
   );
+  const desembolso = ehEmprestimo(lancamento.natureza)
+    ? await movimentacoes.doEmprestimo(manager, id)
+    : null;
   const { natureza, descricao, data, categoriaId, pessoaId, classificacao, observacao } =
     lancamento;
   return {
@@ -71,6 +76,13 @@ async function montar(manager: EntityManager, id: string): Promise<LancamentoRes
     classificacao,
     observacao,
     valorTotal: lancamento.valorTotal,
+    valorEmprestado: lancamento.valorEmprestado,
+    desembolso: desembolso && {
+      contaId: desembolso.contaId,
+      data: desembolso.data,
+      valor: desembolso.valor,
+      anuladaEm: desembolso.anuladaEm?.toISOString() ?? null,
+    },
     canceladoEm: lancamento.canceladoEm?.toISOString() ?? null,
     motivoCancelamento: lancamento.motivoCancelamento,
     versao: lancamento.versao,
@@ -106,20 +118,36 @@ async function subirVersao(manager: EntityManager, lancamento: Lancamento): Prom
   await manager.update(Lancamento, { id: lancamento.id }, { versao: lancamento.versao + 1 });
 }
 
+/** Empréstimo exige pessoa e não tem categoria; despesa e receita exigem categoria do tipo certo. */
 async function validarVinculos(
-  dados: Pick<LancamentoDados, "categoriaId" | "pessoaId">,
+  dados: Pick<LancamentoDados, "categoriaId" | "pessoaId" | "classificacao">,
   natureza: LancamentoDados["natureza"],
   atual?: Lancamento,
 ): Promise<void> {
-  await categorias.garantirParaLancamento(dados.categoriaId, natureza, atual?.categoriaId);
+  if (ehEmprestimo(natureza)) {
+    if (!dados.pessoaId) throw new AppError("Informe com quem é o empréstimo.", 422);
+    if (dados.categoriaId || dados.classificacao) {
+      throw new AppError("Empréstimo não tem categoria nem classificação.", 422);
+    }
+  } else {
+    if (!dados.categoriaId) throw new AppError("Selecione a categoria.", 422);
+    if (!dados.classificacao) throw new AppError("Selecione a classificação.", 422);
+    const tipo = natureza === "despesa" ? "despesa" : "receita";
+    await categorias.garantirParaLancamento(
+      dados.categoriaId,
+      tipo,
+      atual?.categoriaId ?? undefined,
+    );
+  }
   if (dados.pessoaId && dados.pessoaId !== atual?.pessoaId) {
     await pessoas.garantirAtiva(dados.pessoaId);
   }
 }
 
+/** `saida`: o dinheiro sai da conta (a forma de pagamento precisa servir para pagar). */
 async function validarConta(
   dados: Pick<BaixaInput, "contaId" | "formaPagamentoId" | "data">,
-  natureza: LancamentoDados["natureza"],
+  saida: boolean,
 ): Promise<void> {
   const conta = await contas.garantirAtiva(dados.contaId);
   // Movimento antes do saldo inicial já estaria dentro dele: contaria duas vezes.
@@ -127,7 +155,7 @@ async function validarConta(
     throw new AppError("A data é anterior ao saldo inicial da conta.", 422);
   }
   if (dados.formaPagamentoId) {
-    await formasPagamento.garantirParaBaixa(dados.formaPagamentoId, natureza);
+    await formasPagamento.garantirParaBaixa(dados.formaPagamentoId, saida ? "despesa" : "receita");
   }
 }
 
@@ -149,7 +177,7 @@ async function aplicarBaixa(
   const movimentacao = await movimentacoes.registrarBaixa(manager, {
     ...baixa,
     parcelaId: parcela.id,
-    direcao: lancamento.natureza === "despesa" ? "saida" : "entrada",
+    direcao: pagamentoSai(lancamento.natureza) ? "saida" : "entrada",
   });
   const valorPago = await movimentacoes.totalDaParcela(manager, parcela.id);
   await manager.update(Parcela, { id: parcela.id }, { valorPago });
@@ -195,6 +223,10 @@ export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLis
       pessoaId: l.pessoaId,
       recorrenciaId: l.recorrenciaId,
       totalParcelas: totalDe.get(l.id) ?? 1,
+      // A parte de juros de cada parcela é proporcional ao valor dela.
+      juros: l.valorEmprestado
+        ? Math.round((p.valor * (l.valorTotal - l.valorEmprestado)) / l.valorTotal)
+        : 0,
     };
   });
 }
@@ -209,7 +241,12 @@ export async function criar(
   dados: LancamentoDados,
 ): Promise<LancamentoResposta> {
   await validarVinculos(dados, dados.natureza);
-  if (dados.pagamento) await validarConta(dados.pagamento, dados.natureza);
+  const emprestimo = ehEmprestimo(dados.natureza);
+  // No empréstimo, "pagamento" é a conta do dinheiro que sai (emprestei) ou entra (peguei).
+  const saida = emprestimo
+    ? dados.natureza === "emprestimo_concedido"
+    : pagamentoSai(dados.natureza);
+  if (dados.pagamento) await validarConta(dados.pagamento, saida);
 
   const { parcelas, pagamento, ...cabecalho } = dados;
   const lancamento = await manager.save(
@@ -224,9 +261,16 @@ export async function criar(
       manager.create(Parcela, { ...p, numero: i + 1, valorPago: 0, lancamentoId: lancamento.id }),
     ),
   );
-  // "Já pago": quita a 1ª parcela inteira na mesma transação.
   const primeira = salvas[0];
-  if (pagamento && primeira) {
+  if (emprestimo && pagamento && dados.valorEmprestado) {
+    await movimentacoes.registrarEmprestimo(manager, {
+      ...pagamento,
+      lancamentoId: lancamento.id,
+      valor: dados.valorEmprestado,
+      direcao: saida ? "saida" : "entrada",
+    });
+  } else if (pagamento && primeira) {
+    // "Já pago": quita a 1ª parcela inteira na mesma transação.
     await aplicarBaixa(manager, lancamento, primeira, { ...pagamento, valor: primeira.valor });
   }
 
@@ -279,12 +323,16 @@ export async function atualizar(
     }
 
     const { parcelas, versao: _versao, ...cabecalho } = dados;
+    const novoTotal = parcelas.reduce((soma, p) => soma + p.valor, 0);
+    if (lancamento.valorEmprestado && novoTotal < lancamento.valorEmprestado) {
+      throw new AppError("O total a devolver não pode ser menor que o valor emprestado.", 422);
+    }
     await manager.update(
       Lancamento,
       { id },
       {
         ...cabecalho,
-        valorTotal: parcelas.reduce((soma, p) => soma + p.valor, 0),
+        valorTotal: novoTotal,
         versao: lancamento.versao + 1,
       },
     );
@@ -326,6 +374,9 @@ export async function cancelar(
     { id },
     { canceladoEm: agora, motivoCancelamento: dados.motivo, versao: lancamento.versao + 1 },
   );
+  if (ehEmprestimo(lancamento.natureza)) {
+    await movimentacoes.anularDoEmprestimo(manager, id, dados.motivo);
+  }
 
   const resposta = await montar(manager, id);
   await auditoria.registrar(manager, contexto, {
@@ -347,7 +398,7 @@ export async function baixar(
   if (!semTrava) throw new AppError("Parcela não encontrada.", 404);
   const lancamento = await travar(manager, semTrava.lancamentoId);
   const parcela = await travarParcela(manager, parcelaId);
-  await validarConta(baixa, lancamento.natureza);
+  await validarConta(baixa, pagamentoSai(lancamento.natureza));
 
   const movimentacao = await aplicarBaixa(manager, lancamento, parcela, baixa);
   await subirVersao(manager, lancamento);
@@ -355,7 +406,7 @@ export async function baixar(
   await auditoria.registrar(manager, contexto, {
     entidade: ENTIDADE,
     entidadeId: lancamento.id,
-    acao: lancamento.natureza === "despesa" ? "pagar" : "receber",
+    acao: pagamentoSai(lancamento.natureza) ? "pagar" : "receber",
     depois: { parcela: parcela.numero, ...paraBaixa(movimentacao) },
   });
   return montar(manager, lancamento.id);

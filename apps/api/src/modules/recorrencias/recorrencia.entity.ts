@@ -3,8 +3,8 @@ import {
   type ClassificacaoLancamento,
   FREQUENCIAS_RECORRENCIA,
   type FrequenciaRecorrencia,
-  NATUREZAS_LANCAMENTO,
-  type NaturezaLancamento,
+  NATUREZAS_RESULTADO,
+  type NaturezaResultado,
 } from "@prumo/shared";
 import {
   Check,
@@ -26,7 +26,7 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
  * ocorrência, alguns meses à frente; o índice único nos lançamentos impede duplicar.
  */
 @Entity("recorrencias")
-@Check("ck_recorrencias_natureza", `"natureza" IN (${emSql(NATUREZAS_LANCAMENTO)})`)
+@Check("ck_recorrencias_natureza", `"natureza" IN (${emSql(NATUREZAS_RESULTADO)})`)
 @Check("ck_recorrencias_classificacao", `"classificacao" IN (${emSql(CLASSIFICACOES_LANCAMENTO)})`)
 @Check("ck_recorrencias_frequencia", `"frequencia" IN (${emSql(FREQUENCIAS_RECORRENCIA)})`)
 @Check("ck_recorrencias_valor", `"valor" > 0`)
@@ -42,7 +42,7 @@ export class Recorrencia {
   id: string;
 
   @Column({ type: "varchar", length: 10 })
-  natureza: NaturezaLancamento;
+  natureza: NaturezaResultado;
 
   @Column({ type: "varchar", length: 150 })
   descricao: string;

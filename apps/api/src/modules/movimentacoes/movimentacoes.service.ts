@@ -89,6 +89,38 @@ export async function somaAte(manager: EntityManager, contaId: string, data: str
   return lerBigint(linha?.saldo ?? "0");
 }
 
+/** Empréstimo: o dinheiro que sai (emprestei) ou entra (peguei) quando ele é feito. */
+export async function registrarEmprestimo(
+  manager: EntityManager,
+  emprestimo: {
+    lancamentoId: string;
+    contaId: string;
+    formaPagamentoId: string | null;
+    data: string;
+    valor: number;
+    direcao: Direcao;
+  },
+) {
+  return manager.save(manager.create(Movimentacao, { ...emprestimo, origem: "emprestimo" }));
+}
+
+export async function doEmprestimo(manager: EntityManager, lancamentoId: string) {
+  return manager.findOneBy(Movimentacao, { lancamentoId, origem: "emprestimo" });
+}
+
+/** Cancelar o empréstimo desfaz o dinheiro que saiu ou entrou quando ele foi feito. */
+export async function anularDoEmprestimo(
+  manager: EntityManager,
+  lancamentoId: string,
+  motivo: string,
+) {
+  await manager.update(
+    Movimentacao,
+    { lancamentoId, origem: "emprestimo", anuladaEm: IsNull() },
+    { anuladaEm: new Date(), motivoAnulacao: motivo },
+  );
+}
+
 /** Para o lançamento saber de qual parcela é a baixa antes de travar as linhas certas. */
 export async function buscar(manager: EntityManager, id: string): Promise<Movimentacao> {
   const movimentacao = await manager.findOneBy(Movimentacao, { id });

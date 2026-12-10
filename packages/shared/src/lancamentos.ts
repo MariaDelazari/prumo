@@ -1,13 +1,35 @@
 import { centavosSchema, dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
-export const NATUREZAS_LANCAMENTO = ["despesa", "receita"] as const;
+/**
+ * Despesa e receita entram no resultado do mês. Empréstimo não: o dinheiro sai (ou entra)
+ * e vira algo a receber (ou a pagar) da pessoa; só os juros contam como receita ou despesa.
+ */
+export const NATUREZAS_LANCAMENTO = [
+  "despesa",
+  "receita",
+  "emprestimo_concedido",
+  "emprestimo_tomado",
+] as const;
 export type NaturezaLancamento = (typeof NATUREZAS_LANCAMENTO)[number];
+
+/** As que têm categoria e entram no resultado (e as únicas que podem ser recorrentes). */
+export const NATUREZAS_RESULTADO = ["despesa", "receita"] as const;
+export type NaturezaResultado = (typeof NATUREZAS_RESULTADO)[number];
 
 export const NOMES_NATUREZA_LANCAMENTO: Record<NaturezaLancamento, string> = {
   despesa: "Despesa",
   receita: "Receita",
+  emprestimo_concedido: "Emprestei",
+  emprestimo_tomado: "Peguei emprestado",
 };
+
+export const ehEmprestimo = (natureza: NaturezaLancamento) =>
+  natureza === "emprestimo_concedido" || natureza === "emprestimo_tomado";
+
+/** Pagar uma parcela tira dinheiro da conta (despesa, empréstimo que você pegou)? */
+export const pagamentoSai = (natureza: NaturezaLancamento) =>
+  natureza === "despesa" || natureza === "emprestimo_tomado";
 
 /** Fixa se repete todo mês com valor parecido (aluguel); variável muda (mercado). */
 export const CLASSIFICACOES_LANCAMENTO = ["fixa", "variavel"] as const;
@@ -31,15 +53,48 @@ const opcional = (maximo: number) =>
     .nullable()
     .transform((t) => t || null);
 
-/** Campos do lançamento em si, iguais na criação e na edição. */
+/**
+ * Campos do lançamento em si, iguais na criação e na edição. Categoria e classificação
+ * são obrigatórias em despesa e receita; empréstimo não tem nenhuma das duas.
+ */
 const cabecalho = {
   descricao: texto(150).min(1, "Informe a descrição."),
   data: dataSchema,
-  categoriaId: z.uuid("Selecione a categoria."),
+  categoriaId: z.uuid("Selecione a categoria.").nullable(),
   pessoaId: z.uuid().nullable(),
-  classificacao: z.enum(CLASSIFICACOES_LANCAMENTO, "Selecione a classificação."),
+  classificacao: z.enum(CLASSIFICACOES_LANCAMENTO, "Selecione a classificação.").nullable(),
   observacao: opcional(1000),
 };
+
+type Cabecalho = {
+  categoriaId: string | null;
+  classificacao: string | null;
+  pessoaId: string | null;
+};
+
+/** Confere os campos que dependem da natureza; os erros aparecem nos campos certos. */
+function conferirNatureza(natureza: NaturezaLancamento, dados: Cabecalho, ctx: z.RefinementCtx) {
+  if (ehEmprestimo(natureza)) {
+    if (!dados.pessoaId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["pessoaId"],
+        message: "Informe com quem é o empréstimo.",
+      });
+    }
+    return;
+  }
+  if (!dados.categoriaId) {
+    ctx.addIssue({ code: "custom", path: ["categoriaId"], message: "Selecione a categoria." });
+  }
+  if (!dados.classificacao) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["classificacao"],
+      message: "Selecione a classificação.",
+    });
+  }
+}
 
 /** Pagamento ou recebimento de uma parcela (baixa). Pode ser parcial. */
 export const baixaSchema = z
@@ -53,16 +108,45 @@ export const baixaSchema = z
 
 export const lancamentoSchema = z
   .object({
-    natureza: z.enum(NATUREZAS_LANCAMENTO, "Selecione receita ou despesa."),
+    natureza: z.enum(NATUREZAS_LANCAMENTO, "Selecione o tipo."),
     ...cabecalho,
+    /** Só no empréstimo: quanto foi emprestado. As parcelas somam o total a devolver. */
+    valorEmprestado: valorPositivo.nullable().default(null),
     parcelas: z
       .array(z.object({ vencimento: dataSchema, valor: valorPositivo }).strict())
       .min(1, "Informe ao menos uma parcela.")
       .max(MAXIMO_PARCELAS, `No máximo ${MAXIMO_PARCELAS} parcelas.`),
-    /** "Já pago": quita a 1ª parcela inteira na mesma operação. */
+    /**
+     * Despesa e receita: "já pago", quita a 1ª parcela inteira na mesma operação.
+     * Empréstimo: obrigatório, é a conta de onde o dinheiro saiu (ou onde entrou).
+     */
     pagamento: baixaSchema.omit({ valor: true }).nullable(),
   })
-  .strict();
+  .strict()
+  .superRefine((l, ctx) => {
+    conferirNatureza(l.natureza, l, ctx);
+    if (!ehEmprestimo(l.natureza)) return;
+    if (!l.valorEmprestado) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["valorEmprestado"],
+        message: "Informe o valor emprestado.",
+      });
+    } else if (l.parcelas.reduce((soma, p) => soma + p.valor, 0) < l.valorEmprestado) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["parcelas"],
+        message: "O total a devolver não pode ser menor que o valor emprestado.",
+      });
+    }
+    if (!l.pagamento) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["pagamento", "contaId"],
+        message: "Selecione a conta.",
+      });
+    }
+  });
 
 /** Edição: o lançamento e o vencimento/valor das parcelas que já existem. */
 export const lancamentoEdicaoSchema = z
@@ -122,11 +206,15 @@ export interface Lancamento {
   natureza: NaturezaLancamento;
   descricao: string;
   data: string;
-  categoriaId: string;
+  categoriaId: string | null;
   pessoaId: string | null;
-  classificacao: ClassificacaoLancamento;
+  classificacao: ClassificacaoLancamento | null;
   observacao: string | null;
   valorTotal: number;
+  /** Só no empréstimo: quanto foi emprestado (o resto do total são juros). */
+  valorEmprestado: number | null;
+  /** Só no empréstimo: o dinheiro que saiu (ou entrou) na conta quando foi feito. */
+  desembolso: Pick<Baixa, "contaId" | "data" | "valor" | "anuladaEm"> | null;
   canceladoEm: string | null;
   motivoCancelamento: string | null;
   versao: number;
@@ -140,10 +228,12 @@ export interface ParcelaLista extends Parcela {
   lancamentoId: string;
   natureza: NaturezaLancamento;
   descricao: string;
-  categoriaId: string;
+  categoriaId: string | null;
   pessoaId: string | null;
   recorrenciaId: string | null;
   totalParcelas: number;
+  /** Parte da parcela que é juros (só em empréstimo; nos outros, 0). */
+  juros: number;
 }
 
 export function situacaoParcela(p: {

@@ -30,6 +30,12 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
 @Check("ck_lancamentos_classificacao", `"classificacao" IN (${emSql(CLASSIFICACOES_LANCAMENTO)})`)
 @Check("ck_lancamentos_valor", `"valor_total" > 0`)
 @Check("ck_lancamentos_cancelamento", `("cancelado_em" IS NULL) = ("motivo_cancelamento" IS NULL)`)
+// Despesa e receita têm categoria e classificação; empréstimo tem pessoa e valor emprestado
+// (o total das parcelas é o que volta, com os juros).
+@Check(
+  "ck_lancamentos_tipo",
+  `("natureza" IN ('despesa', 'receita') AND "categoria_id" IS NOT NULL AND "classificacao" IS NOT NULL AND "valor_emprestado" IS NULL) OR ("natureza" IN ('emprestimo_concedido', 'emprestimo_tomado') AND "categoria_id" IS NULL AND "classificacao" IS NULL AND "pessoa_id" IS NOT NULL AND "valor_emprestado" > 0 AND "valor_emprestado" <= "valor_total")`,
+)
 @Check(
   "ck_lancamentos_recorrencia",
   `("recorrencia_id" IS NULL) = ("competencia_recorrencia" IS NULL)`,
@@ -40,7 +46,7 @@ export class Lancamento {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
 
-  @Column({ type: "varchar", length: 10 })
+  @Column({ type: "varchar", length: 20 })
   natureza: NaturezaLancamento;
 
   @Column({ type: "varchar", length: 150 })
@@ -56,8 +62,8 @@ export class Lancamento {
   categoria?: Categoria;
 
   @Index()
-  @Column({ type: "uuid" })
-  categoriaId: string;
+  @Column({ type: "uuid", nullable: true })
+  categoriaId: string | null;
 
   @ManyToOne(() => Pessoa, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "pessoa_id" })
@@ -67,8 +73,8 @@ export class Lancamento {
   @Column({ type: "uuid", nullable: true })
   pessoaId: string | null;
 
-  @Column({ type: "varchar", length: 10 })
-  classificacao: ClassificacaoLancamento;
+  @Column({ type: "varchar", length: 10, nullable: true })
+  classificacao: ClassificacaoLancamento | null;
 
   @Column({ type: "varchar", length: 1000, nullable: true })
   observacao: string | null;
@@ -76,6 +82,10 @@ export class Lancamento {
   /** Em centavos: soma das parcelas. */
   @Column({ type: "bigint" })
   valorTotal: number;
+
+  /** Só no empréstimo: quanto foi emprestado. O que passa disso no total são juros. */
+  @Column({ type: "bigint", nullable: true })
+  valorEmprestado: number | null;
 
   @Column({ type: "timestamptz", nullable: true })
   canceladoEm: Date | null;

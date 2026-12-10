@@ -2,8 +2,8 @@ import { centavosSchema, dataSchema } from "./dinheiro.ts";
 import {
   CLASSIFICACOES_LANCAMENTO,
   type ClassificacaoLancamento,
-  NATUREZAS_LANCAMENTO,
-  type NaturezaLancamento,
+  NATUREZAS_RESULTADO,
+  type NaturezaResultado,
 } from "./lancamentos.ts";
 import { z } from "./zod.ts";
 
@@ -37,7 +37,7 @@ const editaveis = {
 
 export const recorrenciaSchema = z
   .object({
-    natureza: z.enum(NATUREZAS_LANCAMENTO, "Selecione receita ou despesa."),
+    natureza: z.enum(NATUREZAS_RESULTADO, "Selecione receita ou despesa."),
     ...editaveis,
     frequencia: z.enum(FREQUENCIAS_RECORRENCIA, "Selecione a frequência."),
     /** Dia do vencimento; em meses mais curtos, vira o último dia do mês. */
@@ -67,7 +67,7 @@ export type RecorrenciaEdicaoDados = z.output<typeof recorrenciaEdicaoSchema>;
 
 export interface Recorrencia {
   id: string;
-  natureza: NaturezaLancamento;
+  natureza: NaturezaResultado;
   descricao: string;
   categoriaId: string;
   pessoaId: string | null;
