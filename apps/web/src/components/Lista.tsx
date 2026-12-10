@@ -12,11 +12,12 @@ interface GrupoProps {
 export function GrupoLista({ titulo, total, children }: GrupoProps) {
   return (
     <section className={estilos.grupo}>
+      {/* O título fica fora do cartão: é o nome da seção, não uma linha dela. */}
       <header className={estilos.cabecalho}>
-        <span>{titulo}</span>
-        {total}
+        <h2>{titulo}</h2>
+        {total && <span className={estilos.total}>{total}</span>}
       </header>
-      {children}
+      <div className={estilos.cartao}>{children}</div>
     </section>
   );
 }
