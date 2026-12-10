@@ -15,7 +15,7 @@ export function SecaoFormulario({ titulo, descricao, children }: Props) {
         <h2>{titulo}</h2>
         {descricao && <p>{descricao}</p>}
       </header>
-      {children}
+      <div>{children}</div>
     </section>
   );
 }

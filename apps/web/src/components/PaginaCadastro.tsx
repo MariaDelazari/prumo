@@ -1,6 +1,6 @@
 import { useIsMutating } from "@tanstack/react-query";
 import { Button, Result, Skeleton } from "antd";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import estilos from "./PaginaCadastro.module.css";
@@ -17,14 +17,14 @@ interface Props {
   children: ReactNode;
 }
 
-/** Tela de cadastro e edição: voltar, título, formulário num cartão e ações no rodapé. */
+/** Tela de cadastro e edição: voltar, título e o formulário num cartão com as ações no rodapé. */
 export function PaginaCadastro(props: Props) {
   const { voltar, titulo, formulario, aoExcluir, estado, children } = props;
   // Enquanto algo é gravado ou excluído, o Salvar fica ocupado (evita envio duplo).
   const salvando = useIsMutating() > 0;
 
   return (
-    <div className={estilos.pagina}>
+    <div>
       <Link to={voltar.para} className={estilos.voltar}>
         <span className={estilos.seta}>
           <ArrowLeft />
@@ -47,11 +47,12 @@ export function PaginaCadastro(props: Props) {
         />
       )}
       {estado === "pronto" && (
-        <>
-          <div className={estilos.cartao}>{children}</div>
+        <div className={estilos.cartao}>
+          <div className={estilos.corpo}>{children}</div>
+          {/* Ações presas ao pé do cartão (e da tela, em formulários longos). */}
           <footer className={estilos.rodape}>
             {aoExcluir && (
-              <Button danger type="text" size="large" onClick={aoExcluir}>
+              <Button danger size="large" icon={<Trash2 />} onClick={aoExcluir}>
                 Excluir
               </Button>
             )}
@@ -70,7 +71,7 @@ export function PaginaCadastro(props: Props) {
               </Button>
             </div>
           </footer>
-        </>
+        </div>
       )}
     </div>
   );
