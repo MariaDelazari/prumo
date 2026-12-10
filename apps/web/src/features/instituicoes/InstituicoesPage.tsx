@@ -102,7 +102,12 @@ export function InstituicoesPage() {
         titulo="Instituições"
         descricao="Bancos e instituições onde ficam suas contas."
         acoes={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
+          <Button
+            type="primary"
+            size="large"
+            icon={<PlusOutlined />}
+            onClick={() => setEdicao(null)}
+          >
             Nova instituição
           </Button>
         }
