@@ -1,13 +1,15 @@
 .barra {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 12px 20px;
   margin-bottom: 24px;
 }
 
 .barra p {
+  flex: 1;
+  min-width: 260px;
   max-width: 520px;
   margin: 0;
   color: var(--cor-texto-secundario);
@@ -15,6 +17,10 @@
 }
 
 @media (max-width: 600px) {
+  .barra {
+    flex-wrap: wrap;
+  }
+
   .barra > :global(.ant-btn) {
     width: 100%;
   }
