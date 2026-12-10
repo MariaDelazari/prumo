@@ -9,6 +9,7 @@ import { categoriasRoutes } from "./modules/categorias/categorias.routes.ts";
 import { contasRoutes } from "./modules/contas/contas.routes.ts";
 import { formasPagamentoRoutes } from "./modules/formas-pagamento/formas-pagamento.routes.ts";
 import { instituicoesRoutes } from "./modules/instituicoes/instituicoes.routes.ts";
+import { pessoasRoutes } from "./modules/pessoas/pessoas.routes.ts";
 import { errorHandler, rotaNaoEncontrada } from "./shared/http/error-handler.ts";
 import { criarLimitadores, semCache, verificarOrigem } from "./shared/http/seguranca.ts";
 import { httpLogger } from "./shared/logger.ts";
@@ -55,6 +56,7 @@ export function criarApp() {
   api.use("/contas", contasRoutes());
   api.use("/formas-pagamento", formasPagamentoRoutes());
   api.use("/categorias", categoriasRoutes());
+  api.use("/pessoas", pessoasRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

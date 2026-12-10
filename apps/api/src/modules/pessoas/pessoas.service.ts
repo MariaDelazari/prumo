@@ -1,0 +1,52 @@
+import type { Pessoa as PessoaResposta, PessoaDados } from "@prumo/shared";
+import { Not } from "typeorm";
+import { dataSource } from "../../database/data-source.ts";
+import { AppError } from "../../shared/errors.ts";
+import { Pessoa } from "./pessoa.entity.ts";
+
+const repositorio = () => dataSource.getRepository(Pessoa);
+
+function paraResposta(pessoa: Pessoa): PessoaResposta {
+  const { id, tipo, nome, documento, relacionamentos, telefone, email, observacao, ativa } = pessoa;
+  return { id, tipo, nome, documento, relacionamentos, telefone, email, observacao, ativa };
+}
+
+/** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
+async function garantirDocumentoLivre(dados: PessoaDados, ignorarId?: string): Promise<void> {
+  if (!dados.documento) return;
+  const existe = await repositorio().existsBy({
+    documento: dados.documento,
+    ...(ignorarId && { id: Not(ignorarId) }),
+  });
+  if (existe) {
+    const tipo = dados.documento.length === 11 ? "CPF" : "CNPJ";
+    throw new AppError(`Já existe uma pessoa com este ${tipo}.`, 409);
+  }
+}
+
+async function buscar(id: string): Promise<Pessoa> {
+  const pessoa = await repositorio().findOneBy({ id });
+  if (!pessoa) throw new AppError("Pessoa não encontrada.", 404);
+  return pessoa;
+}
+
+export async function listar(): Promise<PessoaResposta[]> {
+  const pessoas = await repositorio().find({ order: { nome: "ASC" } });
+  return pessoas.map(paraResposta);
+}
+
+export async function criar(dados: PessoaDados): Promise<PessoaResposta> {
+  await garantirDocumentoLivre(dados);
+  return paraResposta(await repositorio().save(repositorio().create(dados)));
+}
+
+export async function atualizar(id: string, dados: PessoaDados): Promise<PessoaResposta> {
+  const pessoa = await buscar(id);
+  await garantirDocumentoLivre(dados, id);
+  return paraResposta(await repositorio().save(repositorio().merge(pessoa, dados)));
+}
+
+/** Só exclui se nada usa a pessoa; caso contrário, o banco recusa (409) e ela pode ser desativada. */
+export async function excluir(id: string): Promise<void> {
+  await repositorio().remove(await buscar(id));
+}
