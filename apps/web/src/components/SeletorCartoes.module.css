@@ -1,6 +1,6 @@
 .seletor {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--colunas), 1fr);
   gap: 8px;
 }
 
@@ -17,6 +17,8 @@
   font: inherit;
   font-size: 12px;
   font-weight: 500;
+  line-height: 1.3;
+  text-align: center;
   cursor: pointer;
   transition:
     border-color 0.15s,
@@ -45,6 +47,6 @@
 
 @media (max-width: 480px) {
   .seletor {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(min(var(--colunas), 3), 1fr);
   }
 }
