@@ -99,13 +99,34 @@
   margin-left: auto;
 }
 
+/* Encolhe até a largura do painel; o que não couber rola para o lado. */
 .filtros {
+  position: relative;
   display: flex;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   gap: 4px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* Há mais filtros escondidos para o lado: a borda esmaece, convidando a arrastar. */
+.maisDepois {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+
+.maisAntes {
+  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+}
+
+.maisAntes.maisDepois {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 48px,
+    #000 calc(100% - 48px),
+    transparent
+  );
 }
 
 .filtro {
@@ -188,8 +209,10 @@
 
 /* No celular: busca em cima, filtros embaixo rolando para o lado. */
 @media (max-width: 760px) {
+  /* Do tamanho do painel: os filtros que não cabem rolam para o lado. */
   .filtros {
     flex: none;
+    width: 100%;
   }
 
   .ferramentas {

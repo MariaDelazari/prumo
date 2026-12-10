@@ -1,7 +1,7 @@
 import { PlusOutlined } from "@ant-design/icons";
 import { App, Button, Empty, Input, Result, Switch, Table, type TableColumnsType } from "antd";
 import { Pencil, Search } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import estilos from "./TabelaCadastro.module.css";
 
 interface Filtro {
@@ -37,12 +37,41 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
   const { filtros, extra, busca, acoes, novo, colunas, dados, erro, vazio, aoAbrir, rodape } =
     props;
   const [singular, plural] = props.contagem ?? ["cadastro", "cadastros"];
+  const trilho = useRef<HTMLElement>(null);
+  // Quando os filtros não cabem (celular), as bordas esmaecem do lado em que há mais.
+  const [mais, setMais] = useState({ antes: false, depois: false });
+  const medir = () => {
+    const t = trilho.current;
+    if (!t) return;
+    setMais({
+      antes: t.scrollLeft > 1,
+      depois: t.scrollLeft + t.clientWidth < t.scrollWidth - 1,
+    });
+  };
+  const atualFiltro = filtros?.atual;
+  useEffect(() => {
+    // O filtro escolhido sempre fica à vista, mesmo se estava escondido para o lado.
+    // (Rola só a faixa de filtros; scrollIntoView arrastaria o painel junto.)
+    const t = trilho.current;
+    const escolhido = t?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (t && escolhido) {
+      t.scrollLeft = escolhido.offsetLeft - (t.clientWidth - escolhido.offsetWidth) / 2;
+    }
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [atualFiltro]);
 
   return (
     <section className={estilos.painel}>
       <div className={estilos.barra}>
         {filtros && (
-          <nav className={estilos.filtros} aria-label="Filtros">
+          <nav
+            ref={trilho}
+            onScroll={medir}
+            className={`${estilos.filtros} ${mais.antes ? estilos.maisAntes : ""} ${mais.depois ? estilos.maisDepois : ""}`}
+            aria-label="Filtros"
+          >
             {filtros.opcoes.map((f) => (
               <button
                 key={f.chave}
