@@ -15,19 +15,17 @@ beforeEach(async () => {
   api = await entrar(app);
 });
 
-const categoria = (dados: object = {}) => ({
-  nome: "Alimentação",
-  tipo: "despesa",
-  paiId: null,
-  ativa: true,
-  ...dados,
-});
+/** Principal com ícone e cor; com `paiId`, vira subcategoria (sem ícone nem cor). */
+function categoria(dados: { paiId?: string | null; [campo: string]: unknown } = {}) {
+  const visual = dados.paiId ? { icone: null, cor: null } : { icone: "refeicao", cor: "laranja" };
+  return { nome: "Alimentação", tipo: "despesa", paiId: null, ativa: true, ...visual, ...dados };
+}
 
-async function criar(dados: object = {}) {
+async function criar(dados: Parameters<typeof categoria>[0] = {}) {
   return api.post("/api/categorias").send(categoria(dados));
 }
 
-const editar = (id: string, dados: object) =>
+const editar = (id: string, dados: Parameters<typeof categoria>[0]) =>
   api.put(`/api/categorias/${id}`).send(categoria(dados));
 
 describe("categorias", () => {

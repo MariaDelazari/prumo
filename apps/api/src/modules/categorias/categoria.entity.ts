@@ -1,4 +1,9 @@
-import { TIPOS_CATEGORIA, type TipoCategoria } from "@prumo/shared";
+import {
+  type CorCategoria,
+  type IconeCategoria,
+  TIPOS_CATEGORIA,
+  type TipoCategoria,
+} from "@prumo/shared";
 import {
   Check,
   Column,
@@ -19,6 +24,11 @@ const TIPOS_SQL = TIPOS_CATEGORIA.map((tipo) => `'${tipo}'`).join(", ");
 @Index("uq_categorias_nome", { synchronize: false })
 @Check("ck_categorias_tipo", `"tipo" IN (${TIPOS_SQL})`)
 @Check("ck_categorias_pai_diferente", `"pai_id" <> "id"`)
+// Principais têm ícone e cor; subcategorias usam os da mãe.
+@Check(
+  "ck_categorias_icone_cor",
+  `("pai_id" IS NULL) = ("icone" IS NOT NULL AND "cor" IS NOT NULL) AND ("icone" IS NULL) = ("cor" IS NULL)`,
+)
 export class Categoria {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
@@ -36,6 +46,12 @@ export class Categoria {
   @Index()
   @Column({ type: "uuid", nullable: true })
   paiId: string | null;
+
+  @Column({ type: "varchar", length: 20, nullable: true })
+  icone: IconeCategoria | null;
+
+  @Column({ type: "varchar", length: 20, nullable: true })
+  cor: CorCategoria | null;
 
   @Column({ type: "boolean", default: true })
   ativa: boolean;

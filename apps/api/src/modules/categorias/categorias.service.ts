@@ -7,8 +7,8 @@ import { Categoria } from "./categoria.entity.ts";
 const repositorio = () => dataSource.getRepository(Categoria);
 
 function paraResposta(categoria: Categoria): CategoriaResposta {
-  const { id, nome, tipo, paiId, ativa } = categoria;
-  return { id, nome, tipo, paiId, ativa };
+  const { id, nome, tipo, paiId, icone, cor, ativa } = categoria;
+  return { id, nome, tipo, paiId, icone, cor, ativa };
 }
 
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
