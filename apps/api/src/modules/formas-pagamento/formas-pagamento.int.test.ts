@@ -25,7 +25,15 @@ beforeEach(async () => {
   contaId = conta.body.id;
 });
 
-const pix = () => ({ nome: "PIX", tipo: "pix", contaId, ativa: true });
+const pix = () => ({
+  nome: "PIX",
+  tipo: "pix",
+  uso: "ambos",
+  contaId,
+  detalhes: { tipoChave: "email", chave: "eu@exemplo.com" },
+  observacao: null,
+  ativa: true,
+});
 
 const criar = (dados: object) => api.post("/api/formas-pagamento").send(dados);
 
@@ -41,8 +49,8 @@ describe("formas de pagamento", () => {
 
     const editada = await api
       .put(`/api/formas-pagamento/${forma.id}`)
-      .send({ ...pix(), nome: "PIX Nubank", contaId: null, ativa: false });
-    expect(editada.body).toMatchObject({ nome: "PIX Nubank", contaId: null, ativa: false });
+      .send({ ...pix(), nome: "PIX Nubank", uso: "recebimentos", ativa: false });
+    expect(editada.body).toMatchObject({ nome: "PIX Nubank", uso: "recebimentos", ativa: false });
     expect((await api.get("/api/formas-pagamento")).body).toHaveLength(1);
 
     expect((await api.delete(`/api/formas-pagamento/${forma.id}`)).status).toBe(204);
@@ -71,10 +79,37 @@ describe("formas de pagamento", () => {
     expect((await criar(pix())).status).toBe(422);
   });
 
-  it("recusa conta no cartão de crédito", async () => {
-    const res = await criar({ ...pix(), nome: "Crédito", tipo: "credito" });
-    expect(res.status).toBe(400);
-    expect(res.body.erros[0].campo).toBe("contaId");
+  it("guarda os dados do boleto e aceita crédito sem conta", async () => {
+    const boleto = {
+      ...pix(),
+      nome: "Boleto Sicredi",
+      tipo: "boleto",
+      detalhes: {
+        agencia: "0100",
+        posto: "02",
+        codigoBeneficiario: "12345",
+        juros: 100,
+        multa: 200,
+        diasProtesto: 5,
+        diasValidade: 30,
+        comPix: true,
+      },
+    };
+    const { status, body } = await criar(boleto);
+    expect(status).toBe(201);
+    expect(body).toEqual({ id: expect.any(String), ...boleto });
+
+    const credito = { ...pix(), nome: "Crédito", tipo: "credito", contaId: null, detalhes: {} };
+    expect((await criar(credito)).status).toBe(201);
+  });
+
+  it("valida conta e dados conforme o tipo", async () => {
+    const semConta = await criar({ ...pix(), contaId: null });
+    expect(semConta.status).toBe(400);
+    expect(semConta.body.erros[0].campo).toBe("contaId");
+
+    const chaveRuim = await criar({ ...pix(), detalhes: { tipoChave: "cpf", chave: "123" } });
+    expect(chaveRuim.status).toBe(400);
   });
 
   it("impede excluir conta usada por uma forma de pagamento", async () => {

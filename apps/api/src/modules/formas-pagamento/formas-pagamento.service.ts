@@ -8,8 +8,9 @@ import { FormaPagamento } from "./forma-pagamento.entity.ts";
 const repositorio = () => dataSource.getRepository(FormaPagamento);
 
 function paraResposta(forma: FormaPagamento): FormaPagamentoResposta {
-  const { id, nome, tipo, contaId, ativa } = forma;
-  return { id, nome, tipo, contaId, ativa };
+  const { id, nome, tipo, uso, contaId, detalhes, observacao, ativa } = forma;
+  // O banco garante tipo e detalhes coerentes (só entram depois de validados pelo schema).
+  return { id, nome, tipo, uso, contaId, detalhes, observacao, ativa } as FormaPagamentoResposta;
 }
 
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */

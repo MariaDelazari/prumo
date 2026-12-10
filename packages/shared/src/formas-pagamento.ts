@@ -23,23 +23,138 @@ export const NOMES_TIPO_FORMA_PAGAMENTO: Record<TipoFormaPagamento, string> = {
   outra: "Outra",
 };
 
-export const formaPagamentoSchema = z
+/** Para que a forma serve: só pagar, só receber ou os dois. */
+export const USOS_FORMA_PAGAMENTO = ["pagamentos", "recebimentos", "ambos"] as const;
+export type UsoFormaPagamento = (typeof USOS_FORMA_PAGAMENTO)[number];
+
+export const NOMES_USO_FORMA_PAGAMENTO: Record<UsoFormaPagamento, string> = {
+  pagamentos: "Pagamentos",
+  recebimentos: "Recebimentos",
+  ambos: "Pagamentos e recebimentos",
+};
+
+export const TIPOS_CHAVE_PIX = ["cpf", "cnpj", "email", "telefone", "aleatoria"] as const;
+export type TipoChavePix = (typeof TIPOS_CHAVE_PIX)[number];
+
+export const NOMES_TIPO_CHAVE_PIX: Record<TipoChavePix, string> = {
+  cpf: "CPF",
+  cnpj: "CNPJ",
+  email: "E-mail",
+  telefone: "Telefone",
+  aleatoria: "Chave aleatória",
+};
+
+/** Formato de cada tipo de chave, como o Banco Central define. */
+const FORMATO_CHAVE_PIX: Record<TipoChavePix, RegExp> = {
+  cpf: /^\d{11}$/,
+  cnpj: /^\d{14}$/,
+  email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+  telefone: /^\+55\d{10,11}$/,
+  aleatoria: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+};
+
+const digitos = (max: number, campo: string) =>
+  z
+    .string()
+    .trim()
+    .regex(new RegExp(`^\\d{1,${max}}$`), `${campo}: use só números (até ${max}).`)
+    .nullable();
+
+/** Percentual em centésimos (2,5% = 250), sem erro de arredondamento. */
+const percentual = z.int().min(0).max(10000, "Use no máximo 100%.").nullable();
+
+/**
+ * Dados para receber por PIX. Usados para mostrar a chave e, numa integração futura,
+ * gerar cobranças. As credenciais da integração nunca ficam aqui: só em variáveis de ambiente.
+ */
+const detalhesPix = z
   .object({
-    nome: z.string().trim().min(1, "Informe o nome.").max(60),
-    tipo: z.enum(TIPOS_FORMA_PAGAMENTO, "Selecione o tipo."),
-    /** Conta usada por padrão ao lançar com esta forma; pode ser trocada em cada lançamento. */
-    contaId: z.uuid("Selecione a conta.").nullable(),
-    ativa: z.boolean(),
+    tipoChave: z.enum(TIPOS_CHAVE_PIX, "Selecione o tipo da chave.").nullable(),
+    chave: z.string().trim().max(77).nullable(),
   })
   .strict()
-  .refine((forma) => forma.tipo !== "credito" || !forma.contaId, {
-    // A compra no crédito vai para a fatura do cartão, não sai direto de uma conta.
-    path: ["contaId"],
-    message: "Cartão de crédito não sai direto de uma conta.",
+  .superRefine((pix, ctx) => {
+    if (!pix.chave) return;
+    if (!pix.tipoChave) {
+      ctx.addIssue({ code: "custom", path: ["tipoChave"], message: "Selecione o tipo da chave." });
+    } else if (!FORMATO_CHAVE_PIX[pix.tipoChave].test(pix.chave)) {
+      ctx.addIssue({ code: "custom", path: ["chave"], message: "Chave em formato inválido." });
+    }
+  });
+
+/**
+ * Dados para emitir boletos (receber). Os nomes seguem os de bancos e cooperativas
+ * (ex.: Sicredi: cooperativa, posto e código do beneficiário), e os padrões valem para
+ * todo boleto emitido. Credenciais da integração ficam só em variáveis de ambiente.
+ */
+const detalhesBoleto = z
+  .object({
+    agencia: digitos(5, "Agência/cooperativa"),
+    posto: digitos(2, "Posto"),
+    codigoBeneficiario: digitos(12, "Código do beneficiário"),
+    /** Juros ao mês, em centésimos de %. */
+    juros: percentual,
+    /** Multa por atraso, em centésimos de %. */
+    multa: percentual,
+    diasProtesto: z.int().min(0).max(90).nullable(),
+    /** Até quantos dias após o vencimento o boleto ainda pode ser pago. */
+    diasValidade: z.int().min(0).max(60).nullable(),
+    /** Boleto híbrido: também traz um QR Code PIX. */
+    comPix: z.boolean(),
+  })
+  .strict();
+
+const base = {
+  nome: z.string().trim().min(1, "Informe o nome.").max(60),
+  uso: z.enum(USOS_FORMA_PAGAMENTO, "Selecione para que ela serve."),
+  /** Conta (e, por ela, o banco ou cooperativa) por onde o dinheiro passa. */
+  contaId: z.uuid("Selecione a conta.").nullable(),
+  observacao: z.string().trim().max(500).nullable(),
+  ativa: z.boolean(),
+};
+
+const OUTROS_TIPOS = TIPOS_FORMA_PAGAMENTO.filter((t) => t !== "pix" && t !== "boleto");
+
+export const formaPagamentoSchema = z
+  .discriminatedUnion("tipo", [
+    z.object({ ...base, tipo: z.literal("pix"), detalhes: detalhesPix }).strict(),
+    z.object({ ...base, tipo: z.literal("boleto"), detalhes: detalhesBoleto }).strict(),
+    z.object({ ...base, tipo: z.enum(OUTROS_TIPOS), detalhes: z.object({}).strict() }).strict(),
+  ])
+  .superRefine((forma, ctx) => {
+    // Crédito vai para a fatura do cartão (Fase 2); todas as outras passam por uma conta.
+    if (forma.tipo === "credito" && forma.contaId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["contaId"],
+        message: "Cartão de crédito não sai direto de uma conta.",
+      });
+    }
+    if (forma.tipo !== "credito" && !forma.contaId) {
+      ctx.addIssue({ code: "custom", path: ["contaId"], message: "Selecione a conta." });
+    }
   });
 
 export type FormaPagamentoInput = z.infer<typeof formaPagamentoSchema>;
+export type DetalhesPix = z.infer<typeof detalhesPix>;
+export type DetalhesBoleto = z.infer<typeof detalhesBoleto>;
 
-export interface FormaPagamento extends FormaPagamentoInput {
-  id: string;
+export type FormaPagamento = FormaPagamentoInput & { id: string };
+
+/** Detalhes vazios de cada tipo, para começar um cadastro ou trocar de tipo. */
+export function detalhesVazios(tipo: TipoFormaPagamento): FormaPagamentoInput["detalhes"] {
+  if (tipo === "pix") return { tipoChave: null, chave: null };
+  if (tipo === "boleto") {
+    return {
+      agencia: null,
+      posto: null,
+      codigoBeneficiario: null,
+      juros: null,
+      multa: null,
+      diasProtesto: null,
+      diasValidade: null,
+      comPix: false,
+    };
+  }
+  return {};
 }
