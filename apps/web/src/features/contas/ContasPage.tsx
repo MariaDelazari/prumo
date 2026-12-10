@@ -11,7 +11,7 @@ import {
   WalletOutlined,
 } from "@ant-design/icons";
 import { type Conta, NOMES_TIPO_CONTA, TIPOS_CONTA, type TipoConta } from "@prumo/shared";
-import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
+import { App, Button, Dropdown, Empty, Grid, Result, Skeleton } from "antd";
 import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
@@ -53,6 +53,46 @@ function agrupar(contas: Conta[]): { titulo: string; contas: Conta[] }[] {
   return grupos.filter((g) => g.contas.length > 0);
 }
 
+/** Cores dos tipos na barra de distribuição, legíveis sobre o verde escuro. */
+const CORES_DISTRIBUICAO = ["#6ee7b7", "#fde68a", "#c4b5fd", "#93c5fd", "#fda4af"];
+
+/** Barra com a fatia de cada tipo de conta no total, e a legenda com os valores. */
+function Distribuicao({ grupos }: { grupos: { titulo: string; contas: Conta[] }[] }) {
+  const itens = grupos.map((g, i) => ({
+    titulo: g.titulo,
+    total: somar(g.contas),
+    cor: CORES_DISTRIBUICAO[i % CORES_DISTRIBUICAO.length]!,
+  }));
+  // Saldos negativos não ocupam espaço na barra; aparecem só na legenda.
+  const positivo = itens.reduce((soma, item) => soma + Math.max(item.total, 0), 0);
+
+  return (
+    <div className={estilos.distribuicao}>
+      {positivo > 0 && (
+        <div className={estilos.barra}>
+          {itens
+            .filter((item) => item.total > 0)
+            .map((item) => (
+              <span
+                key={item.titulo}
+                style={{ flexGrow: item.total / positivo, background: item.cor }}
+              />
+            ))}
+        </div>
+      )}
+      <ul className={estilos.legenda}>
+        {itens.map((item) => (
+          <li key={item.titulo}>
+            <span className={estilos.ponto} style={{ background: item.cor }} />
+            <span className={estilos.tipo}>{item.titulo}</span>
+            <strong>{formatarReais(item.total)}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ContasPage() {
   const { data: contas, isPending, isError, refetch } = useContas();
   const { data: instituicoes = [] } = useInstituicoes();
@@ -78,6 +118,8 @@ export function ContasPage() {
     });
   }
 
+  // No celular, as ações viram botões redondos ao lado do título.
+  const telaPequena = !Grid.useBreakpoint().md;
   const acoes = (
     <div className={estilos.acoes}>
       <Dropdown
@@ -87,13 +129,34 @@ export function ContasPage() {
           onClick: () => navigate("/contas/instituicoes"),
         }}
       >
-        <Button className={estilos.maisAcoes}>
-          Mais ações <DownOutlined />
-        </Button>
+        {telaPequena ? (
+          <Button
+            shape="circle"
+            size="large"
+            className={estilos.maisAcoes}
+            icon={<MoreOutlined />}
+            aria-label="Mais ações"
+          />
+        ) : (
+          <Button className={estilos.maisAcoes}>
+            Mais ações <DownOutlined />
+          </Button>
+        )}
       </Dropdown>
-      <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
-        Nova conta
-      </Button>
+      {telaPequena ? (
+        <Button
+          type="primary"
+          shape="circle"
+          size="large"
+          icon={<PlusOutlined />}
+          aria-label="Nova conta"
+          onClick={() => setEdicao(null)}
+        />
+      ) : (
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
+          Nova conta
+        </Button>
+      )}
     </div>
   );
 
@@ -128,15 +191,7 @@ export function ContasPage() {
             Soma dos saldos iniciais das {ativas.length} {ativas.length === 1 ? "conta" : "contas"}{" "}
             ativas
           </span>
-          <div className={estilos.etiquetas}>
-            {grupos
-              .filter((g) => g.titulo !== "Inativas")
-              .map((g) => (
-                <span key={g.titulo} className={estilos.etiqueta}>
-                  {g.titulo} <strong>{formatarReais(somar(g.contas))}</strong>
-                </span>
-              ))}
-          </div>
+          <Distribuicao grupos={grupos.filter((g) => g.titulo !== "Inativas")} />
         </section>
 
         {grupos.map((grupo) => (
