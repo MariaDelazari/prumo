@@ -92,6 +92,33 @@ const FILTROS = [
 
 type ChaveFiltro = (typeof FILTROS)[number]["chave"];
 
+/**
+ * O botão de cadastrar acompanha o filtro: em "A pagar" já abre uma conta a pagar
+ * (despesa, ainda não paga); em "Transferências", uma transferência. Dá para mudar no formulário.
+ */
+function novoDoFiltro(chave: ChaveFiltro): { rotulo: string; para: string } {
+  const lancamento = (parametros: string, rotulo: string) => ({
+    rotulo,
+    para: `/lancamentos/novo?${parametros}&filtro=${chave}`,
+  });
+  switch (chave) {
+    case "pagar":
+      return lancamento("natureza=despesa&pago=nao", "Nova conta a pagar");
+    case "receber":
+      return lancamento("natureza=receita&pago=nao", "Nova conta a receber");
+    case "emprestimos":
+      return lancamento("natureza=emprestimo_concedido", "Novo empréstimo");
+    case "transferencias":
+      return { rotulo: "Nova transferência", para: "/lancamentos/transferencias/nova" };
+    case "ajustes":
+      return { rotulo: "Novo ajuste", para: "/lancamentos/ajustes/novo" };
+    case "recorrentes":
+      return { rotulo: "Nova conta recorrente", para: "/lancamentos/recorrencias/nova" };
+    default:
+      return lancamento("natureza=despesa", "Novo lançamento");
+  }
+}
+
 const falta = (p: ParcelaLista) => p.valor - p.valorPago;
 
 const deParcelas = (parcelas: ParcelaLista[] | undefined): Linha[] | undefined =>
@@ -134,6 +161,7 @@ export function LancamentosPage() {
           ...ajustes.data.map((a) => ({ ...a, tipo: "ajuste" as const, ativa: !a.anuladaEm })),
         ].sort((a, b) => dataDa(a).localeCompare(dataDa(b)))
       : undefined;
+  const novo = novoDoFiltro(filtro.chave);
   const emVencidos = filtro.chave === "vencidos";
   const emRecorrentes = filtro.chave === "recorrentes";
   const semMes = emVencidos || emRecorrentes;
@@ -284,7 +312,7 @@ export function LancamentosPage() {
             </Button>
           </Dropdown>
         }
-        novo={{ rotulo: "Novo lançamento", aoClicar: () => navigate("/lancamentos/novo") }}
+        novo={{ rotulo: novo.rotulo, aoClicar: () => navigate(novo.para) }}
         dados={linhas}
         contagem={["item", "itens"]}
         erro={

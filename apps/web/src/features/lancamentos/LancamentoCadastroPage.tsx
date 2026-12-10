@@ -41,21 +41,26 @@ export function LancamentoCadastroPage() {
   const novo = id === "novo";
   const { data: lancamento, isPending, isError } = useLancamento(novo ? null : (id ?? null));
   const navigate = useNavigate();
-  const pedida = useSearchParams()[0].get("natureza");
+  // Vindo de um filtro (ex.: "A pagar"), o formulário já abre preparado para ele.
+  const [parametros] = useSearchParams();
+  const pedida = parametros.get("natureza");
   const natureza: NaturezaLancamento = NATUREZAS_LANCAMENTO.find((n) => n === pedida) ?? "despesa";
+  const jaPago = parametros.get("pago") !== "nao";
+  const filtro = parametros.get("filtro");
+  const lista = filtro ? `${LISTA}?filtro=${encodeURIComponent(filtro)}` : LISTA;
 
   const estado =
     novo || lancamento ? "pronto" : isPending && !isError ? "carregando" : "nao-encontrado";
 
   return (
     <PaginaCadastro
-      voltar={{ para: LISTA, rotulo: "Lançamentos" }}
+      voltar={{ para: lista, rotulo: "Lançamentos" }}
       titulo={novo ? "Novo lançamento" : (lancamento?.descricao ?? "Lançamento")}
       formulario="form-lancamento"
       estado={estado}
     >
       {novo ? (
-        <FormularioNovo natureza={natureza} aoSalvar={() => navigate(LISTA)} />
+        <FormularioNovo natureza={natureza} jaPago={jaPago} aoSalvar={() => navigate(lista)} />
       ) : (
         lancamento && <FormularioEdicao lancamento={lancamento} aoSalvar={() => navigate(LISTA)} />
       )}
@@ -81,7 +86,11 @@ interface ValoresNovo {
   formaPagamentoId?: string | null;
 }
 
-function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => void }) {
+function FormularioNovo(props: {
+  natureza: NaturezaLancamento;
+  jaPago: boolean;
+  aoSalvar: () => void;
+}) {
   const [form] = Form.useForm<ValoresNovo>();
   // Criada quando o formulário abre: clicar duas vezes em Salvar não duplica o lançamento.
   const [chave] = useState(() => crypto.randomUUID());
@@ -167,7 +176,7 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
         primeiroVencimento: hoje(),
         pessoaId: null,
         classificacao: "variavel",
-        jaPago: true,
+        jaPago: props.jaPago,
         contaId: unicaConta?.id,
         formaPagamentoId: null,
       }}
