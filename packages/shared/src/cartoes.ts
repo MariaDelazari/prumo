@@ -1,34 +1,20 @@
 import { centavosSchema, dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
-const dia = (rotulo: string) =>
-  z.int(`Informe o dia de ${rotulo}.`).min(1, "Dia de 1 a 31.").max(31, "Dia de 1 a 31.");
-
-export const cartaoSchema = z
-  .object({
-    nome: z.string().trim().min(1, "Informe o nome.").max(60),
-    instituicaoId: z.uuid().nullable(),
-    /** Os 4 últimos números, para reconhecer o cartão. */
-    final: z
-      .string()
-      .trim()
-      .regex(/^(\d{4})?$/, "Informe os 4 últimos números.")
-      .nullable()
-      .transform((t) => t || null),
-    limite: centavosSchema.min(1, "O limite precisa ser maior que zero.").nullable(),
-    diaFechamento: dia("fechamento"),
-    diaVencimento: dia("vencimento"),
-    /** Conta que costuma pagar a fatura (vem escolhida ao pagar). */
-    contaPagamentoId: z.uuid().nullable(),
-    ativa: z.boolean(),
-  })
-  .strict();
-
-export type CartaoInput = z.input<typeof cartaoSchema>;
-export type CartaoDados = z.output<typeof cartaoSchema>;
-
-export interface Cartao extends CartaoDados {
+/**
+ * Cartão de crédito: é uma forma de pagamento do tipo "credito". Aqui, só o que as faturas
+ * e as compras precisam dele, com o que ainda vai ser cobrado.
+ */
+export interface Cartao {
   id: string;
+  nome: string;
+  /** Conta que paga a fatura. */
+  contaId: string;
+  final: string | null;
+  limite: number | null;
+  diaFechamento: number;
+  diaVencimento: number;
+  ativa: boolean;
   /** Compras lançadas menos o que já foi pago de fatura (o que ainda vai ser cobrado). */
   emAberto: number;
   /** Limite menos o em aberto; sem limite informado, null. */

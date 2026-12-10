@@ -1,9 +1,11 @@
+import { centavosSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
 export const TIPOS_FORMA_PAGAMENTO = [
   "dinheiro",
   "pix",
   "debito",
+  "credito",
   "boleto",
   "transferencia",
   "debito_automatico",
@@ -15,6 +17,7 @@ export const NOMES_TIPO_FORMA_PAGAMENTO: Record<TipoFormaPagamento, string> = {
   dinheiro: "Dinheiro",
   pix: "PIX",
   debito: "Cartão de débito",
+  credito: "Cartão de crédito",
   boleto: "Boleto",
   transferencia: "Transferência",
   debito_automatico: "Débito automático",
@@ -111,24 +114,57 @@ const base = {
   ativa: z.boolean(),
 };
 
-const OUTROS_TIPOS = TIPOS_FORMA_PAGAMENTO.filter((t) => t !== "pix" && t !== "boleto");
+const dia = (rotulo: string) =>
+  z.int(`Informe o dia de ${rotulo}.`).min(1, "Dia de 1 a 31.").max(31, "Dia de 1 a 31.");
 
-/** Cartão de crédito não é forma de pagamento: tem cadastro próprio (Cartões). */
-export const formaPagamentoSchema = z.discriminatedUnion("tipo", [
-  z.object({ ...base, tipo: z.literal("pix"), detalhes: detalhesPix }).strict(),
-  z.object({ ...base, tipo: z.literal("boleto"), detalhes: detalhesBoleto }).strict(),
-  z.object({ ...base, tipo: z.enum(OUTROS_TIPOS), detalhes: z.object({}).strict() }).strict(),
-]);
+/**
+ * Cartão de crédito: as compras vão para as faturas. A conta da forma é a que paga a fatura.
+ * Compra antes do dia de fechamento entra na fatura daquele mês; no dia ou depois, na seguinte.
+ */
+const detalhesCredito = z
+  .object({
+    /** Os 4 últimos números, para reconhecer o cartão. */
+    final: z
+      .string()
+      .trim()
+      .regex(/^(\d{4})?$/, "Informe os 4 últimos números.")
+      .nullable()
+      .transform((t) => t || null),
+    limite: centavosSchema.min(1, "O limite precisa ser maior que zero.").nullable(),
+    diaFechamento: dia("fechamento"),
+    diaVencimento: dia("vencimento"),
+  })
+  .strict();
+
+const OUTROS_TIPOS = TIPOS_FORMA_PAGAMENTO.filter(
+  (t) => t !== "pix" && t !== "boleto" && t !== "credito",
+);
+
+export const formaPagamentoSchema = z
+  .discriminatedUnion("tipo", [
+    z.object({ ...base, tipo: z.literal("pix"), detalhes: detalhesPix }).strict(),
+    z.object({ ...base, tipo: z.literal("boleto"), detalhes: detalhesBoleto }).strict(),
+    z.object({ ...base, tipo: z.literal("credito"), detalhes: detalhesCredito }).strict(),
+    z.object({ ...base, tipo: z.enum(OUTROS_TIPOS), detalhes: z.object({}).strict() }).strict(),
+  ])
+  .refine((f) => f.tipo !== "credito" || f.uso === "pagamentos", {
+    message: "Cartão de crédito serve só para pagar.",
+    path: ["uso"],
+  });
 
 export type FormaPagamentoInput = z.infer<typeof formaPagamentoSchema>;
 export type DetalhesPix = z.infer<typeof detalhesPix>;
 export type DetalhesBoleto = z.infer<typeof detalhesBoleto>;
+export type DetalhesCredito = z.output<typeof detalhesCredito>;
 
 export type FormaPagamento = FormaPagamentoInput & { id: string };
 
 /** Detalhes vazios de cada tipo, para começar um cadastro ou trocar de tipo. */
 export function detalhesVazios(tipo: TipoFormaPagamento): FormaPagamentoInput["detalhes"] {
   if (tipo === "pix") return { tipoChave: null, chave: null };
+  if (tipo === "credito") {
+    return { final: null, limite: null, diaFechamento: 1, diaVencimento: 10 };
+  }
   if (tipo === "boleto") {
     return {
       agencia: null,

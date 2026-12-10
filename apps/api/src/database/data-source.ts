@@ -6,7 +6,6 @@ import { env } from "../config/env.ts";
 import { Auditoria } from "../modules/auditoria/auditoria.entity.ts";
 import { Sessao } from "../modules/auth/sessao.entity.ts";
 import { Usuario } from "../modules/auth/usuario.entity.ts";
-import { Cartao } from "../modules/cartoes/cartao.entity.ts";
 import { Fatura } from "../modules/cartoes/fatura.entity.ts";
 import { Categoria } from "../modules/categorias/categoria.entity.ts";
 import { Conta } from "../modules/contas/conta.entity.ts";
@@ -43,7 +42,6 @@ export const dataSource = new DataSource({
     Movimentacao,
     Transferencia,
     Recorrencia,
-    Cartao,
     Fatura,
     Auditoria,
     Idempotencia,

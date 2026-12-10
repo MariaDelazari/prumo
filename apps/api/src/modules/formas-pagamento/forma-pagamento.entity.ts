@@ -25,7 +25,7 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
 @Index("uq_formas_pagamento_nome", { synchronize: false })
 @Check("ck_formas_pagamento_tipo", `"tipo" IN (${emSql(TIPOS_FORMA_PAGAMENTO)})`)
 @Check("ck_formas_pagamento_uso", `"uso" IN (${emSql(USOS_FORMA_PAGAMENTO)})`)
-// Toda forma passa por uma conta (cartão de crédito tem cadastro próprio).
+// Toda forma passa por uma conta; no cartão de crédito, é a conta que paga a fatura.
 @Check("ck_formas_pagamento_conta", `"conta_id" IS NOT NULL`)
 export class FormaPagamento {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })

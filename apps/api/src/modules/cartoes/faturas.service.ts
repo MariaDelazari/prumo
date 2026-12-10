@@ -1,6 +1,5 @@
 import {
   type Cartao as CartaoResposta,
-  type CartaoDados,
   type FaturaDetalhe,
   type Fatura as FaturaResposta,
   type FiltroFaturas,
@@ -14,11 +13,10 @@ import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
 import * as contas from "../contas/contas.service.ts";
+import * as formasPagamento from "../formas-pagamento/formas-pagamento.service.ts";
 import * as lancamentos from "../lancamentos/lancamentos.service.ts";
 import type { Movimentacao } from "../movimentacoes/movimentacao.entity.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
-import type { Cartao } from "./cartao.entity.ts";
-import * as cartoes from "./cartoes.service.ts";
 import { Fatura } from "./fatura.entity.ts";
 
 const ENTIDADE = "fatura";
@@ -86,7 +84,7 @@ async function calcular(manager: EntityManager, cartaoId: string): Promise<Fatur
 }
 
 export async function listar(filtro: FiltroFaturas): Promise<FaturaResposta[]> {
-  const doCartao = filtro.cartaoId ? [{ id: filtro.cartaoId }] : await cartoes.listar();
+  const doCartao = filtro.cartaoId ? [{ id: filtro.cartaoId }] : await formasPagamento.cartoes();
   const todas = (await Promise.all(doCartao.map((c) => calcular(dataSource.manager, c.id)))).flat();
   return todas
     .filter(
@@ -104,34 +102,14 @@ export async function detalhar(id: string): Promise<FaturaDetalhe> {
 
 /** Cartões com o que ainda vai ser cobrado (compras − pagamentos) e o limite disponível. */
 export async function cartoesComSaldo(): Promise<CartaoResposta[]> {
-  const lista = await cartoes.listar();
+  const lista = await formasPagamento.cartoes();
   return Promise.all(
-    lista.map(async (c) => paraCartao(c, await emAberto(dataSource.manager, c.id))),
+    lista.map(async (c) => {
+      const faturas = await calcular(dataSource.manager, c.id);
+      const emAberto = faturas.reduce((soma, f) => soma + f.compras - f.pago, 0);
+      return { ...c, emAberto, disponivel: c.limite === null ? null : c.limite - emAberto };
+    }),
   );
-}
-
-async function emAberto(manager: EntityManager, cartaoId: string): Promise<number> {
-  const faturas = await calcular(manager, cartaoId);
-  return faturas.reduce((soma, f) => soma + f.compras - f.pago, 0);
-}
-
-export function paraCartao(c: Cartao, aberto: number): CartaoResposta {
-  const { id, nome, instituicaoId, final, limite, diaFechamento, diaVencimento } = c;
-  const dados: CartaoDados = {
-    nome,
-    instituicaoId,
-    final,
-    limite,
-    diaFechamento,
-    diaVencimento,
-    contaPagamentoId: c.contaPagamentoId,
-    ativa: c.ativa,
-  };
-  return { id, ...dados, emAberto: aberto, disponivel: limite === null ? null : limite - aberto };
-}
-
-export async function comSaldo(cartao: Cartao): Promise<CartaoResposta> {
-  return paraCartao(cartao, await emAberto(dataSource.manager, cartao.id));
 }
 
 /** Paga a fatura (toda ou parte). O que faltar passa para a próxima como saldo anterior. */

@@ -17,10 +17,16 @@ function campos(dados: { tipo: string; [campo: string]: unknown }) {
 }
 
 describe("formaPagamentoSchema", () => {
-  it("exige conta; cartão de crédito não é forma de pagamento (tem cadastro próprio)", () => {
+  it("exige conta; no cartão de crédito, é a conta que paga a fatura", () => {
     expect(campos({ tipo: "dinheiro" })).toEqual([]);
     expect(campos({ tipo: "dinheiro", contaId: null })).toEqual(["contaId"]);
-    expect(campos({ tipo: "credito" })).toEqual(["tipo"]);
+    const credito = {
+      tipo: "credito",
+      uso: "pagamentos",
+      detalhes: { final: "1234", limite: 300000, diaFechamento: 3, diaVencimento: 10 },
+    };
+    expect(campos(credito)).toEqual([]);
+    expect(campos({ ...credito, uso: "ambos" })).toEqual(["uso"]);
   });
 
   it("valida a chave PIX conforme o tipo", () => {

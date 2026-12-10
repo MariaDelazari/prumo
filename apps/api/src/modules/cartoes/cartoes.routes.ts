@@ -1,36 +1,16 @@
-import {
-  cartaoSchema,
-  filtroFaturasSchema,
-  motivoSchema,
-  pagamentoFaturaSchema,
-} from "@prumo/shared";
+import { filtroFaturasSchema, motivoSchema, pagamentoFaturaSchema } from "@prumo/shared";
 import { Router } from "express";
 import { contextoDa } from "../../shared/http/contexto.ts";
 import { idDaRota } from "../../shared/http/params.ts";
 import { umaVez } from "../idempotencia/idempotencia.service.ts";
-import * as cartoes from "./cartoes.service.ts";
 import * as faturas from "./faturas.service.ts";
 
+/** Cartões são cadastrados em Formas de pagamento; aqui, só a lista com o limite disponível. */
 export function cartoesRoutes(): Router {
   const router = Router();
 
   router.get("/", async (_req, res) => {
     res.json(await faturas.cartoesComSaldo());
-  });
-
-  router.post("/", async (req, res) => {
-    const cartao = await cartoes.criar(cartaoSchema.parse(req.body));
-    res.status(201).json(await faturas.comSaldo(cartao));
-  });
-
-  router.put("/:id", async (req, res) => {
-    const cartao = await cartoes.atualizar(idDaRota(req), cartaoSchema.parse(req.body));
-    res.json(await faturas.comSaldo(cartao));
-  });
-
-  router.delete("/:id", async (req, res) => {
-    await cartoes.excluir(idDaRota(req));
-    res.status(204).end();
   });
 
   return router;

@@ -17,8 +17,8 @@ import {
   Unique,
   UpdateDateColumn,
 } from "typeorm";
-import { Cartao } from "../cartoes/cartao.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
+import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
 import { Pessoa } from "../pessoas/pessoa.entity.ts";
 import { Recorrencia } from "../recorrencias/recorrencia.entity.ts";
 import { Parcela } from "./parcela.entity.ts";
@@ -108,11 +108,11 @@ export class Lancamento {
   @Column({ type: "date", nullable: true })
   competenciaRecorrencia: string | null;
 
-  @ManyToOne(() => Cartao, { onDelete: "RESTRICT" })
+  @ManyToOne(() => FormaPagamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "cartao_id" })
-  cartao?: Cartao;
+  cartao?: FormaPagamento;
 
-  /** Compra no cartão de crédito: as parcelas são cobradas nas faturas. */
+  /** Compra no cartão de crédito (forma do tipo crédito): as parcelas vão para as faturas. */
   @Index()
   @Column({ type: "uuid", nullable: true })
   cartaoId: string | null;

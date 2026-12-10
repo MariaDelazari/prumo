@@ -99,9 +99,14 @@ describe("formas de pagamento", () => {
     expect(status).toBe(201);
     expect(body).toEqual({ id: expect.any(String), ...boleto });
 
-    // Cartão de crédito tem cadastro próprio: não é mais um tipo de forma de pagamento.
-    const credito = { ...pix(), nome: "Crédito", tipo: "credito", detalhes: {} };
-    expect((await criar(credito)).status).toBe(400);
+    const credito = {
+      ...pix(),
+      nome: "Crédito",
+      tipo: "credito",
+      uso: "pagamentos",
+      detalhes: { final: null, limite: null, diaFechamento: 3, diaVencimento: 10 },
+    };
+    expect((await criar(credito)).status).toBe(201);
   });
 
   it("valida conta e dados conforme o tipo", async () => {

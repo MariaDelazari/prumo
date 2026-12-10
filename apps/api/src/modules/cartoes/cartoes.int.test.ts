@@ -33,14 +33,14 @@ beforeEach(async () => {
       ativa: true,
     })
   ).body.id;
-  const cartao = await api.post("/api/cartoes").send({
+  // O cartão é uma forma de pagamento do tipo crédito; a conta é a que paga a fatura.
+  const cartao = await api.post("/api/formas-pagamento").send({
     nome: "Nubank",
-    instituicaoId: null,
-    final: "1234",
-    limite: 300000,
-    diaFechamento: 3,
-    diaVencimento: 10,
-    contaPagamentoId: contaId,
+    tipo: "credito",
+    uso: "pagamentos",
+    contaId,
+    detalhes: { final: "1234", limite: 300000, diaFechamento: 3, diaVencimento: 10 },
+    observacao: null,
     ativa: true,
   });
   cartaoId = cartao.body.id;

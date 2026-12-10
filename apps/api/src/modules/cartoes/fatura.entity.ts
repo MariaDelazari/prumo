@@ -9,7 +9,7 @@ import {
   PrimaryColumn,
   Unique,
 } from "typeorm";
-import { Cartao } from "./cartao.entity.ts";
+import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
 
 /**
  * Uma fatura por cartão e mês de vencimento, criada quando a primeira compra cai nela.
@@ -22,9 +22,10 @@ export class Fatura {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
 
-  @ManyToOne(() => Cartao, { onDelete: "RESTRICT" })
+  /** O cartão: uma forma de pagamento do tipo crédito. */
+  @ManyToOne(() => FormaPagamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "cartao_id" })
-  cartao?: Cartao;
+  cartao?: FormaPagamento;
 
   @Column({ type: "uuid" })
   cartaoId: string;

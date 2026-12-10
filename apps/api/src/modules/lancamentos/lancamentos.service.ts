@@ -251,7 +251,7 @@ export async function criar(
     ? dados.natureza === "emprestimo_concedido"
     : pagamentoSai(dados.natureza);
   if (dados.pagamento) await validarConta(dados.pagamento, saida);
-  const cartao = dados.cartaoId ? await cartoes.garantirAtivo(dados.cartaoId) : null;
+  const cartao = dados.cartaoId ? await formasPagamento.garantirCartaoAtivo(dados.cartaoId) : null;
 
   const { parcelas, pagamento, ...cabecalho } = dados;
   // No cartão, cada parcela vence com a fatura em que cai (a 1ª pela data da compra).

@@ -1,4 +1,8 @@
-import type { FormaPagamento as FormaPagamentoResposta, FormaPagamentoInput } from "@prumo/shared";
+import type {
+  DetalhesCredito,
+  FormaPagamento as FormaPagamentoResposta,
+  FormaPagamentoInput,
+} from "@prumo/shared";
 import { Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { AppError } from "../../shared/errors.ts";
@@ -35,11 +39,47 @@ export async function garantirParaBaixa(
 ): Promise<void> {
   const forma = await repositorio().findOneBy({ id, ativa: true });
   if (!forma) throw new AppError("Selecione uma forma de pagamento ativa.", 422);
+  // No cartão de crédito, a compra vai para a fatura (opção "Cartão de crédito" do lançamento).
+  if (forma.tipo === "credito") {
+    throw new AppError("Compra no cartão de crédito vai para a fatura, não sai da conta.", 422);
+  }
   const usoAceito = natureza === "despesa" ? "pagamentos" : "recebimentos";
   if (forma.uso !== usoAceito && forma.uso !== "ambos") {
     const acao = natureza === "despesa" ? "pagar" : "receber";
     throw new AppError(`Esta forma de pagamento não está liberada para ${acao}.`, 422);
   }
+}
+
+/** O que as faturas e as compras precisam de um cartão de crédito. */
+export interface DadosCartao extends DetalhesCredito {
+  id: string;
+  nome: string;
+  contaId: string;
+  ativa: boolean;
+}
+
+function paraCartao(forma: FormaPagamento): DadosCartao {
+  const detalhes = forma.detalhes as DetalhesCredito;
+  return {
+    id: forma.id,
+    nome: forma.nome,
+    contaId: forma.contaId,
+    ativa: forma.ativa,
+    ...detalhes,
+  };
+}
+
+/** Os cartões de crédito (formas do tipo crédito), ativos ou não. */
+export async function cartoes(): Promise<DadosCartao[]> {
+  const formas = await repositorio().find({ where: { tipo: "credito" }, order: { nome: "ASC" } });
+  return formas.map(paraCartao);
+}
+
+/** Para lançar compras: só em cartão de crédito ativo. */
+export async function garantirCartaoAtivo(id: string): Promise<DadosCartao> {
+  const forma = await repositorio().findOneBy({ id, tipo: "credito", ativa: true });
+  if (!forma) throw new AppError("Selecione um cartão de crédito ativo.", 422);
+  return paraCartao(forma);
 }
 
 export async function listar(): Promise<FormaPagamentoResposta[]> {
