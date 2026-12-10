@@ -1,6 +1,19 @@
-import { type Ajuste, type ParcelaLista, somarMeses, type Transferencia } from "@prumo/shared";
+import {
+  type Ajuste,
+  type ParcelaLista,
+  type Recorrencia,
+  somarMeses,
+  type Transferencia,
+} from "@prumo/shared";
 import { Button, Dropdown, Grid } from "antd";
-import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Scale } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Repeat,
+  Scale,
+} from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
@@ -17,6 +30,8 @@ import { useCategorias } from "../categorias/api.ts";
 import { useContas } from "../contas/api.ts";
 import { usePessoas } from "../pessoas/api.ts";
 import { useAjustes } from "../ajustes/api.ts";
+import { useRecorrencias } from "../recorrencias/api.ts";
+import { quandoRepete, situacaoRecorrencia } from "../recorrencias/descricao.ts";
 import { useTransferencias } from "../transferencias/api.ts";
 import { useParcelas } from "./api.ts";
 import { type AlvoBaixa, JanelaBaixa } from "./JanelaBaixa.tsx";
@@ -30,16 +45,19 @@ import {
 } from "./situacao.tsx";
 
 /**
- * Uma linha da lista: a parcela de um lançamento, uma transferência entre contas ou um
- * ajuste de saldo. `ativa` apaga a linha (parcela cancelada, transferência ou ajuste estornado).
+ * Uma linha da lista: a parcela de um lançamento, uma transferência entre contas, um ajuste
+ * de saldo ou (no filtro Recorrentes) a regra de uma conta recorrente.
+ * `ativa` apaga a linha (cancelada, estornada, recorrência desativada).
  */
 type Linha =
   | (ParcelaLista & { tipo: "parcela"; ativa: boolean })
   | (Transferencia & { tipo: "transferencia"; ativa: boolean })
-  | (Ajuste & { tipo: "ajuste"; ativa: boolean });
+  | (Ajuste & { tipo: "ajuste"; ativa: boolean })
+  | (Recorrencia & { tipo: "recorrencia" });
 
 const ehParcela = (l: Linha): l is Extract<Linha, { tipo: "parcela" }> => l.tipo === "parcela";
-const dataDa = (l: Linha) => (ehParcela(l) ? l.vencimento : l.data);
+const dataDa = (l: Linha) =>
+  l.tipo === "parcela" ? l.vencimento : l.tipo === "recorrencia" ? (l.proxima ?? "") : l.data;
 
 const FILTROS = [
   { chave: "todos", rotulo: "Todos", aceita: () => true },
@@ -61,6 +79,7 @@ const FILTROS = [
     aceita: (l: Linha) => l.tipo === "transferencia",
   },
   { chave: "ajustes", rotulo: "Ajustes", aceita: (l: Linha) => l.tipo === "ajuste" },
+  { chave: "recorrentes", rotulo: "Recorrentes", aceita: () => true },
 ] as const;
 
 type ChaveFiltro = (typeof FILTROS)[number]["chave"];
@@ -92,6 +111,9 @@ export function LancamentosPage() {
   // Vencidos não dependem do mês: tudo o que ficou para trás e segue em aberto.
   const vencidos = useParcelas({ ate: somarDias(dia, -1), pendentes: "true" });
 
+  // Recorrentes também não dependem do mês: são as regras, não os lançamentos.
+  const recorrencias = useRecorrencias();
+
   const doMes: Linha[] | undefined =
     parcelasDoMes.data && transferencias.data && ajustes.data
       ? [
@@ -105,11 +127,20 @@ export function LancamentosPage() {
         ].sort((a, b) => dataDa(a).localeCompare(dataDa(b)))
       : undefined;
   const emVencidos = filtro.chave === "vencidos";
-  const atual = emVencidos ? deParcelas(vencidos.data) : doMes;
-  const doMesConsultas = [parcelasDoMes, transferencias, ajustes];
-  const comErro = emVencidos ? vencidos.isError : doMesConsultas.some((c) => c.isError);
-  const tentarDeNovo = () =>
-    emVencidos ? vencidos.refetch() : doMesConsultas.forEach((c) => c.refetch());
+  const emRecorrentes = filtro.chave === "recorrentes";
+  const semMes = emVencidos || emRecorrentes;
+  const atual: Linha[] | undefined = emVencidos
+    ? deParcelas(vencidos.data)
+    : emRecorrentes
+      ? recorrencias.data?.map((r) => ({ ...r, tipo: "recorrencia" as const }))
+      : doMes;
+  const consultas = emVencidos
+    ? [vencidos]
+    : emRecorrentes
+      ? [recorrencias]
+      : [parcelasDoMes, transferencias, ajustes];
+  const comErro = consultas.some((c) => c.isError);
+  const tentarDeNovo = () => consultas.forEach((c) => c.refetch());
 
   const { data: categorias } = useCategorias();
   const { data: pessoas } = usePessoas();
@@ -123,26 +154,35 @@ export function LancamentosPage() {
   const nomePessoa = (id: string | null) => (id && pessoas?.find((p) => p.id === id)?.nome) || "";
   const nomeConta = (id: string) => contas?.find((c) => c.id === id)?.nome ?? "";
   const titulo = (l: Linha) =>
-    l.tipo === "parcela"
-      ? l.descricao
-      : l.tipo === "transferencia"
-        ? (l.descricao ?? "Transferência")
-        : "Ajuste de saldo";
-  const detalhe = (l: Linha) =>
-    l.tipo === "parcela"
-      ? [
+    l.tipo === "transferencia"
+      ? (l.descricao ?? "Transferência")
+      : l.tipo === "ajuste"
+        ? "Ajuste de saldo"
+        : l.descricao;
+  const detalhe = (l: Linha) => {
+    switch (l.tipo) {
+      case "parcela":
+        return [
           nomeCategoria(l.categoriaId),
           l.totalParcelas > 1 && `Parcela ${l.numero} de ${l.totalParcelas}`,
-        ]
-      : l.tipo === "transferencia"
-        ? [`${nomeConta(l.contaOrigemId)} → ${nomeConta(l.contaDestinoId)}`]
-        : [nomeConta(l.contaId), l.justificativa];
+          l.recorrenciaId && "Recorrente",
+        ];
+      case "transferencia":
+        return [`${nomeConta(l.contaOrigemId)} → ${nomeConta(l.contaDestinoId)}`];
+      case "ajuste":
+        return [nomeConta(l.contaId), l.justificativa];
+      case "recorrencia":
+        return [quandoRepete(l), nomeCategoria(l.categoriaId)];
+    }
+  };
+  const pessoaDa = (l: Linha) =>
+    l.tipo === "parcela" || l.tipo === "recorrencia" ? nomePessoa(l.pessoaId) : "";
 
   const texto = normalizar(busca);
   const linhas = atual?.filter(
     (l) =>
       filtro.aceita(l) &&
-      [titulo(l), ...detalhe(l), ehParcela(l) ? nomePessoa(l.pessoaId) : ""].some(
+      [titulo(l), ...detalhe(l), pessoaDa(l)].some(
         (t) => typeof t === "string" && normalizar(t).includes(texto),
       ),
   );
@@ -167,11 +207,13 @@ export function LancamentosPage() {
             quantidade:
               f.chave === "vencidos"
                 ? (vencidos.data?.length ?? 0)
-                : (doMes?.filter(f.aceita).length ?? 0),
+                : f.chave === "recorrentes"
+                  ? (recorrencias.data?.filter((r) => r.ativa).length ?? 0)
+                  : (doMes?.filter(f.aceita).length ?? 0),
           })),
         }}
         extra={
-          !emVencidos && (
+          !semMes && (
             <div className={estilos.mes}>
               <Button
                 type="text"
@@ -216,6 +258,11 @@ export function LancamentosPage() {
                   label: "Ajuste de saldo",
                   icon: <Scale className={estilos.iconeBotao} aria-hidden />,
                 },
+                {
+                  key: "/lancamentos/recorrencias/nova",
+                  label: "Conta recorrente",
+                  icon: <Repeat className={estilos.iconeBotao} aria-hidden />,
+                },
               ],
               onClick: ({ key }) => navigate(key),
             }}
@@ -233,14 +280,22 @@ export function LancamentosPage() {
             ? { titulo: "Não foi possível carregar os lançamentos", aoTentarDeNovo: tentarDeNovo }
             : null
         }
-        vazio={emVencidos ? "Nada vencido. Tudo em dia!" : `Nada lançado em ${nomeMes(mes)}.`}
+        vazio={
+          emVencidos
+            ? "Nada vencido. Tudo em dia!"
+            : emRecorrentes
+              ? "Nenhuma conta recorrente. Crie pelo botão Mais."
+              : `Nada lançado em ${nomeMes(mes)}.`
+        }
         aoAbrir={(l) =>
           navigate(
             l.tipo === "parcela"
               ? `/lancamentos/${l.lancamentoId}`
               : l.tipo === "transferencia"
                 ? `/lancamentos/transferencias/${l.id}`
-                : `/lancamentos/ajustes/${l.id}`,
+                : l.tipo === "ajuste"
+                  ? `/lancamentos/ajustes/${l.id}`
+                  : `/lancamentos/recorrencias/${l.id}`,
           )
         }
         rodape={
@@ -258,17 +313,19 @@ export function LancamentosPage() {
         }
         colunas={[
           {
-            title: "Data",
+            // Nas recorrentes, a próxima data em aberto.
+            title: emRecorrentes ? "Próxima" : "Data",
             key: "data",
             responsive: ["sm"],
-            render: (_, l) => (
-              <NomeTabela
-                nome={formatarData(dataDa(l))}
-                detalhe={
-                  ehParcela(l) && l.vencimento === dia && emAberto(l) ? "Vence hoje" : undefined
-                }
-              />
-            ),
+            render: (_, l) =>
+              dataDa(l) && (
+                <NomeTabela
+                  nome={formatarData(dataDa(l))}
+                  detalhe={
+                    ehParcela(l) && l.vencimento === dia && emAberto(l) ? "Vence hoje" : undefined
+                  }
+                />
+              ),
           },
           {
             title: "Descrição",
@@ -276,7 +333,7 @@ export function LancamentosPage() {
             render: (_, l) => (
               <NomeTabela
                 nome={titulo(l)}
-                detalhe={[celular && formatarData(dataDa(l)), ...detalhe(l)]
+                detalhe={[celular && dataDa(l) && formatarData(dataDa(l)), ...detalhe(l)]
                   .filter(Boolean)
                   .join(" · ")}
               />
@@ -286,7 +343,7 @@ export function LancamentosPage() {
             title: "Pessoa",
             key: "pessoa",
             responsive: ["lg"],
-            render: (_, l) => ehParcela(l) && nomePessoa(l.pessoaId),
+            render: (_, l) => pessoaDa(l),
           },
           {
             title: "Situação",
@@ -295,6 +352,11 @@ export function LancamentosPage() {
             render: (_, l) =>
               ehParcela(l) ? (
                 <EtiquetaSituacao situacao={situacaoNaTela(l, dia)} natureza={l.natureza} />
+              ) : l.tipo === "recorrencia" ? (
+                <EtiquetaMovimento
+                  estornado={situacaoRecorrencia(l, dia) !== "Ativa"}
+                  rotulo={situacaoRecorrencia(l, dia)}
+                />
               ) : (
                 <EtiquetaMovimento
                   estornado={!!l.anuladaEm}
@@ -315,13 +377,15 @@ export function LancamentosPage() {
             key: "valor",
             align: "right",
             render: (_, l) =>
-              ehParcela(l) ? (
+              l.tipo === "parcela" || l.tipo === "recorrencia" ? (
                 <div className={estilos.valor}>
                   <strong className={l.natureza === "despesa" ? estilos.saida : estilos.entrada}>
                     {l.natureza === "despesa" ? "− " : "+ "}
                     {formatarReais(l.valor)}
                   </strong>
-                  {l.situacao === "parcial" && <small>Falta {formatarReais(falta(l))}</small>}
+                  {ehParcela(l) && l.situacao === "parcial" && (
+                    <small>Falta {formatarReais(falta(l))}</small>
+                  )}
                 </div>
               ) : (
                 // Transferência e ajuste não são receita nem despesa: valor sem cor.

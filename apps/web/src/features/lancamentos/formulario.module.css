@@ -49,3 +49,10 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Texto de apoio abaixo dos campos, ex.: as próximas datas de uma recorrência. */
+.nota {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
