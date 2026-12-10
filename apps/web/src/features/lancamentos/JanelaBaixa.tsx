@@ -3,6 +3,7 @@ import {
   baixaSchema,
   type Lancamento,
   type NaturezaLancamento,
+  pagamentoSai,
 } from "@prumo/shared";
 import { App, Button, Form, Input, Modal } from "antd";
 import { useState } from "react";
@@ -83,7 +84,7 @@ function Formulario({ alvo, aoSalvar }: FormularioProps) {
       {
         onSuccess: (lancamento) => {
           message.success(
-            alvo.natureza === "despesa" ? "Pagamento registrado." : "Recebimento registrado.",
+            pagamentoSai(alvo.natureza) ? "Pagamento registrado." : "Recebimento registrado.",
           );
           aoSalvar(lancamento);
         },
@@ -114,7 +115,7 @@ function Formulario({ alvo, aoSalvar }: FormularioProps) {
           <Input type="date" />
         </Form.Item>
       </div>
-      <CamposPagamento natureza={alvo.natureza} />
+      <CamposPagamento saida={pagamentoSai(alvo.natureza)} />
     </Form>
   );
 }

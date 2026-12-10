@@ -1,4 +1,4 @@
-import type { NaturezaLancamento, Parcela } from "@prumo/shared";
+import { type NaturezaLancamento, type Parcela, pagamentoSai } from "@prumo/shared";
 import estilos from "./situacao.module.css";
 
 /** Na tela, a parcela em aberto com vencimento passado aparece como vencida. */
@@ -12,9 +12,9 @@ export function situacaoNaTela(parcela: Parcela, hoje: string): SituacaoTela {
 export const emAberto = (p: Parcela) => p.situacao === "pendente" || p.situacao === "parcial";
 
 const NOMES: Record<SituacaoTela, (natureza: NaturezaLancamento) => string> = {
-  pendente: (n) => (n === "despesa" ? "A pagar" : "A receber"),
-  parcial: (n) => (n === "despesa" ? "Pago em parte" : "Recebido em parte"),
-  paga: (n) => (n === "despesa" ? "Pago" : "Recebido"),
+  pendente: (n) => (pagamentoSai(n) ? "A pagar" : "A receber"),
+  parcial: (n) => (pagamentoSai(n) ? "Pago em parte" : "Recebido em parte"),
+  paga: (n) => (pagamentoSai(n) ? "Pago" : "Recebido"),
   vencida: () => "Vencido",
   cancelada: () => "Cancelado",
 };
@@ -40,4 +40,4 @@ export function EtiquetaMovimento({ rotulo, estornado }: { rotulo: string; estor
 
 /** Verbo do botão de baixa. */
 export const acaoBaixa = (natureza: NaturezaLancamento) =>
-  natureza === "despesa" ? "Pagar" : "Receber";
+  pagamentoSai(natureza) ? "Pagar" : "Receber";

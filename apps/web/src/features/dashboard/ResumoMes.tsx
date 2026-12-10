@@ -1,4 +1,4 @@
-import { type NaturezaLancamento, type ParcelaLista, somarMeses } from "@prumo/shared";
+import { type NaturezaResultado, type ParcelaLista, somarMeses } from "@prumo/shared";
 import { Button, Skeleton } from "antd";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -7,13 +7,30 @@ import { formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.t
 import { useParcelas } from "../lancamentos/api.ts";
 import estilos from "./dashboard.module.css";
 
-/** Previsto (parcelas do mês) e quanto disso já foi pago ou recebido. */
-function somar(parcelas: ParcelaLista[], natureza: NaturezaLancamento) {
-  const doTipo = parcelas.filter((p) => p.natureza === natureza && p.situacao !== "cancelada");
-  return {
-    previsto: doTipo.reduce((soma, p) => soma + p.valor, 0),
-    realizado: doTipo.reduce((soma, p) => soma + p.valorPago, 0),
-  };
+/** Empréstimo que conta como receita (juros que você recebe) ou despesa (juros que paga). */
+const EMPRESTIMO_DE: Record<NaturezaResultado, ParcelaLista["natureza"]> = {
+  receita: "emprestimo_concedido",
+  despesa: "emprestimo_tomado",
+};
+
+/**
+ * Previsto (parcelas do mês) e quanto disso já foi pago ou recebido. De um empréstimo,
+ * só a parte de juros de cada parcela entra; o valor emprestado só volta, não é ganho.
+ */
+function somar(parcelas: ParcelaLista[], natureza: NaturezaResultado) {
+  let previsto = 0;
+  let realizado = 0;
+  for (const p of parcelas) {
+    if (p.situacao === "cancelada") continue;
+    if (p.natureza === natureza) {
+      previsto += p.valor;
+      realizado += p.valorPago;
+    } else if (p.natureza === EMPRESTIMO_DE[natureza] && p.juros > 0) {
+      previsto += p.juros;
+      realizado += Math.round((p.valorPago * p.juros) / p.valor);
+    }
+  }
+  return { previsto, realizado };
 }
 
 interface LinhaProps {

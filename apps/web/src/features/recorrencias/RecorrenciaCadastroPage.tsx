@@ -1,7 +1,7 @@
 import {
   FREQUENCIAS_RECORRENCIA,
   limiteDeGeracao,
-  NATUREZAS_LANCAMENTO,
+  NATUREZAS_RESULTADO,
   type NaturezaLancamento,
   NOMES_FREQUENCIA_RECORRENCIA,
   NOMES_NATUREZA_LANCAMENTO,
@@ -148,7 +148,7 @@ function Formulario(props: { recorrencia: Recorrencia | null; aoSalvar: () => vo
             <Segmented
               block
               size="large"
-              options={NATUREZAS_LANCAMENTO.map((n) => ({
+              options={NATUREZAS_RESULTADO.map((n) => ({
                 value: n,
                 label: NOMES_NATUREZA_LANCAMENTO[n],
               }))}

@@ -1,4 +1,3 @@
-import type { NaturezaLancamento } from "@prumo/shared";
 import { Form, Select } from "antd";
 import { useContas } from "../contas/api.ts";
 import { useFormasPagamento } from "../formas-pagamento/api.ts";
@@ -9,21 +8,18 @@ import estilos from "./formulario.module.css";
  * nas formas, as liberadas para pagar (ou receber). Crédito fica para a fase dos cartões.
  * Ao escolher uma forma ligada a uma conta, a conta vem junto.
  */
-export function CamposPagamento({ natureza }: { natureza: NaturezaLancamento }) {
+export function CamposPagamento({ saida }: { saida: boolean }) {
   const form = Form.useFormInstance();
   const { data: contas } = useContas();
   const { data: formas } = useFormasPagamento();
-  const uso = natureza === "despesa" ? "pagamentos" : "recebimentos";
+  const uso = saida ? "pagamentos" : "recebimentos";
   const disponiveis = formas?.filter(
     (f) => f.ativa && f.tipo !== "credito" && (f.uso === uso || f.uso === "ambos"),
   );
 
   return (
     <div className={estilos.linha}>
-      <Form.Item
-        label={natureza === "despesa" ? "Saiu de qual conta" : "Entrou em qual conta"}
-        name="contaId"
-      >
+      <Form.Item label={saida ? "Saiu de qual conta" : "Entrou em qual conta"} name="contaId">
         <Select
           showSearch
           optionFilterProp="label"

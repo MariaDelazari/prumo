@@ -1,4 +1,4 @@
-import type { ParcelaLista } from "@prumo/shared";
+import { type ParcelaLista, pagamentoSai } from "@prumo/shared";
 import { Button, Empty, Skeleton } from "antd";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -68,9 +68,9 @@ export function ProximosVencimentos() {
                   </small>
                 </button>
                 <span
-                  className={p.natureza === "despesa" ? estilos.textoSaida : estilos.textoEntrada}
+                  className={pagamentoSai(p.natureza) ? estilos.textoSaida : estilos.textoEntrada}
                 >
-                  {p.natureza === "despesa" ? "− " : "+ "}
+                  {pagamentoSai(p.natureza) ? "− " : "+ "}
                   {formatarReais(falta(p))}
                 </span>
                 <Button

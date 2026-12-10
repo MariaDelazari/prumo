@@ -4,9 +4,11 @@ import {
   lancamentoEdicaoSchema,
   lancamentoSchema,
   MAXIMO_PARCELAS,
+  ehEmprestimo,
   NATUREZAS_LANCAMENTO,
   type NaturezaLancamento,
   NOMES_NATUREZA_LANCAMENTO,
+  pagamentoSai,
 } from "@prumo/shared";
 import { Alert, App, Button, Form, Input, InputNumber, Segmented, Switch } from "antd";
 import { useRef, useState } from "react";
@@ -39,7 +41,8 @@ export function LancamentoCadastroPage() {
   const novo = id === "novo";
   const { data: lancamento, isPending, isError } = useLancamento(novo ? null : (id ?? null));
   const navigate = useNavigate();
-  const natureza = useSearchParams()[0].get("natureza") === "receita" ? "receita" : "despesa";
+  const pedida = useSearchParams()[0].get("natureza");
+  const natureza: NaturezaLancamento = NATUREZAS_LANCAMENTO.find((n) => n === pedida) ?? "despesa";
 
   const estado =
     novo || lancamento ? "pronto" : isPending && !isError ? "carregando" : "nao-encontrado";
@@ -65,11 +68,13 @@ interface ValoresNovo {
   descricao: string;
   data: string;
   valorTotal: number | null;
+  /** Só no empréstimo. */
+  valorEmprestado?: number | null;
   quantidade: number | null;
   primeiroVencimento: string;
   categoriaId?: string;
   pessoaId?: string | null;
-  classificacao: string;
+  classificacao?: string;
   observacao?: string | null;
   jaPago: boolean;
   contaId?: string;
@@ -85,7 +90,13 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
   const { message } = App.useApp();
   const { data: contas } = useContas();
   const natureza = Form.useWatch("natureza", form) ?? props.natureza;
-  const valorTotal = Form.useWatch("valorTotal", form) ?? 0;
+  const emprestimo = ehEmprestimo(natureza);
+  const valorEmprestado = Form.useWatch("valorEmprestado", form) ?? 0;
+  // No empréstimo, sem total a devolver informado, devolve-se o mesmo valor (sem juros).
+  const valorTotal = Form.useWatch("valorTotal", form) || (emprestimo ? valorEmprestado : 0);
+  const juros = emprestimo && valorEmprestado > 0 ? valorTotal - valorEmprestado : 0;
+  // De que lado o dinheiro anda agora: no empréstimo, sai quando você empresta.
+  const saida = emprestimo ? natureza === "emprestimo_concedido" : pagamentoSai(natureza);
   const quantidade = Form.useWatch("quantidade", form) ?? 1;
   const primeiroVencimento = Form.useWatch("primeiroVencimento", form) ?? hoje();
   const jaPago = Form.useWatch("jaPago", form) ?? true;
@@ -97,6 +108,7 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
     contas?.filter((c) => c.ativa).length === 1 ? contas.find((c) => c.ativa) : null;
 
   function enviar(v: ValoresNovo) {
+    const total = v.valorTotal || (emprestimo ? (v.valorEmprestado ?? 0) : 0);
     const dados = validarFormulario(
       form,
       lancamentoSchema,
@@ -104,17 +116,20 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
         natureza: v.natureza,
         descricao: v.descricao,
         data: v.data,
-        categoriaId: v.categoriaId,
+        categoriaId: emprestimo ? null : v.categoriaId,
         pessoaId: v.pessoaId ?? null,
-        classificacao: v.classificacao,
+        classificacao: emprestimo ? null : v.classificacao,
         observacao: v.observacao ?? null,
+        valorEmprestado: emprestimo ? (v.valorEmprestado ?? null) : null,
         parcelas:
-          v.valorTotal && v.valorTotal > 0 && v.quantidade
-            ? gerarParcelas(v.valorTotal, v.quantidade, v.primeiroVencimento)
-            : [{ vencimento: v.primeiroVencimento, valor: v.valorTotal ?? 0 }],
-        pagamento: v.jaPago
-          ? { contaId: v.contaId, formaPagamentoId: v.formaPagamentoId ?? null, data: v.data }
-          : null,
+          total > 0 && v.quantidade
+            ? gerarParcelas(total, v.quantidade, v.primeiroVencimento)
+            : [{ vencimento: v.primeiroVencimento, valor: total }],
+        // No empréstimo, a conta é obrigatória: é de onde o dinheiro sai (ou onde entra).
+        pagamento:
+          emprestimo || v.jaPago
+            ? { contaId: v.contaId, formaPagamentoId: v.formaPagamentoId ?? null, data: v.data }
+            : null,
       },
       // Os erros de parcelas e pagamento aparecem nos campos que a tela mostra.
       (caminho) =>
@@ -147,6 +162,7 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
         natureza: props.natureza,
         data: hoje(),
         valorTotal: null,
+        valorEmprestado: null,
         quantidade: 1,
         primeiroVencimento: hoje(),
         pessoaId: null,
@@ -170,7 +186,11 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
     >
       <SecaoFormulario
         titulo="O que foi"
-        descricao="Uma despesa sai do seu bolso; uma receita entra."
+        descricao={
+          emprestimo
+            ? "Empréstimo não é despesa nem receita: o dinheiro vira algo a receber (ou a pagar) da pessoa."
+            : "Uma despesa sai do seu bolso; uma receita entra."
+        }
       >
         <Form.Item name="natureza">
           <Segmented
@@ -186,7 +206,13 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
           <Form.Item label="Descrição" name="descricao">
             <Input
               maxLength={150}
-              placeholder={natureza === "despesa" ? "Ex.: Mercado do mês" : "Ex.: Salário"}
+              placeholder={
+                emprestimo
+                  ? "Ex.: Empréstimo para o João"
+                  : natureza === "despesa"
+                    ? "Ex.: Mercado do mês"
+                    : "Ex.: Salário"
+              }
             />
           </Form.Item>
           <Form.Item label="Data" name="data">
@@ -198,12 +224,36 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
 
       <SecaoFormulario
         titulo="Valor e parcelas"
-        descricao="Parcelado: o total é dividido por mês; os centavos que sobram vão para as primeiras."
+        descricao={
+          emprestimo
+            ? "O total a devolver inclui os juros. Ele é dividido nas parcelas, uma por mês."
+            : "Parcelado: o total é dividido por mês; os centavos que sobram vão para as primeiras."
+        }
       >
-        <div className={estilos.linhaTres}>
-          <Form.Item label="Valor total" name="valorTotal">
-            <CampoDinheiro />
-          </Form.Item>
+        {emprestimo && (
+          <div className={estilos.linha}>
+            <Form.Item label="Valor emprestado" name="valorEmprestado">
+              <CampoDinheiro />
+            </Form.Item>
+            <Form.Item
+              label="Total a devolver"
+              name="valorTotal"
+              extra={
+                juros > 0
+                  ? `Juros de ${formatarReais(juros)} (${((juros / valorEmprestado) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%).`
+                  : "Com os juros. Vazio: o mesmo valor emprestado."
+              }
+            >
+              <CampoDinheiro />
+            </Form.Item>
+          </div>
+        )}
+        <div className={emprestimo ? estilos.linha : estilos.linhaTres}>
+          {!emprestimo && (
+            <Form.Item label="Valor total" name="valorTotal">
+              <CampoDinheiro />
+            </Form.Item>
+          )}
           <Form.Item label="Parcelas" name="quantidade">
             <InputNumber min={1} max={MAXIMO_PARCELAS} precision={0} style={{ width: "100%" }} />
           </Form.Item>
@@ -228,23 +278,32 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
         )}
       </SecaoFormulario>
 
-      <SecaoFormulario
-        titulo={natureza === "despesa" ? "Pagamento" : "Recebimento"}
-        descricao={
-          quantidade > 1
-            ? "Marcado, a 1ª parcela já sai como quitada na data do lançamento."
-            : "Marcado, o valor já sai da conta (ou entra nela) na data do lançamento."
-        }
-      >
-        <Form.Item
-          name="jaPago"
-          valuePropName="checked"
-          label={natureza === "despesa" ? "Já está pago" : "Já recebi"}
+      {emprestimo ? (
+        <SecaoFormulario
+          titulo={saida ? "De onde saiu o dinheiro" : "Onde entrou o dinheiro"}
+          descricao="Na data do empréstimo. As parcelas você recebe (ou paga) depois, como qualquer conta."
         >
-          <Switch />
-        </Form.Item>
-        {jaPago && <CamposPagamento natureza={natureza} />}
-      </SecaoFormulario>
+          <CamposPagamento saida={saida} />
+        </SecaoFormulario>
+      ) : (
+        <SecaoFormulario
+          titulo={saida ? "Pagamento" : "Recebimento"}
+          descricao={
+            quantidade > 1
+              ? "Marcado, a 1ª parcela já sai como quitada na data do lançamento."
+              : "Marcado, o valor já sai da conta (ou entra nela) na data do lançamento."
+          }
+        >
+          <Form.Item
+            name="jaPago"
+            valuePropName="checked"
+            label={saida ? "Já está pago" : "Já recebi"}
+          >
+            <Switch />
+          </Form.Item>
+          {jaPago && <CamposPagamento saida={saida} />}
+        </SecaoFormulario>
+      )}
     </Form>
   );
 }
@@ -252,9 +311,9 @@ function FormularioNovo(props: { natureza: NaturezaLancamento; aoSalvar: () => v
 interface ValoresEdicao {
   descricao: string;
   data: string;
-  categoriaId: string;
+  categoriaId?: string | null;
   pessoaId?: string | null;
-  classificacao: string;
+  classificacao?: string | null;
   observacao?: string | null;
   parcelas: { id: string; vencimento: string; valor: number }[];
 }
@@ -282,11 +341,16 @@ function FormularioEdicao({
   const cancelado = !!lancamento.canceladoEm;
   const temPagamento = lancamento.parcelas.some((p) => p.valorPago > 0);
   const nomeConta = (id: string) => contas?.find((c) => c.id === id)?.nome ?? "";
-  const pago = lancamento.natureza === "despesa" ? "Pago" : "Recebido";
+  const pago = pagamentoSai(lancamento.natureza) ? "Pago" : "Recebido";
+  const emprestimo = ehEmprestimo(lancamento.natureza);
+  const { valorEmprestado, desembolso } = lancamento;
 
   function enviar(v: ValoresEdicao) {
     const dados = validarFormulario(form, lancamentoEdicaoSchema, {
       ...v,
+      // No empréstimo, categoria e classificação nem aparecem na tela.
+      categoriaId: v.categoriaId ?? null,
+      classificacao: v.classificacao ?? null,
       pessoaId: v.pessoaId ?? null,
       observacao: v.observacao ?? null,
       versao,
@@ -364,8 +428,28 @@ function FormularioEdicao({
       >
         <SecaoFormulario
           titulo={NOMES_NATUREZA_LANCAMENTO[lancamento.natureza]}
-          descricao="Para trocar entre despesa e receita, cancele e lance de novo."
+          descricao="Para trocar o tipo, cancele e lance de novo."
         >
+          {emprestimo && valorEmprestado && desembolso && (
+            <dl className={estilos.resumo}>
+              <div>
+                <dt>Emprestado</dt>
+                <dd>{formatarReais(valorEmprestado)}</dd>
+              </div>
+              <div>
+                <dt>Juros</dt>
+                <dd>{formatarReais(lancamento.valorTotal - valorEmprestado)}</dd>
+              </div>
+              <div>
+                <dt>{lancamento.natureza === "emprestimo_concedido" ? "Saiu de" : "Entrou em"}</dt>
+                <dd>{nomeConta(desembolso.contaId)}</dd>
+              </div>
+              <div>
+                <dt>Em</dt>
+                <dd>{formatarData(desembolso.data)}</dd>
+              </div>
+            </dl>
+          )}
           <div className={estilos.linha}>
             <Form.Item label="Descrição" name="descricao">
               <Input maxLength={150} />
@@ -379,7 +463,7 @@ function FormularioEdicao({
 
         <SecaoFormulario
           titulo={lancamento.parcelas.length > 1 ? "Parcelas" : "Vencimento e valor"}
-          descricao={`Total de ${formatarReais(lancamento.valorTotal)}. Uma parcela não pode ficar menor do que já foi ${pago.toLowerCase()}.`}
+          descricao={`${emprestimo ? "Total a devolver" : "Total"} de ${formatarReais(lancamento.valorTotal)}. Uma parcela não pode ficar menor do que já foi ${pago.toLowerCase()}.`}
         >
           <Form.List name="parcelas">
             {(campos) =>
@@ -465,7 +549,9 @@ function FormularioEdicao({
             descricao={
               temPagamento
                 ? "Para cancelar, estorne antes os pagamentos acima."
-                : "Some das listas e do saldo, mas fica no histórico com o motivo."
+                : emprestimo
+                  ? "Desfaz o empréstimo: o dinheiro volta para a conta e fica no histórico com o motivo."
+                  : "Some das listas e do saldo, mas fica no histórico com o motivo."
             }
           >
             <Button danger disabled={temPagamento} onClick={() => setPedido({ tipo: "cancelar" })}>

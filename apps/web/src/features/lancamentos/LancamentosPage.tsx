@@ -1,5 +1,8 @@
 import {
   type Ajuste,
+  ehEmprestimo,
+  NOMES_NATUREZA_LANCAMENTO,
+  pagamentoSai,
   type ParcelaLista,
   type Recorrencia,
   somarMeses,
@@ -64,12 +67,12 @@ const FILTROS = [
   {
     chave: "pagar",
     rotulo: "A pagar",
-    aceita: (l: Linha) => ehParcela(l) && l.natureza === "despesa" && emAberto(l),
+    aceita: (l: Linha) => ehParcela(l) && pagamentoSai(l.natureza) && emAberto(l),
   },
   {
     chave: "receber",
     rotulo: "A receber",
-    aceita: (l: Linha) => ehParcela(l) && l.natureza === "receita" && emAberto(l),
+    aceita: (l: Linha) => ehParcela(l) && !pagamentoSai(l.natureza) && emAberto(l),
   },
   { chave: "vencidos", rotulo: "Vencidos", aceita: () => true },
   { chave: "pagos", rotulo: "Pagos", aceita: (l: Linha) => ehParcela(l) && l.situacao === "paga" },
@@ -79,6 +82,11 @@ const FILTROS = [
     aceita: (l: Linha) => l.tipo === "transferencia",
   },
   { chave: "ajustes", rotulo: "Ajustes", aceita: (l: Linha) => l.tipo === "ajuste" },
+  {
+    chave: "emprestimos",
+    rotulo: "Empréstimos",
+    aceita: (l: Linha) => ehParcela(l) && ehEmprestimo(l.natureza),
+  },
   { chave: "recorrentes", rotulo: "Recorrentes", aceita: () => true },
 ] as const;
 
@@ -146,7 +154,7 @@ export function LancamentosPage() {
   const { data: pessoas } = usePessoas();
   const { data: contas } = useContas();
   // Subcategoria aparece com a mãe: "Moradia › Aluguel".
-  const nomeCategoria = (id: string) => {
+  const nomeCategoria = (id: string | null) => {
     const categoria = categorias?.find((c) => c.id === id);
     const mae = categoria?.paiId && categorias?.find((c) => c.id === categoria.paiId);
     return mae ? `${mae.nome} › ${categoria.nome}` : (categoria?.nome ?? "");
@@ -163,7 +171,10 @@ export function LancamentosPage() {
     switch (l.tipo) {
       case "parcela":
         return [
-          nomeCategoria(l.categoriaId),
+          // Empréstimo não tem categoria: mostra o tipo ("Emprestei").
+          ehEmprestimo(l.natureza)
+            ? NOMES_NATUREZA_LANCAMENTO[l.natureza]
+            : nomeCategoria(l.categoriaId),
           l.totalParcelas > 1 && `Parcela ${l.numero} de ${l.totalParcelas}`,
           l.recorrenciaId && "Recorrente",
         ];
@@ -187,8 +198,9 @@ export function LancamentosPage() {
       ),
   );
   const abertas = linhas?.filter(ehParcela).filter(emAberto) ?? [];
-  const total = (natureza: ParcelaLista["natureza"]) =>
-    abertas.filter((p) => p.natureza === natureza).reduce((soma, p) => soma + falta(p), 0);
+  /** Em aberto que sai (a pagar) ou que entra (a receber). */
+  const total = (sai: boolean) =>
+    abertas.filter((p) => pagamentoSai(p.natureza) === sai).reduce((soma, p) => soma + falta(p), 0);
 
   return (
     <>
@@ -302,11 +314,10 @@ export function LancamentosPage() {
           abertas.length > 0 && (
             <div className={estilos.totais}>
               <span>
-                A pagar <strong className={estilos.saida}>{formatarReais(total("despesa"))}</strong>
+                A pagar <strong className={estilos.saida}>{formatarReais(total(true))}</strong>
               </span>
               <span>
-                A receber{" "}
-                <strong className={estilos.entrada}>{formatarReais(total("receita"))}</strong>
+                A receber <strong className={estilos.entrada}>{formatarReais(total(false))}</strong>
               </span>
             </div>
           )
@@ -379,8 +390,8 @@ export function LancamentosPage() {
             render: (_, l) =>
               l.tipo === "parcela" || l.tipo === "recorrencia" ? (
                 <div className={estilos.valor}>
-                  <strong className={l.natureza === "despesa" ? estilos.saida : estilos.entrada}>
-                    {l.natureza === "despesa" ? "− " : "+ "}
+                  <strong className={pagamentoSai(l.natureza) ? estilos.saida : estilos.entrada}>
+                    {pagamentoSai(l.natureza) ? "− " : "+ "}
                     {formatarReais(l.valor)}
                   </strong>
                   {ehParcela(l) && l.situacao === "parcial" && (
