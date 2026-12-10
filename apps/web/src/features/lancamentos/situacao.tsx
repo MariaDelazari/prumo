@@ -27,13 +27,13 @@ export function EtiquetaSituacao(props: { situacao: SituacaoTela; natureza: Natu
   );
 }
 
-/** Transferência não é paga nem recebida: só aparece como feita ou estornada. */
-export function EtiquetaTransferencia({ estornada }: { estornada: boolean }) {
+/** Transferências e ajustes não são pagos nem recebidos: só feitos ou estornados. */
+export function EtiquetaMovimento({ rotulo, estornado }: { rotulo: string; estornado: boolean }) {
   return (
     <span
-      className={`${estilos.etiqueta} ${estornada ? estilos.cancelada : estilos.transferencia}`}
+      className={`${estilos.etiqueta} ${estornado ? estilos.cancelada : estilos.transferencia}`}
     >
-      {estornada ? "Estornada" : "Transferência"}
+      {rotulo}
     </span>
   );
 }

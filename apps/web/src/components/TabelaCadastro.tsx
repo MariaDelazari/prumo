@@ -137,6 +137,8 @@ export function EtiquetaTabela({ icone, children }: { icone?: ReactNode; childre
 export function colunasSituacao<T extends { ativa: boolean }>(acoes: {
   aoEditar: (item: T) => void;
   aoAlternarAtiva: (item: T, ativa: boolean) => void;
+  /** Botões antes do Editar, ex.: "Ajustar saldo" nas contas. */
+  extras?: (item: T) => ReactNode;
 }): TableColumnsType<T> {
   return [
     {
@@ -160,18 +162,19 @@ export function colunasSituacao<T extends { ativa: boolean }>(acoes: {
       title: "Ações",
       key: "acoes",
       align: "center",
-      width: 120,
+      width: acoes.extras ? undefined : 120,
       responsive: ["sm"],
       render: (_, item) => (
-        <Button
-          icon={<Pencil className={estilos.lapis} aria-hidden />}
-          onClick={(e) => {
-            e.stopPropagation();
-            acoes.aoEditar(item);
-          }}
-        >
-          Editar
-        </Button>
+        // O clique nos botões não abre o cadastro.
+        <span className={estilos.acoes} onClick={(e) => e.stopPropagation()}>
+          {acoes.extras?.(item)}
+          <Button
+            icon={<Pencil className={estilos.lapis} aria-hidden />}
+            onClick={() => acoes.aoEditar(item)}
+          >
+            Editar
+          </Button>
+        </span>
       ),
     },
   ];

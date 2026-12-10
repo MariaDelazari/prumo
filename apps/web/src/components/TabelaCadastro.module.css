@@ -60,6 +60,11 @@
   height: 13px;
 }
 
+.acoes {
+  display: inline-flex;
+  gap: 8px;
+}
+
 .lapis {
   width: 14px;
   height: 14px;

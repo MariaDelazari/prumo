@@ -1,4 +1,6 @@
 import { type Conta, NOMES_TIPO_CONTA, TIPOS_CONTA } from "@prumo/shared";
+import { Button } from "antd";
+import { Scale } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Sigla } from "../../components/Sigla.tsx";
@@ -107,6 +109,15 @@ export function ContasLista() {
         },
         ...colunasSituacao<Conta>({
           aoEditar: (conta) => navigate(`${LISTA}/${conta.id}`),
+          extras: (conta) =>
+            conta.ativa && (
+              <Button
+                icon={<Scale className={estilos.icone} aria-hidden />}
+                onClick={() => navigate(`/lancamentos/ajustes/novo?conta=${conta.id}`)}
+              >
+                Ajustar saldo
+              </Button>
+            ),
           aoAlternarAtiva: ({ id, saldoAtual: _saldo, ...dados }, ativa) =>
             salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),
         }),
