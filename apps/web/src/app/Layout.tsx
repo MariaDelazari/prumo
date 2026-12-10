@@ -1,4 +1,10 @@
-import { HomeOutlined, LogoutOutlined, MenuOutlined, SettingOutlined } from "@ant-design/icons";
+import {
+  HomeOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  SettingOutlined,
+  TeamOutlined,
+} from "@ant-design/icons";
 import { Avatar, Button, Drawer, Grid, Menu, Tooltip, Typography } from "antd";
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
@@ -8,7 +14,10 @@ import { useLogout, useSessao } from "../features/auth/api.ts";
 import estilos from "./Layout.module.css";
 
 /** O dia a dia; os cadastros ficam em Configurações, no pé do menu. */
-const ITENS_MENU = [{ key: "/", icon: <HomeOutlined />, label: "Início" }];
+const ITENS_MENU = [
+  { key: "/", icon: <HomeOutlined />, label: "Início" },
+  { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
+];
 
 const ITENS_RODAPE = [{ key: "/configuracoes", icon: <SettingOutlined />, label: "Configurações" }];
 

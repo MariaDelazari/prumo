@@ -14,7 +14,7 @@ import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
 import estilos from "./PessoaCadastroPage.module.css";
 import { SeletorRelacionamentos } from "./relacionamentos.tsx";
 
-const LISTA = "/configuracoes/pessoas";
+const LISTA = "/pessoas";
 
 const NOVA: PessoaInput = {
   tipo: "fisica",

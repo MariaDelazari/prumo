@@ -9,14 +9,14 @@ import { Button, Empty, Input, Result, Skeleton } from "antd";
 import { Building2, Search, User } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { BarraLista } from "../../components/BarraLista.tsx";
+import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
 import { formatarDocumento } from "../../lib/formatos.ts";
 import { usePessoas } from "./api.ts";
-import estilos from "./PessoasLista.module.css";
+import estilos from "./PessoasPage.module.css";
 
-const LISTA = "/configuracoes/pessoas";
+const LISTA = "/pessoas";
 
 /** Busca sem diferenciar maiúsculas nem acentos, também pelo documento só em números. */
 function normalizar(texto: string): string {
@@ -37,7 +37,7 @@ function combina(pessoa: Pessoa, busca: string): boolean {
   );
 }
 
-export function PessoasLista() {
+export function PessoasPage() {
   const { data: pessoas, isPending, isError, refetch } = usePessoas();
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
@@ -132,9 +132,10 @@ export function PessoasLista() {
 
   return (
     <>
-      <BarraLista
-        descricao="Pessoas e empresas com quem você tem dinheiro envolvido: fornecedores, clientes, quem te deve e a quem você deve. Um cadastro só para cada uma."
-        acao={
+      <CabecalhoPagina
+        titulo="Pessoas"
+        descricao="Pessoas e empresas com quem você tem dinheiro envolvido: fornecedores, clientes, quem te deve e a quem você deve."
+        acoes={
           <Button
             type="primary"
             size="large"

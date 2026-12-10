@@ -9,6 +9,7 @@ import { FormaPagamentoCadastroPage } from "../features/formas-pagamento/FormaPa
 import { InicioPage } from "../features/inicio/InicioPage.tsx";
 import { InstituicaoCadastroPage } from "../features/instituicoes/InstituicaoCadastroPage.tsx";
 import { PessoaCadastroPage } from "../features/pessoas/PessoaCadastroPage.tsx";
+import { PessoasPage } from "../features/pessoas/PessoasPage.tsx";
 import { Layout } from "./Layout.tsx";
 
 /** Só deixa passar quem tem (rotas protegidas) ou não tem (login) sessão. */
@@ -42,6 +43,8 @@ export function Rotas() {
       <Route element={<ExigirSessao logado />}>
         <Route element={<Layout />}>
           <Route index element={<InicioPage />} />
+          <Route path="pessoas" element={<PessoasPage />} />
+          <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
           <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />
           <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
           <Route path="configuracoes/contas/:id" element={<ContaCadastroPage />} />
@@ -51,7 +54,6 @@ export function Rotas() {
           />
           <Route path="configuracoes/categorias/:id" element={<CategoriaCadastroPage />} />
           <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
-          <Route path="configuracoes/pessoas/:id" element={<PessoaCadastroPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
