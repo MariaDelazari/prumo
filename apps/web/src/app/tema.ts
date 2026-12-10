@@ -50,6 +50,14 @@ export function criarTema(escuro: boolean): ThemeConfig {
       controlHeight: 38,
     },
     components: {
+      // Botões grandes (ações principais das telas) um pouco mais arredondados e firmes.
+      Button: {
+        controlHeightLG: 44,
+        borderRadiusLG: 12,
+        contentFontSizeLG: 15,
+        fontWeight: 600,
+        primaryShadow: "0 4px 14px rgba(16, 185, 129, 0.3)",
+      },
       // O menu lateral é sempre escuro, nos dois temas.
       Menu: {
         darkItemBg: "#09090b",

@@ -1,20 +1,6 @@
-.acoes {
-  display: flex;
-  gap: 8px;
-}
-
-/* Botão secundário em verde-menta: destaca sem competir com o "Nova conta". */
-.acoes .maisAcoes {
-  border-color: transparent;
-  color: var(--cor-suave-texto);
-  background: var(--cor-suave-fundo);
-  font-weight: 500;
-}
-
-.acoes .maisAcoes:hover {
-  border-color: transparent !important;
-  color: var(--cor-suave-texto) !important;
-  filter: brightness(0.97);
+/* Secundário discreto, em superfície com borda: não compete com o "Nova conta". */
+.maisAcoes {
+  box-shadow: 0 1px 2px var(--cor-sombra);
 }
 
 /* Cartão de destaque do saldo: o ponto forte de cor da tela. */

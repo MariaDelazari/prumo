@@ -25,7 +25,7 @@ export function CabecalhoPagina({ titulo, descricao, acoes, voltar }: Props) {
         <h1 className={estilos.titulo}>{titulo}</h1>
         {descricao && <p className={estilos.descricao}>{descricao}</p>}
       </div>
-      {acoes}
+      {acoes && <div className={estilos.acoes}>{acoes}</div>}
     </header>
   );
 }

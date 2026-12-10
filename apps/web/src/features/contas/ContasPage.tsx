@@ -109,7 +109,7 @@ export function ContasPage() {
   }
 
   const acoes = (
-    <div className={estilos.acoes}>
+    <>
       <Dropdown
         trigger={["click"]}
         menu={{
@@ -127,7 +127,7 @@ export function ContasPage() {
       <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
         Nova conta
       </Button>
-    </div>
+    </>
   );
 
   function conteudo() {
@@ -225,7 +225,7 @@ export function ContasPage() {
     <>
       <CabecalhoPagina
         titulo="Contas"
-        descricao="Onde o seu dinheiro fica guardado."
+        descricao="Bancos, carteira e investimentos: tudo o que você tem, com o saldo de cada um."
         acoes={acoes}
       />
       {conteudo()}

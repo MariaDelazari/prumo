@@ -10,15 +10,38 @@
 .titulo {
   margin: 0;
   color: var(--cor-texto);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
 }
 
 .descricao {
-  margin: 4px 0 0;
+  max-width: 520px;
+  margin: 6px 0 0;
   color: var(--cor-texto-secundario);
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+}
+
+/* No celular, o título fica um pouco menor e os botões dividem a linha inteira. */
+@media (max-width: 600px) {
+  .titulo {
+    font-size: 28px;
+  }
+
+  .acoes {
+    width: 100%;
+  }
+
+  .acoes > * {
+    flex: 1;
+  }
 }
 
 .voltar {

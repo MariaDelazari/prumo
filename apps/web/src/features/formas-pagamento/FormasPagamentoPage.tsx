@@ -119,7 +119,7 @@ export function FormasPagamentoPage() {
       <CabecalhoPagina
         voltar={{ para: "/contas", rotulo: "Contas" }}
         titulo="Formas de pagamento"
-        descricao="Como você paga e recebe: PIX, cartão, dinheiro..."
+        descricao="Como o dinheiro sai e entra: PIX, cartão, boleto e dinheiro vivo."
         acoes={
           <Button
             type="primary"
@@ -127,7 +127,7 @@ export function FormasPagamentoPage() {
             icon={<PlusOutlined />}
             onClick={() => setEdicao(null)}
           >
-            Nova forma
+            Nova forma de pagamento
           </Button>
         }
       />
