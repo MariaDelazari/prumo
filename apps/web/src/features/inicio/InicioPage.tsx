@@ -1,5 +1,6 @@
 import { PlusOutlined } from "@ant-design/icons";
 import { Button, Empty, Skeleton } from "antd";
+import { House } from "lucide-react";
 import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { useContas } from "../contas/api.ts";
@@ -11,7 +12,11 @@ export function InicioPage() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Início" descricao="Visão geral das suas finanças." />
+      <CabecalhoPagina
+        icone={<House />}
+        titulo="Início"
+        descricao="Visão geral das suas finanças."
+      />
       {isPending ? (
         <Skeleton active />
       ) : contas?.length ? (

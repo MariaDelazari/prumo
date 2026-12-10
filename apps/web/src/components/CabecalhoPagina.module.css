@@ -1,70 +1,51 @@
 .cabecalho {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 32px;
-}
-
-.titulo {
-  margin: 0;
-  color: var(--cor-texto);
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.04em;
-}
-
-.descricao {
-  max-width: 640px;
-  margin: 6px 0 0;
-  color: var(--cor-texto-secundario);
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.acoes {
-  display: flex;
-  gap: 10px;
-}
-
-/* No celular, o título fica um pouco menor e os botões dividem a linha inteira. */
-@media (max-width: 600px) {
-  .titulo {
-    font-size: 28px;
-  }
-
-  .acoes {
-    width: 100%;
-  }
-
-  .acoes > * {
-    flex: 1;
-  }
+  margin-bottom: 28px;
 }
 
 .textos {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
 }
 
+/* Ícone da página num quadrado verde, como no LookOS. */
 .icone {
   display: grid;
   flex: none;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   color: #ffffff;
   background: linear-gradient(135deg, #34d399, #059669);
   box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
 }
 
 .icone svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
+}
+
+.titulo {
+  margin: 0;
+  color: var(--cor-texto);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.descricao {
+  margin: 4px 0 0;
+  color: var(--cor-texto-secundario);
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 .acoes {
@@ -74,8 +55,14 @@
 
 /* No celular, o título fica um pouco menor e os botões dividem a linha inteira. */
 @media (max-width: 600px) {
+  .icone {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
   .titulo {
-    font-size: 28px;
+    font-size: 24px;
   }
 
   .acoes {
