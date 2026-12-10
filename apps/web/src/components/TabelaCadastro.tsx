@@ -75,7 +75,8 @@ export function TabelaCadastro<T extends { id: string; ativa: boolean }>(props: 
           className={estilos.tabela}
           rowKey="id"
           size="middle"
-          scroll={{ x: "max-content" }}
+          // Rolagem lateral só com linhas; vazia, a tabela cabe na tela.
+          scroll={dados?.length ? { x: "max-content" } : undefined}
           loading={!dados}
           columns={colunas}
           dataSource={dados}
