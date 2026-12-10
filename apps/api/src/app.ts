@@ -5,6 +5,7 @@ import { env } from "./config/env.ts";
 import { dataSource } from "./database/data-source.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
+import { categoriasRoutes } from "./modules/categorias/categorias.routes.ts";
 import { contasRoutes } from "./modules/contas/contas.routes.ts";
 import { formasPagamentoRoutes } from "./modules/formas-pagamento/formas-pagamento.routes.ts";
 import { instituicoesRoutes } from "./modules/instituicoes/instituicoes.routes.ts";
@@ -53,6 +54,7 @@ export function criarApp() {
   api.use("/instituicoes", instituicoesRoutes());
   api.use("/contas", contasRoutes());
   api.use("/formas-pagamento", formasPagamentoRoutes());
+  api.use("/categorias", categoriasRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);
