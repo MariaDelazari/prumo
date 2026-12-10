@@ -1,0 +1,213 @@
+/* Resumo do mês e próximos vencimentos lado a lado; no celular, um embaixo do outro. */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cabecalho h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.mes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.mes svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Receitas e despesas: total previsto, barra do que já foi e quanto falta. */
+.linhaResumo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.linhaTopo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.linhaTopo strong,
+.resultado strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.linhaResumo small {
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.progresso {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+}
+
+.progresso span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.entrada {
+  background: #10b981;
+}
+
+.saida {
+  background: #f43f5e;
+}
+
+.resultado {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 14px;
+  border-top: 1px solid var(--cor-borda);
+  font-size: 15px;
+}
+
+.resultado strong {
+  font-size: 20px;
+}
+
+.textoEntrada {
+  color: #059669;
+}
+
+.textoSaida {
+  color: #e11d48;
+}
+
+:global(html[data-tema="escuro"]) .textoEntrada {
+  color: #34d399;
+}
+
+:global(html[data-tema="escuro"]) .textoSaida {
+  color: #fb7185;
+}
+
+.verTodos {
+  align-self: flex-start;
+  color: var(--cor-suave-texto);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.alerta {
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: #be123c;
+  background: rgba(244, 63, 94, 0.14);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+:global(html[data-tema="escuro"]) .alerta {
+  color: #fda4af;
+}
+
+/* Lista de vencimentos: descrição e prazo, valor e botão de pagar. */
+.vencimentos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vencimentos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.vencimentos li:first-child {
+  padding-top: 0;
+}
+
+.vencimentos li > span {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.item {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item strong,
+.item small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.item small.textoSaida {
+  color: #e11d48;
+}
+
+@media (max-width: 480px) {
+  .cartao {
+    padding: 18px 16px;
+  }
+
+  .vencimentos li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .vencimentos li > button:last-child {
+    grid-column: 1 / -1;
+  }
+}

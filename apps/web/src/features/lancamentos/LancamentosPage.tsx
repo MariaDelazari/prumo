@@ -5,7 +5,14 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { NomeTabela, normalizar, TabelaCadastro } from "../../components/TabelaCadastro.tsx";
-import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
+import {
+  formatarData,
+  formatarReais,
+  hoje,
+  nomeMes,
+  periodoDoMes,
+  somarDias,
+} from "../../lib/formatos.ts";
 import { useCategorias } from "../categorias/api.ts";
 import { useContas } from "../contas/api.ts";
 import { usePessoas } from "../pessoas/api.ts";
@@ -53,30 +60,6 @@ type ChaveFiltro = (typeof FILTROS)[number]["chave"];
 
 const falta = (p: ParcelaLista) => p.valor - p.valorPago;
 
-/** "2026-12" → "Dezembro de 2026". */
-function nomeMes(mes: string): string {
-  const [ano, numero] = mes.split("-").map(Number) as [number, number];
-  const nome = new Date(ano, numero - 1, 1).toLocaleDateString("pt-BR", {
-    month: "long",
-    year: "numeric",
-  });
-  return nome.charAt(0).toUpperCase() + nome.slice(1);
-}
-
-/** Primeiro e último dia do mês, no formato da API. */
-function periodo(mes: string) {
-  const [ano, numero] = mes.split("-").map(Number) as [number, number];
-  const ultimo = new Date(Date.UTC(ano, numero, 0)).getUTCDate();
-  return { de: `${mes}-01`, ate: `${mes}-${ultimo}` };
-}
-
-/** Ontem, no fuso do navegador. */
-function ontem(): string {
-  const data = new Date();
-  data.setDate(data.getDate() - 1);
-  return data.toLocaleDateString("sv-SE");
-}
-
 const deParcelas = (parcelas: ParcelaLista[] | undefined): Linha[] | undefined =>
   parcelas?.map((p) => ({ ...p, tipo: "parcela", ativa: p.situacao !== "cancelada" }));
 
@@ -95,11 +78,11 @@ export function LancamentosPage() {
   const mudar = (novos: { mes?: string; filtro?: ChaveFiltro }) =>
     setParametros({ mes, filtro: filtro.chave, ...novos }, { replace: true });
 
-  const { de, ate } = periodo(mes);
+  const { de, ate } = periodoDoMes(mes);
   const parcelasDoMes = useParcelas({ de, ate });
   const transferencias = useTransferencias({ de, ate });
   // Vencidos não dependem do mês: tudo o que ficou para trás e segue em aberto.
-  const vencidos = useParcelas({ ate: ontem(), pendentes: "true" });
+  const vencidos = useParcelas({ ate: somarDias(dia, -1), pendentes: "true" });
 
   const doMes: Linha[] | undefined =
     parcelasDoMes.data && transferencias.data

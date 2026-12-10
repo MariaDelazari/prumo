@@ -5,9 +5,9 @@ import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { CategoriaCadastroPage } from "../features/categorias/CategoriaCadastroPage.tsx";
 import { SubcategoriaCadastroPage } from "../features/categorias/SubcategoriaCadastroPage.tsx";
 import { ConfiguracoesPage } from "../features/configuracoes/ConfiguracoesPage.tsx";
+import { DashboardPage } from "../features/dashboard/DashboardPage.tsx";
 import { ContaCadastroPage } from "../features/contas/ContaCadastroPage.tsx";
 import { FormaPagamentoCadastroPage } from "../features/formas-pagamento/FormaPagamentoCadastroPage.tsx";
-import { InicioPage } from "../features/inicio/InicioPage.tsx";
 import { LancamentoCadastroPage } from "../features/lancamentos/LancamentoCadastroPage.tsx";
 import { LancamentosPage } from "../features/lancamentos/LancamentosPage.tsx";
 import { TransferenciaCadastroPage } from "../features/transferencias/TransferenciaCadastroPage.tsx";
@@ -46,7 +46,7 @@ export function Rotas() {
       </Route>
       <Route element={<ExigirSessao logado />}>
         <Route element={<Layout />}>
-          <Route index element={<InicioPage />} />
+          <Route index element={<DashboardPage />} />
           <Route path="lancamentos" element={<LancamentosPage />} />
           <Route path="lancamentos/:id" element={<LancamentoCadastroPage />} />
           <Route path="lancamentos/transferencias/:id" element={<TransferenciaCadastroPage />} />

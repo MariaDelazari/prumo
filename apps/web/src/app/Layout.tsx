@@ -1,5 +1,5 @@
 import {
-  HomeOutlined,
+  DashboardOutlined,
   LogoutOutlined,
   MenuOutlined,
   SettingOutlined,
@@ -16,7 +16,7 @@ import estilos from "./Layout.module.css";
 
 /** O dia a dia; os cadastros ficam em Configurações, no pé do menu. */
 const ITENS_MENU = [
-  { key: "/", icon: <HomeOutlined />, label: "Início" },
+  { key: "/", icon: <DashboardOutlined />, label: "Dashboard" },
   { key: "/lancamentos", icon: <SwapOutlined />, label: "Lançamentos" },
   { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
 ];

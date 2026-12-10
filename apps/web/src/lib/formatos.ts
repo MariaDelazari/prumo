@@ -16,6 +16,34 @@ export function hoje(): string {
   return new Date().toLocaleDateString("sv-SE");
 }
 
+/** Soma dias a uma data da API ("2026-12-09", 7 → "2026-12-16"), sem fuso no caminho. */
+export function somarDias(data: string, dias: number): string {
+  const [ano, mes, dia] = data.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(ano, mes - 1, dia + dias)).toISOString().slice(0, 10);
+}
+
+/** Dias de `de` até `ate` (negativo se `ate` vem antes). */
+export function diasEntre(de: string, ate: string): number {
+  return Math.round((Date.parse(ate) - Date.parse(de)) / 86_400_000);
+}
+
+/** "2026-12" → "Dezembro de 2026". */
+export function nomeMes(mes: string): string {
+  const [ano, numero] = mes.split("-").map(Number) as [number, number];
+  const nome = new Date(ano, numero - 1, 1).toLocaleDateString("pt-BR", {
+    month: "long",
+    year: "numeric",
+  });
+  return nome.charAt(0).toUpperCase() + nome.slice(1);
+}
+
+/** Primeiro e último dia do mês, no formato da API. */
+export function periodoDoMes(mes: string): { de: string; ate: string } {
+  const [ano, numero] = mes.split("-").map(Number) as [number, number];
+  const ultimo = new Date(Date.UTC(ano, numero, 0)).getUTCDate();
+  return { de: `${mes}-01`, ate: `${mes}-${ultimo}` };
+}
+
 /** Aplica um molde de "#" aos dígitos, até onde eles forem: ("123", "###.###") → "123". */
 function moldar(digitos: string, molde: string): string {
   let i = 0;
