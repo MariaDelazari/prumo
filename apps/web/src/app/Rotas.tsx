@@ -43,9 +43,8 @@ export function Rotas() {
       <Route element={<ExigirSessao logado />}>
         <Route element={<Layout />}>
           <Route index element={<InicioPage />} />
-          <Route path="pessoas" element={<Navigate to="/pessoas/todas" replace />} />
-          <Route path="pessoas/:grupo" element={<PessoasPage />} />
-          <Route path="pessoas/cadastro/:id" element={<PessoaCadastroPage />} />
+          <Route path="pessoas" element={<PessoasPage />} />
+          <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
           <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />
           <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
           <Route path="configuracoes/contas/:id" element={<ContaCadastroPage />} />

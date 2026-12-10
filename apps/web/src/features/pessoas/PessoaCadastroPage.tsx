@@ -33,8 +33,8 @@ export function PessoaCadastroPage() {
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
   // Volta para o submenu de onde se veio; um cadastro novo já nasce com o relacionamento dele.
-  const grupo = grupoPessoas(useSearchParams()[0].get("grupo")) ?? GRUPOS_PESSOAS[0];
-  const LISTA = `/pessoas/${grupo.chave}`;
+  const grupo = grupoPessoas(useSearchParams()[0].get("filtro")) ?? GRUPOS_PESSOAS[0];
+  const LISTA = grupo.chave === "todas" ? "/pessoas" : `/pessoas?filtro=${grupo.chave}`;
 
   const nova = id === "nova";
   const pessoa = pessoas?.find((p) => p.id === id) ?? null;
@@ -61,7 +61,7 @@ export function PessoaCadastroPage() {
 
   return (
     <PaginaCadastro
-      voltar={{ para: LISTA, rotulo: grupo.titulo }}
+      voltar={{ para: LISTA, rotulo: "Pessoas" }}
       titulo={nova ? "Nova pessoa ou empresa" : (pessoa?.nome ?? "Pessoa")}
       formulario="form-pessoa"
       aoExcluir={pessoa ? confirmarExclusao : undefined}

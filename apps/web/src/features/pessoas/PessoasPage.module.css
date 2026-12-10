@@ -5,15 +5,100 @@
   background: var(--cor-superficie);
 }
 
+/* Linha de filtros e busca, separada da lista por uma linha fina. */
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
 .filtros {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 24px;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filtro {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--cor-texto-secundario);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.filtro:hover {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+}
+
+.filtro:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+.quantidade {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cor-borda);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.ativo,
+.ativo:hover {
+  border-color: var(--cor-borda);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.ativo .quantidade {
+  color: var(--cor-suave-texto);
+  background: var(--cor-suave-fundo);
+}
+
+.busca {
+  flex: none;
+  width: 280px;
 }
 
 .lupa {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: var(--cor-texto-secundario);
+}
+
+/* No celular: busca em cima, filtros embaixo rolando para o lado. */
+@media (max-width: 760px) {
+  .barra {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .busca {
+    width: 100%;
+  }
 }

@@ -1,45 +1,112 @@
-.lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.etiqueta {
-  display: inline-flex;
+.cartao {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 6px 14px;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px;
   border: 1px solid var(--cor-borda);
-  border-radius: 999px;
+  border-radius: 12px;
   color: var(--cor-texto);
   background: var(--cor-superficie);
   font: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  text-align: left;
   cursor: pointer;
   transition:
     border-color 0.15s,
-    background 0.15s,
-    color 0.15s;
+    background 0.15s;
 }
 
-.etiqueta:hover {
+.cartao:hover {
   border-color: #10b981;
 }
 
-.etiqueta:focus-visible {
+.cartao:focus-visible {
   outline: 2px solid #10b981;
   outline-offset: 2px;
 }
 
-.etiqueta svg {
-  width: 15px;
-  height: 15px;
+.icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--cor-texto-secundario);
+  background: var(--cor-fundo);
 }
 
-.marcada {
+.icone svg {
+  width: 18px;
+  height: 18px;
+}
+
+.textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.textos strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.textos small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Caixa de marcação: deixa claro que dá para escolher mais de um. */
+.caixa {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 6px;
+  color: #fff;
+}
+
+.caixa svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+.marcado {
   border-color: #10b981;
-  color: var(--cor-suave-texto);
   background: var(--cor-suave-fundo);
+}
+
+.marcado .icone {
+  color: var(--cor-suave-texto);
+  background: var(--cor-superficie);
+}
+
+.marcado .caixa {
+  border-color: #10b981;
+  background: #10b981;
+}
+
+@media (max-width: 900px) {
+  .grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .grade {
+    grid-template-columns: 1fr;
+  }
 }
