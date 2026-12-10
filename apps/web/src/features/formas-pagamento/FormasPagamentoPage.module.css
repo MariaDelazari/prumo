@@ -1,0 +1,6 @@
+.vazio {
+  padding: 56px 16px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+}

@@ -32,10 +32,12 @@ interface Props {
   icone?: ReactNode;
   /** Código ISPB: se o banco tiver logo, ele é mostrado no lugar das iniciais. */
   ispb?: string | null;
+  /** Degradê fixo (claro → escuro), no lugar da cor tirada do nome. */
+  cores?: readonly [string, string];
 }
 
 /** Logo do banco ou, sem logo, quadrado em degradê com as iniciais (ou um ícone). */
-export function Sigla({ nome, icone, ispb }: Props) {
+export function Sigla({ nome, icone, ispb, cores }: Props) {
   const logo = logoDoBanco(ispb);
   if (logo) {
     return (
@@ -45,7 +47,7 @@ export function Sigla({ nome, icone, ispb }: Props) {
     );
   }
 
-  const [claro, escuro] = coresDe(nome);
+  const [claro, escuro] = cores ?? coresDe(nome);
   return (
     <span
       className={estilos.sigla}

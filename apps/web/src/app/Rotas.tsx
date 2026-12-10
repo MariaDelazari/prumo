@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router";
 import { useSessao } from "../features/auth/api.ts";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
 import { ContasPage } from "../features/contas/ContasPage.tsx";
+import { FormasPagamentoPage } from "../features/formas-pagamento/FormasPagamentoPage.tsx";
 import { InicioPage } from "../features/inicio/InicioPage.tsx";
 import { InstituicoesPage } from "../features/instituicoes/InstituicoesPage.tsx";
 import { Layout } from "./Layout.tsx";
@@ -40,6 +41,7 @@ export function Rotas() {
           <Route index element={<InicioPage />} />
           <Route path="contas" element={<ContasPage />} />
           <Route path="contas/instituicoes" element={<InstituicoesPage />} />
+          <Route path="contas/formas-pagamento" element={<FormasPagamentoPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,5 +1,6 @@
 import {
   BankOutlined,
+  CreditCardOutlined,
   DeleteOutlined,
   DownOutlined,
   EditOutlined,
@@ -112,8 +113,11 @@ export function ContasPage() {
       <Dropdown
         trigger={["click"]}
         menu={{
-          items: [{ key: "instituicoes", icon: <BankOutlined />, label: "Instituições" }],
-          onClick: () => navigate("/contas/instituicoes"),
+          items: [
+            { key: "instituicoes", icon: <BankOutlined />, label: "Instituições" },
+            { key: "formas-pagamento", icon: <CreditCardOutlined />, label: "Formas de pagamento" },
+          ],
+          onClick: ({ key }) => navigate(`/contas/${key}`),
         }}
       >
         <Button size="large" className={estilos.maisAcoes}>
