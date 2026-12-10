@@ -65,6 +65,14 @@
   flex: none;
 }
 
+.seta {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  color: var(--cor-texto-secundario);
+}
+
 /* No celular, alvo de toque de 44px. */
 @media (max-width: 600px) {
   .acoes :global(.ant-btn) {

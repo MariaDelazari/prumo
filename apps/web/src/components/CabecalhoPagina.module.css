@@ -44,16 +44,45 @@
   }
 }
 
-.voltar {
-  display: inline-flex;
+.textos {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  color: var(--cor-texto-secundario);
-  font-size: 13px;
-  font-weight: 500;
+  gap: 16px;
 }
 
-.voltar:hover {
-  color: var(--cor-texto);
+.icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #34d399, #059669);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
+}
+
+.icone svg {
+  width: 26px;
+  height: 26px;
+}
+
+.acoes {
+  display: flex;
+  gap: 10px;
+}
+
+/* No celular, o título fica um pouco menor e os botões dividem a linha inteira. */
+@media (max-width: 600px) {
+  .titulo {
+    font-size: 28px;
+  }
+
+  .acoes {
+    width: 100%;
+  }
+
+  .acoes > * {
+    flex: 1;
+  }
 }

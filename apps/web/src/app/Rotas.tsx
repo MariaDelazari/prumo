@@ -2,11 +2,12 @@ import { Button, Result, Spin } from "antd";
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { useSessao } from "../features/auth/api.ts";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
-import { CategoriasPage } from "../features/categorias/CategoriasPage.tsx";
-import { ContasPage } from "../features/contas/ContasPage.tsx";
-import { FormasPagamentoPage } from "../features/formas-pagamento/FormasPagamentoPage.tsx";
+import { CategoriaCadastroPage } from "../features/categorias/CategoriaCadastroPage.tsx";
+import { ConfiguracoesPage } from "../features/configuracoes/ConfiguracoesPage.tsx";
+import { ContaCadastroPage } from "../features/contas/ContaCadastroPage.tsx";
+import { FormaPagamentoCadastroPage } from "../features/formas-pagamento/FormaPagamentoCadastroPage.tsx";
 import { InicioPage } from "../features/inicio/InicioPage.tsx";
-import { InstituicoesPage } from "../features/instituicoes/InstituicoesPage.tsx";
+import { InstituicaoCadastroPage } from "../features/instituicoes/InstituicaoCadastroPage.tsx";
 import { Layout } from "./Layout.tsx";
 
 /** Só deixa passar quem tem (rotas protegidas) ou não tem (login) sessão. */
@@ -40,10 +41,15 @@ export function Rotas() {
       <Route element={<ExigirSessao logado />}>
         <Route element={<Layout />}>
           <Route index element={<InicioPage />} />
-          <Route path="contas" element={<ContasPage />} />
-          <Route path="categorias" element={<CategoriasPage />} />
-          <Route path="contas/instituicoes" element={<InstituicoesPage />} />
-          <Route path="contas/formas-pagamento" element={<FormasPagamentoPage />} />
+          <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />
+          <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
+          <Route path="configuracoes/contas/:id" element={<ContaCadastroPage />} />
+          <Route
+            path="configuracoes/formas-pagamento/:id"
+            element={<FormaPagamentoCadastroPage />}
+          />
+          <Route path="configuracoes/categorias/:id" element={<CategoriaCadastroPage />} />
+          <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

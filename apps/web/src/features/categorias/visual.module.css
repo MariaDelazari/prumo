@@ -1,0 +1,16 @@
+/* Ícone na cor da categoria sobre um fundo da mesma cor, bem suave (vale no claro e no escuro). */
+.icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tamanho);
+  height: var(--tamanho);
+  border-radius: calc(var(--tamanho) * 0.3);
+  color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 16%, transparent);
+}
+
+.icone svg {
+  width: calc(var(--tamanho) * 0.5);
+  height: calc(var(--tamanho) * 0.5);
+}

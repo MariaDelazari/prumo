@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import estilos from "./Lista.module.css";
 
@@ -49,6 +50,8 @@ export function ItemLista({ sigla, titulo, subtitulo, valor, acoes, inativo, aoA
         {subtitulo && <span className={estilos.subtitulo}>{subtitulo}</span>}
       </div>
       {valor && <div className={estilos.valor}>{valor}</div>}
+      {/* Sem ações próprias, a seta indica que a linha abre o cadastro. */}
+      {aoAbrir && !acoes && <ChevronRight className={estilos.seta} aria-hidden />}
       {/* O clique nas ações (e no menu delas) não abre a linha. */}
       {acoes && (
         <div className={estilos.acoes} onClick={(evento) => evento.stopPropagation()}>

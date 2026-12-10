@@ -1,6 +1,6 @@
 .abas {
   max-width: 420px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .vazio {
@@ -10,38 +10,117 @@
   background: var(--cor-superficie);
 }
 
-/* Cada categoria principal com suas subcategorias, separada da próxima por uma linha fina. */
-.bloco + .bloco::before {
-  content: "";
-  display: block;
-  height: 1px;
-  margin: 4px 20px;
-  background: var(--cor-borda);
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
 }
 
-/* Subcategorias recuadas, alinhadas ao nome da categoria mãe. */
-.filhas {
-  padding-left: 38px;
+/* Cartão de uma categoria: faixa fina na cor dela, topo clicável e as subcategorias. */
+.cartao {
+  overflow: hidden;
+  border-top: 3px solid var(--cor);
+  border-radius: 18px;
+  background: var(--cor-superficie);
+  box-shadow:
+    0 1px 2px var(--cor-sombra),
+    0 8px 24px var(--cor-sombra);
 }
 
-/* Mais baixas que a linha da mãe (o seletor mais específico vence o da lista). */
-.bloco .filhas > * {
-  min-height: 44px;
-  padding-top: 4px;
-  padding-bottom: 4px;
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 16px 12px 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.bloco .filhas > *:last-child {
-  margin-bottom: 6px;
+.topo:hover .seta {
+  color: var(--cor-texto);
+  transform: translateX(2px);
 }
 
-.ponto {
+.topo:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: -2px;
+}
+
+.textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.textos strong {
+  color: var(--cor-texto);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.textos small {
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.seta {
   flex: none;
-  width: 8px;
-  height: 8px;
-  margin: 0 15px;
-  border-radius: 50%;
-  background: var(--cor-borda);
+  width: 18px;
+  height: 18px;
+  color: var(--cor-texto-secundario);
+  transition: transform 0.15s;
+}
+
+.filhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px 18px;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  color: var(--cor-texto);
+  background: var(--cor-fundo);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.etiqueta:hover {
+  border-color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 10%, transparent);
+}
+
+.etiqueta svg {
+  width: 14px;
+  height: 14px;
+}
+
+.adicionar {
+  border-style: dashed;
+  color: var(--cor-texto-secundario);
+  background: none;
+}
+
+.inativa {
+  opacity: 0.55;
 }
 
 @media (max-width: 600px) {
@@ -49,7 +128,7 @@
     max-width: none;
   }
 
-  .filhas {
-    padding-left: 20px;
+  .grade {
+    grid-template-columns: 1fr;
   }
 }

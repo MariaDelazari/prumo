@@ -1,0 +1,16 @@
+.abas {
+  margin: -8px 0 24px;
+}
+
+.aba {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.aba svg {
+  width: 18px;
+  height: 18px;
+}

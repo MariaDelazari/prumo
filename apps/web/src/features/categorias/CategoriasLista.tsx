@@ -1,72 +1,30 @@
-import { DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
-import { type Categoria, type CategoriaInput, type TipoCategoria } from "@prumo/shared";
-import { App, Button, Dropdown, Empty, Result, Segmented, Skeleton } from "antd";
-import { useState } from "react";
-import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
-import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
-import { Sigla } from "../../components/Sigla.tsx";
-import { useCategorias, useExcluirCategoria } from "./api.ts";
-import { CategoriaModal } from "./CategoriaModal.tsx";
-import estilos from "./CategoriasPage.module.css";
+import { PlusOutlined } from "@ant-design/icons";
+import { type Categoria, type TipoCategoria } from "@prumo/shared";
+import { Button, Empty, Result, Segmented, Skeleton } from "antd";
+import { ChevronRight, Plus } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router";
+import { BarraLista } from "../../components/BarraLista.tsx";
+import { useCategorias } from "./api.ts";
+import estilos from "./CategoriasLista.module.css";
+import { CORES, IconeCategoriaVisual } from "./visual.tsx";
 
-/** undefined: modal fechado; sem id: nova; com id: edição. */
-type Edicao = Categoria | CategoriaInput | undefined;
+const LISTA = "/configuracoes/categorias";
 
 const porNome = (a: Categoria, b: Categoria) => a.nome.localeCompare(b.nome, "pt-BR");
 
-export function CategoriasPage() {
+export function CategoriasLista() {
   const { data: categorias, isPending, isError, refetch } = useCategorias();
-  const excluir = useExcluirCategoria();
-  const { message, modal } = App.useApp();
-  const [tipo, setTipo] = useState<TipoCategoria>("despesa");
-  const [edicao, setEdicao] = useState<Edicao>(undefined);
+  const navigate = useNavigate();
+  // A aba fica no endereço: ao voltar de um cadastro, ela continua a mesma.
+  const [busca, setBusca] = useSearchParams();
+  const tipo: TipoCategoria = busca.get("tipo") === "receita" ? "receita" : "despesa";
 
-  const nova = (paiId: string | null = null): CategoriaInput => ({
-    nome: "",
-    tipo,
-    paiId,
-    ativa: true,
-  });
+  const abrir = (id: string) => navigate(`${LISTA}/${id}`);
+  const nova = (paiId?: string) =>
+    navigate(`${LISTA}/nova?tipo=${tipo}${paiId ? `&pai=${paiId}` : ""}`);
 
-  function confirmarExclusao(categoria: Categoria) {
-    modal.confirm({
-      title: `Excluir ${categoria.nome}?`,
-      content: "Se ela já tiver subcategorias ou lançamentos, desative em vez de excluir.",
-      okText: "Excluir",
-      okButtonProps: { danger: true },
-      cancelText: "Cancelar",
-      onOk: () =>
-        excluir.mutateAsync(categoria.id).then(
-          () => message.success("Categoria excluída."),
-          (erro: Error) => message.error(erro.message),
-        ),
-    });
-  }
-
-  function acoes(categoria: Categoria) {
-    const principal = !categoria.paiId;
-    return (
-      <Dropdown
-        trigger={["click"]}
-        menu={{
-          items: [
-            ...(principal
-              ? [{ key: "sub", icon: <PlusOutlined />, label: "Nova subcategoria" }]
-              : []),
-            { key: "editar", icon: <EditOutlined />, label: "Editar" },
-            { key: "excluir", icon: <DeleteOutlined />, label: "Excluir", danger: true },
-          ],
-          onClick: ({ key }) => {
-            if (key === "sub") setEdicao(nova(categoria.id));
-            else if (key === "editar") setEdicao(categoria);
-            else confirmarExclusao(categoria);
-          },
-        }}
-      >
-        <Button type="text" icon={<MoreOutlined />} aria-label={`Ações de ${categoria.nome}`} />
-      </Dropdown>
-    );
-  }
+  const contar = (t: TipoCategoria) =>
+    categorias?.filter((c) => c.tipo === t && !c.paiId).length ?? 0;
 
   function conteudo() {
     if (isPending) return <Skeleton active />;
@@ -88,73 +46,68 @@ export function CategoriasPage() {
           className={estilos.vazio}
           description={
             tipo === "despesa"
-              ? "Cadastre para onde vai o seu dinheiro: mercado, aluguel..."
-              : "Cadastre de onde vem o seu dinheiro: salário, vendas..."
+              ? "Nenhuma categoria de despesa ainda."
+              : "Nenhuma categoria de receita ainda."
           }
         />
       );
     }
 
     return (
-      <GrupoLista
-        titulo={`${principais.length} ${principais.length === 1 ? "categoria" : "categorias"}`}
-      >
+      <div className={estilos.grade}>
         {principais.map((mae) => {
           const filhas = doTipo.filter((c) => c.paiId === mae.id).toSorted(porNome);
           return (
-            <div key={mae.id} className={estilos.bloco}>
-              <ItemLista
-                inativo={!mae.ativa}
-                aoAbrir={() => setEdicao(mae)}
-                sigla={<Sigla nome={mae.nome} />}
-                titulo={mae.nome}
-                subtitulo={[
-                  filhas.length === 0
-                    ? "Sem subcategorias"
-                    : `${filhas.length} ${filhas.length === 1 ? "subcategoria" : "subcategorias"}`,
-                  mae.ativa ? null : "Inativa",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                acoes={acoes(mae)}
-              />
-              {filhas.length > 0 && (
-                <div className={estilos.filhas}>
-                  {filhas.map((filha) => (
-                    <ItemLista
-                      key={filha.id}
-                      inativo={!filha.ativa}
-                      aoAbrir={() => setEdicao(filha)}
-                      sigla={<span className={estilos.ponto} />}
-                      titulo={filha.nome}
-                      subtitulo={filha.ativa ? undefined : "Inativa"}
-                      acoes={acoes(filha)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+            <article
+              key={mae.id}
+              className={`${estilos.cartao} ${mae.ativa ? "" : estilos.inativa}`}
+              style={{ "--cor": CORES[mae.cor ?? "cinza"].forte } as React.CSSProperties}
+            >
+              <button type="button" className={estilos.topo} onClick={() => abrir(mae.id)}>
+                <IconeCategoriaVisual icone={mae.icone} cor={mae.cor} />
+                <span className={estilos.textos}>
+                  <strong>{mae.nome}</strong>
+                  <small>
+                    {filhas.length === 0
+                      ? "Sem subcategorias"
+                      : `${filhas.length} ${filhas.length === 1 ? "subcategoria" : "subcategorias"}`}
+                    {mae.ativa ? "" : " · Inativa"}
+                  </small>
+                </span>
+                <ChevronRight className={estilos.seta} aria-hidden />
+              </button>
+              <div className={estilos.filhas}>
+                {filhas.map((filha) => (
+                  <button
+                    key={filha.id}
+                    type="button"
+                    className={`${estilos.etiqueta} ${filha.ativa ? "" : estilos.inativa}`}
+                    onClick={() => abrir(filha.id)}
+                  >
+                    {filha.nome}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`${estilos.etiqueta} ${estilos.adicionar}`}
+                  onClick={() => nova(mae.id)}
+                >
+                  <Plus aria-hidden /> Subcategoria
+                </button>
+              </div>
+            </article>
           );
         })}
-      </GrupoLista>
+      </div>
     );
   }
 
-  const contar = (t: TipoCategoria) =>
-    categorias?.filter((c) => c.tipo === t && !c.paiId).length ?? 0;
-
   return (
     <>
-      <CabecalhoPagina
-        titulo="Categorias"
-        descricao="Para onde vai e de onde vem o seu dinheiro, com subcategorias para detalhar."
-        acoes={
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => setEdicao(nova())}
-          >
+      <BarraLista
+        descricao="Para onde vai e de onde vem o seu dinheiro. Use subcategorias para detalhar."
+        acao={
+          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => nova()}>
             Nova categoria
           </Button>
         }
@@ -164,16 +117,13 @@ export function CategoriasPage() {
         size="large"
         className={estilos.abas}
         value={tipo}
-        onChange={setTipo}
+        onChange={(t) => setBusca({ tipo: t }, { replace: true })}
         options={[
           { value: "despesa", label: `Despesas (${contar("despesa")})` },
           { value: "receita", label: `Receitas (${contar("receita")})` },
         ]}
       />
       {conteudo()}
-      {edicao !== undefined && (
-        <CategoriaModal categoria={edicao} onFechar={() => setEdicao(undefined)} />
-      )}
     </>
   );
 }

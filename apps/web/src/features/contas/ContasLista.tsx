@@ -1,30 +1,18 @@
-import {
-  BankOutlined,
-  CreditCardOutlined,
-  DeleteOutlined,
-  DownOutlined,
-  EditOutlined,
-  MoreOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
-import { type Conta, NOMES_TIPO_CONTA, TIPOS_CONTA } from "@prumo/shared";
-import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
-import { useState } from "react";
+import { PlusOutlined } from "@ant-design/icons";
+import { NOMES_TIPO_CONTA } from "@prumo/shared";
+import { Button, Empty, Result, Skeleton } from "antd";
 import { useNavigate } from "react-router";
-import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
+import { BarraLista } from "../../components/BarraLista.tsx";
 import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
 import { formatarReais } from "../../lib/formatos.ts";
 import { useInstituicoes } from "../instituicoes/api.ts";
-import { useContas, useExcluirConta } from "./api.ts";
-import { ContaModal } from "./ContaModal.tsx";
+import { useContas } from "./api.ts";
+import estilos from "./ContasLista.module.css";
+import { agrupar, somar } from "./grupos.ts";
 import { ICONES_TIPO_CONTA } from "./tipos.tsx";
-import estilos from "./ContasPage.module.css";
 
-/** undefined: modal fechado; null: nova conta; objeto: edição. */
-type Edicao = Conta | null | undefined;
-
-const somar = (contas: Conta[]) => contas.reduce((total, c) => total + c.saldoInicial, 0);
+const LISTA = "/configuracoes/contas";
 
 function Valor({ centavos }: { centavos: number }) {
   return (
@@ -32,103 +20,10 @@ function Valor({ centavos }: { centavos: number }) {
   );
 }
 
-/** Contas ativas agrupadas por tipo, na ordem dos tipos; as inativas vão para um grupo no fim. */
-function agrupar(contas: Conta[]): { titulo: string; contas: Conta[] }[] {
-  const ativas = contas.filter((c) => c.ativa);
-  const grupos = TIPOS_CONTA.map((tipo) => ({
-    titulo: NOMES_TIPO_CONTA[tipo],
-    contas: ativas.filter((c) => c.tipo === tipo),
-  }));
-  grupos.push({ titulo: "Inativas", contas: contas.filter((c) => !c.ativa) });
-  return grupos.filter((g) => g.contas.length > 0);
-}
-
-/** Cores dos tipos na barra de distribuição, legíveis sobre o verde escuro. */
-const CORES_DISTRIBUICAO = ["#6ee7b7", "#fde68a", "#c4b5fd", "#93c5fd", "#fda4af"];
-
-/** Barra com a fatia de cada tipo de conta no total, e a legenda com os valores. */
-function Distribuicao({ grupos }: { grupos: { titulo: string; contas: Conta[] }[] }) {
-  const itens = grupos.map((g, i) => ({
-    titulo: g.titulo,
-    total: somar(g.contas),
-    cor: CORES_DISTRIBUICAO[i % CORES_DISTRIBUICAO.length]!,
-  }));
-  // Saldos negativos não ocupam espaço na barra; aparecem só na legenda.
-  const positivo = itens.reduce((soma, item) => soma + Math.max(item.total, 0), 0);
-
-  return (
-    <div className={estilos.distribuicao}>
-      {positivo > 0 && (
-        <div className={estilos.barra}>
-          {itens
-            .filter((item) => item.total > 0)
-            .map((item) => (
-              <span
-                key={item.titulo}
-                style={{ flexGrow: item.total / positivo, background: item.cor }}
-              />
-            ))}
-        </div>
-      )}
-      <ul className={estilos.legenda}>
-        {itens.map((item) => (
-          <li key={item.titulo}>
-            <span className={estilos.ponto} style={{ background: item.cor }} />
-            <span className={estilos.tipo}>{item.titulo}</span>
-            <strong>{formatarReais(item.total)}</strong>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function ContasPage() {
+export function ContasLista() {
   const { data: contas, isPending, isError, refetch } = useContas();
   const { data: instituicoes = [] } = useInstituicoes();
-  const excluir = useExcluirConta();
   const navigate = useNavigate();
-  const { message, modal } = App.useApp();
-  const [edicao, setEdicao] = useState<Edicao>(undefined);
-
-  const instituicaoDe = (id: string | null) => instituicoes.find((i) => i.id === id);
-
-  function confirmarExclusao(conta: Conta) {
-    modal.confirm({
-      title: `Excluir ${conta.nome}?`,
-      content: "Se ela já tiver lançamentos, desative em vez de excluir.",
-      okText: "Excluir",
-      okButtonProps: { danger: true },
-      cancelText: "Cancelar",
-      onOk: () =>
-        excluir.mutateAsync(conta.id).then(
-          () => message.success("Conta excluída."),
-          (erro: Error) => message.error(erro.message),
-        ),
-    });
-  }
-
-  const acoes = (
-    <>
-      <Dropdown
-        trigger={["click"]}
-        menu={{
-          items: [
-            { key: "instituicoes", icon: <BankOutlined />, label: "Instituições" },
-            { key: "formas-pagamento", icon: <CreditCardOutlined />, label: "Formas de pagamento" },
-          ],
-          onClick: ({ key }) => navigate(`/contas/${key}`),
-        }}
-      >
-        <Button size="large" className={estilos.maisAcoes}>
-          Mais ações <DownOutlined />
-        </Button>
-      </Dropdown>
-      <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => setEdicao(null)}>
-        Nova conta
-      </Button>
-    </>
-  );
 
   function conteudo() {
     if (isPending) return <Skeleton active />;
@@ -142,94 +37,55 @@ export function ContasPage() {
       );
     }
     if (contas.length === 0) {
-      return (
-        <Empty
-          className={estilos.vazio}
-          description="Cadastre suas contas bancárias, poupanças, investimentos e a carteira."
-        />
-      );
+      return <Empty className={estilos.vazio} description="Nenhuma conta cadastrada ainda." />;
     }
 
-    const ativas = contas.filter((c) => c.ativa);
-    const grupos = agrupar(contas);
-    return (
-      <>
-        <section className={estilos.destaque}>
-          <span className={estilos.rotulo}>Saldo total</span>
-          <strong className={estilos.total}>{formatarReais(somar(ativas))}</strong>
-          <span className={estilos.nota}>
-            {ativas.length === 1
-              ? "Saldo inicial da única conta ativa"
-              : `Soma dos saldos iniciais das ${ativas.length} contas ativas`}
-          </span>
-          <Distribuicao grupos={grupos.filter((g) => g.titulo !== "Inativas")} />
-        </section>
-
-        {grupos.map((grupo) => (
-          <GrupoLista
-            key={grupo.titulo}
-            titulo={grupo.titulo}
-            total={<Valor centavos={somar(grupo.contas)} />}
-          >
-            {grupo.contas.map((conta) => {
-              const instituicao = instituicaoDe(conta.instituicaoId);
-              return (
-                <ItemLista
-                  key={conta.id}
-                  inativo={!conta.ativa}
-                  aoAbrir={() => setEdicao(conta)}
-                  sigla={
-                    instituicao ? (
-                      <Sigla nome={instituicao.nome} ispb={instituicao.ispb} />
-                    ) : (
-                      <Sigla nome={conta.nome} icone={ICONES_TIPO_CONTA[conta.tipo]} />
-                    )
-                  }
-                  titulo={conta.nome}
-                  subtitulo={instituicao?.nome ?? NOMES_TIPO_CONTA[conta.tipo]}
-                  valor={<Valor centavos={conta.saldoInicial} />}
-                  acoes={
-                    <Dropdown
-                      trigger={["click"]}
-                      menu={{
-                        items: [
-                          { key: "editar", icon: <EditOutlined />, label: "Editar" },
-                          {
-                            key: "excluir",
-                            icon: <DeleteOutlined />,
-                            label: "Excluir",
-                            danger: true,
-                          },
-                        ],
-                        onClick: ({ key }) =>
-                          key === "editar" ? setEdicao(conta) : confirmarExclusao(conta),
-                      }}
-                    >
-                      <Button
-                        type="text"
-                        icon={<MoreOutlined />}
-                        aria-label={`Ações de ${conta.nome}`}
-                      />
-                    </Dropdown>
-                  }
-                />
-              );
-            })}
-          </GrupoLista>
-        ))}
-      </>
-    );
+    return agrupar(contas).map((grupo) => (
+      <GrupoLista
+        key={grupo.titulo}
+        titulo={grupo.titulo}
+        total={<Valor centavos={somar(grupo.contas)} />}
+      >
+        {grupo.contas.map((conta) => {
+          const instituicao = instituicoes.find((i) => i.id === conta.instituicaoId);
+          return (
+            <ItemLista
+              key={conta.id}
+              inativo={!conta.ativa}
+              aoAbrir={() => navigate(`${LISTA}/${conta.id}`)}
+              sigla={
+                instituicao ? (
+                  <Sigla nome={instituicao.nome} ispb={instituicao.ispb} />
+                ) : (
+                  <Sigla nome={conta.nome} icone={ICONES_TIPO_CONTA[conta.tipo]} />
+                )
+              }
+              titulo={conta.nome}
+              subtitulo={instituicao?.nome ?? NOMES_TIPO_CONTA[conta.tipo]}
+              valor={<Valor centavos={conta.saldoInicial} />}
+            />
+          );
+        })}
+      </GrupoLista>
+    ));
   }
 
   return (
     <>
-      <CabecalhoPagina
-        titulo="Contas"
-        descricao="Bancos, carteira e investimentos: tudo o que você tem, com o saldo de cada um."
-        acoes={acoes}
+      <BarraLista
+        descricao="Contas bancárias, poupanças, investimentos e a carteira, com o saldo de cada uma."
+        acao={
+          <Button
+            type="primary"
+            size="large"
+            icon={<PlusOutlined />}
+            onClick={() => navigate(`${LISTA}/nova`)}
+          >
+            Nova conta
+          </Button>
+        }
       />
       {conteudo()}
-      {edicao !== undefined && <ContaModal conta={edicao} onFechar={() => setEdicao(undefined)} />}
     </>
   );
 }

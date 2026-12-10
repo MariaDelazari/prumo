@@ -1,20 +1,21 @@
-import { DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
+import { PlusOutlined } from "@ant-design/icons";
 import {
   type FormaPagamento,
   NOMES_TIPO_FORMA_PAGAMENTO,
   TIPOS_FORMA_PAGAMENTO,
   type UsoFormaPagamento,
 } from "@prumo/shared";
-import { App, Button, Dropdown, Empty, Result, Skeleton } from "antd";
-import { useState } from "react";
-import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
+import { Button, Empty, Result, Skeleton } from "antd";
+import { useNavigate } from "react-router";
+import { BarraLista } from "../../components/BarraLista.tsx";
 import { GrupoLista, ItemLista } from "../../components/Lista.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
 import { useContas } from "../contas/api.ts";
-import { useExcluirFormaPagamento, useFormasPagamento } from "./api.ts";
-import { FormaPagamentoModal } from "./FormaPagamentoModal.tsx";
-import estilos from "./FormasPagamentoPage.module.css";
+import { useFormasPagamento } from "./api.ts";
+import estilos from "./FormasPagamentoLista.module.css";
 import { CORES_FORMA_PAGAMENTO, ICONES_FORMA_PAGAMENTO } from "./tipos.tsx";
+
+const LISTA = "/configuracoes/formas-pagamento";
 
 /** Rótulo curto do uso, mostrado à direita da linha. */
 const ROTULO_USO: Record<UsoFormaPagamento, string> = {
@@ -23,15 +24,10 @@ const ROTULO_USO: Record<UsoFormaPagamento, string> = {
   ambos: "Pagar e receber",
 };
 
-/** undefined: modal fechado; null: nova forma; objeto: edição. */
-type Edicao = FormaPagamento | null | undefined;
-
-export function FormasPagamentoPage() {
+export function FormasPagamentoLista() {
   const { data: formas, isPending, isError, refetch } = useFormasPagamento();
   const { data: contas = [] } = useContas();
-  const excluir = useExcluirFormaPagamento();
-  const { message, modal } = App.useApp();
-  const [edicao, setEdicao] = useState<Edicao>(undefined);
+  const navigate = useNavigate();
 
   /** Tipo (se o nome não o repetir), conta e situação. */
   function descricao(forma: FormaPagamento): string {
@@ -39,21 +35,6 @@ export function FormasPagamentoPage() {
     const conta = contas.find((c) => c.id === forma.contaId);
     const partes = [forma.nome === tipo ? null : tipo, conta?.nome, forma.ativa ? null : "Inativa"];
     return partes.filter(Boolean).join(" · ");
-  }
-
-  function confirmarExclusao(forma: FormaPagamento) {
-    modal.confirm({
-      title: `Excluir ${forma.nome}?`,
-      content: "Se ela já tiver sido usada, desative em vez de excluir.",
-      okText: "Excluir",
-      okButtonProps: { danger: true },
-      cancelText: "Cancelar",
-      onOk: () =>
-        excluir.mutateAsync(forma.id).then(
-          () => message.success("Forma de pagamento excluída."),
-          (erro: Error) => message.error(erro.message),
-        ),
-    });
   }
 
   function conteudo() {
@@ -71,17 +52,8 @@ export function FormasPagamentoPage() {
       return (
         <Empty
           className={estilos.vazio}
-          description="Cadastre como você paga e recebe, ligado à conta de cada banco: PIX Nubank, Boleto Sicredi, dinheiro da carteira..."
-        >
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => setEdicao(null)}
-          >
-            Cadastrar a primeira
-          </Button>
-        </Empty>
+          description="Nenhuma forma de pagamento cadastrada ainda."
+        />
       );
     }
     // Na ordem dos tipos (Dinheiro, PIX, Débito...) e, dentro de cada um, por nome.
@@ -96,7 +68,7 @@ export function FormasPagamentoPage() {
           <ItemLista
             key={forma.id}
             inativo={!forma.ativa}
-            aoAbrir={() => setEdicao(forma)}
+            aoAbrir={() => navigate(`${LISTA}/${forma.id}`)}
             sigla={
               <Sigla
                 nome={forma.nome}
@@ -107,21 +79,6 @@ export function FormasPagamentoPage() {
             titulo={forma.nome}
             subtitulo={descricao(forma)}
             valor={<span className={estilos.uso}>{ROTULO_USO[forma.uso]}</span>}
-            acoes={
-              <Dropdown
-                trigger={["click"]}
-                menu={{
-                  items: [
-                    { key: "editar", icon: <EditOutlined />, label: "Editar" },
-                    { key: "excluir", icon: <DeleteOutlined />, label: "Excluir", danger: true },
-                  ],
-                  onClick: ({ key }) =>
-                    key === "editar" ? setEdicao(forma) : confirmarExclusao(forma),
-                }}
-              >
-                <Button type="text" icon={<MoreOutlined />} aria-label={`Ações de ${forma.nome}`} />
-              </Dropdown>
-            }
           />
         ))}
       </GrupoLista>
@@ -130,25 +87,20 @@ export function FormasPagamentoPage() {
 
   return (
     <>
-      <CabecalhoPagina
-        voltar={{ para: "/contas", rotulo: "Contas" }}
-        titulo="Formas de pagamento"
-        descricao="Como o dinheiro sai e entra: PIX, cartão, boleto e dinheiro vivo."
-        acoes={
+      <BarraLista
+        descricao="Como o dinheiro sai e entra: PIX, boleto, cartão, dinheiro. Cada forma é ligada à conta do banco e pronta para integrações futuras."
+        acao={
           <Button
             type="primary"
             size="large"
             icon={<PlusOutlined />}
-            onClick={() => setEdicao(null)}
+            onClick={() => navigate(`${LISTA}/nova`)}
           >
             Nova forma de pagamento
           </Button>
         }
       />
       {conteudo()}
-      {edicao !== undefined && (
-        <FormaPagamentoModal forma={edicao} onFechar={() => setEdicao(undefined)} />
-      )}
     </>
   );
 }

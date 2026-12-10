@@ -46,6 +46,11 @@
   border-inline-end: none !important;
 }
 
+.menuRodape {
+  margin-bottom: 12px;
+  border-inline-end: none !important;
+}
+
 /* Cartão da conta, no pé do menu. */
 .conta {
   display: flex;

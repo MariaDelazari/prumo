@@ -1,10 +1,4 @@
-import {
-  HomeOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  TagsOutlined,
-  WalletOutlined,
-} from "@ant-design/icons";
+import { HomeOutlined, LogoutOutlined, MenuOutlined, SettingOutlined } from "@ant-design/icons";
 import { Avatar, Button, Drawer, Grid, Menu, Tooltip, Typography } from "antd";
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
@@ -13,20 +7,12 @@ import { Marca } from "../components/Marca.tsx";
 import { useLogout, useSessao } from "../features/auth/api.ts";
 import estilos from "./Layout.module.css";
 
-const ITENS_MENU = [
-  { key: "/", icon: <HomeOutlined />, label: "Início" },
-  {
-    type: "group" as const,
-    label: "Cadastros",
-    children: [
-      // Cadastros auxiliares (ex.: instituições) ficam em "Mais ações" da tela de contexto.
-      { key: "/contas", icon: <WalletOutlined />, label: "Contas" },
-      { key: "/categorias", icon: <TagsOutlined />, label: "Categorias" },
-    ],
-  },
-];
+/** O dia a dia; os cadastros ficam em Configurações, no pé do menu. */
+const ITENS_MENU = [{ key: "/", icon: <HomeOutlined />, label: "Início" }];
 
-/** "/contas/instituicoes" mantém "Contas" destacado no menu. */
+const ITENS_RODAPE = [{ key: "/configuracoes", icon: <SettingOutlined />, label: "Configurações" }];
+
+/** "/configuracoes/contas/123" mantém "Configurações" destacado no menu. */
 function menuAtivo(pathname: string): string {
   return pathname === "/" ? "/" : `/${pathname.split("/")[1]}`;
 }
@@ -88,17 +74,20 @@ function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
         <span className={estilos.nome}>Prumo</span>
       </div>
 
-      <Menu
-        theme="dark"
-        mode="inline"
-        selectedKeys={[menuAtivo(pathname)]}
-        items={ITENS_MENU}
-        className={estilos.menu}
-        onClick={({ key }) => {
-          aoNavegar();
-          navigate(key);
-        }}
-      />
+      {[ITENS_MENU, ITENS_RODAPE].map((itens, i) => (
+        <Menu
+          key={i}
+          theme="dark"
+          mode="inline"
+          selectedKeys={[menuAtivo(pathname)]}
+          items={itens}
+          className={i === 0 ? estilos.menu : estilos.menuRodape}
+          onClick={({ key }) => {
+            aoNavegar();
+            navigate(key);
+          }}
+        />
+      ))}
 
       <div className={estilos.conta}>
         <Avatar className={estilos.avatar}>{email.charAt(0).toUpperCase()}</Avatar>

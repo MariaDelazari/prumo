@@ -1,18 +1,19 @@
 import { type Instituicao, type InstituicaoInput, instituicaoSchema } from "@prumo/shared";
 import { useQuery } from "@tanstack/react-query";
-import { App, Form, Input, Modal, Select, Switch } from "antd";
+import { App, Form, Input, Select, Switch } from "antd";
 import { Sigla } from "../../components/Sigla.tsx";
 import { carregarBancos, logoDoBanco } from "../../lib/bancos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useSalvarInstituicao } from "./api.ts";
-import estilos from "./InstituicaoModal.module.css";
+import estilos from "./InstituicaoFormulario.module.css";
 
 interface Props {
+  /** Id do <Form>, para o botão Salvar de fora (página ou janela) enviá-lo. */
+  id: string;
   /** Instituição em edição; null para cadastrar uma nova. */
   instituicao: Instituicao | null;
-  onFechar: () => void;
-  /** Chamado com a instituição salva (ex.: para selecioná-la no cadastro de conta). */
-  aoSalvar?: (instituicao: Instituicao) => void;
+  /** Chamado com a instituição salva (ex.: para voltar à lista ou selecioná-la numa conta). */
+  aoSalvar: (instituicao: Instituicao) => void;
 }
 
 /** Busca sem diferenciar maiúsculas nem acentos: "itau" encontra "Itaú". */
@@ -33,7 +34,7 @@ function relevancia(opcao: { busca: string; temLogo: boolean }, texto: string): 
   return posicao * 2 + (opcao.temLogo ? 0 : 1);
 }
 
-export function InstituicaoModal({ instituicao, onFechar, aoSalvar }: Props) {
+export function InstituicaoFormulario({ id, instituicao, aoSalvar }: Props) {
   const [form] = Form.useForm<InstituicaoInput>();
   const salvar = useSalvarInstituicao();
   const { message } = App.useApp();
@@ -63,8 +64,7 @@ export function InstituicaoModal({ instituicao, onFechar, aoSalvar }: Props) {
       {
         onSuccess: (salva) => {
           message.success(instituicao ? "Instituição atualizada." : "Instituição cadastrada.");
-          aoSalvar?.(salva);
-          onFechar();
+          aoSalvar(salva);
         },
         onError: (erro) => message.error(erro.message),
       },
@@ -72,56 +72,47 @@ export function InstituicaoModal({ instituicao, onFechar, aoSalvar }: Props) {
   }
 
   return (
-    <Modal
-      open
-      title={instituicao ? "Editar instituição" : "Nova instituição"}
-      okText="Salvar"
-      cancelText="Cancelar"
-      confirmLoading={salvar.isPending}
-      onOk={() => form.submit()}
-      onCancel={onFechar}
+    <Form
+      id={id}
+      form={form}
+      layout="vertical"
+      requiredMark={false}
+      initialValues={instituicao ?? { nome: "", ispb: null, ativa: true }}
+      onFinish={enviar}
     >
-      <Form
-        form={form}
-        layout="vertical"
-        requiredMark={false}
-        style={{ marginTop: 20 }}
-        initialValues={instituicao ?? { nome: "", ispb: null, ativa: true }}
-        onFinish={enviar}
+      <Form.Item
+        label="Banco"
+        name="ispb"
+        extra="Escolha da lista oficial do Banco Central para usar o logo. Se não encontrar, deixe em branco e preencha só o nome."
       >
-        <Form.Item
-          label="Banco"
-          name="ispb"
-          extra="Escolha da lista oficial do Banco Central para usar o logo. Se não encontrar, deixe em branco e preencha só o nome."
-        >
-          <Select
-            showSearch
-            allowClear
-            autoFocus
-            loading={bancos.isPending}
-            placeholder="Busque pelo nome ou número do banco"
-            options={opcoes}
-            filterOption={(texto, opcao) => opcao?.busca.includes(normalizar(texto)) ?? false}
-            filterSort={(a, b, { searchValue }) =>
-              relevancia(a, searchValue) - relevancia(b, searchValue)
-            }
-            notFoundContent={bancos.isError ? "Não foi possível carregar a lista." : undefined}
-            optionRender={({ data }) => (
-              <span className={estilos.opcao}>
-                <Sigla nome={data.label} ispb={data.value} />
-                <span>{data.label}</span>
-                {data.compe && <span className={estilos.compe}>{data.compe}</span>}
-              </span>
-            )}
-            onChange={(_ispb, opcao) => {
-              // Preenche o nome com o do banco escolhido; ele continua editável.
-              if (opcao && !Array.isArray(opcao)) form.setFieldValue("nome", opcao.label);
-            }}
-          />
-        </Form.Item>
-        <Form.Item label="Nome" name="nome">
-          <Input maxLength={100} placeholder="Ex.: Nubank, Itaú, Corretora X" />
-        </Form.Item>
+        <Select
+          showSearch
+          allowClear
+          loading={bancos.isPending}
+          placeholder="Busque pelo nome ou número do banco"
+          options={opcoes}
+          filterOption={(texto, opcao) => opcao?.busca.includes(normalizar(texto)) ?? false}
+          filterSort={(a, b, { searchValue }) =>
+            relevancia(a, searchValue) - relevancia(b, searchValue)
+          }
+          notFoundContent={bancos.isError ? "Não foi possível carregar a lista." : undefined}
+          optionRender={({ data }) => (
+            <span className={estilos.opcao}>
+              <Sigla nome={data.label} ispb={data.value} />
+              <span>{data.label}</span>
+              {data.compe && <span className={estilos.compe}>{data.compe}</span>}
+            </span>
+          )}
+          onChange={(_ispb, opcao) => {
+            // Preenche o nome com o do banco escolhido; ele continua editável.
+            if (opcao && !Array.isArray(opcao)) form.setFieldValue("nome", opcao.label);
+          }}
+        />
+      </Form.Item>
+      <Form.Item label="Nome" name="nome">
+        <Input maxLength={100} placeholder="Ex.: Nubank, Itaú, Corretora X" />
+      </Form.Item>
+      {instituicao && (
         <Form.Item
           label="Ativa"
           name="ativa"
@@ -130,7 +121,7 @@ export function InstituicaoModal({ instituicao, onFechar, aoSalvar }: Props) {
         >
           <Switch />
         </Form.Item>
-      </Form>
-    </Modal>
+      )}
+    </Form>
   );
 }

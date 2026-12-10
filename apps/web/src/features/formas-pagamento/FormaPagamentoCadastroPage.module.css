@@ -1,7 +1,3 @@
-.formulario {
-  margin-top: 20px;
-}
-
 .linha {
   display: grid;
   grid-template-columns: 1fr 1fr;
