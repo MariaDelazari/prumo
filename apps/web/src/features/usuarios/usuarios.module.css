@@ -114,3 +114,46 @@
     grid-template-columns: 1fr;
   }
 }
+
+.senhaGerada {
+  display: flex;
+  gap: 8px;
+}
+
+.senhaGerada > :first-child {
+  flex: 1;
+}
+
+.criado {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.criado p {
+  margin: 0;
+}
+
+.criado dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--cor-fundo);
+}
+
+.criado dt {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.criado dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.criado code {
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}

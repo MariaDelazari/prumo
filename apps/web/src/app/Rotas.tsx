@@ -89,6 +89,10 @@ const OrcamentoPage = pagina(
   () => import("../features/orcamentos/OrcamentoPage.tsx"),
   "OrcamentoPage",
 );
+const UsuarioCadastroPage = pagina(
+  () => import("../features/usuarios/UsuarioCadastroPage.tsx"),
+  "UsuarioCadastroPage",
+);
 const GruposPage = pagina(() => import("../features/usuarios/GruposPage.tsx"), "GruposPage");
 const GrupoCadastroPage = pagina(
   () => import("../features/usuarios/GrupoCadastroPage.tsx"),
@@ -161,6 +165,7 @@ export function Rotas() {
             <Route path="configuracoes/subcategorias/:id" element={<SubcategoriaCadastroPage />} />
             <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
             <Route path="configuracoes/usuarios/grupos" element={<GruposPage />} />
+            <Route path="configuracoes/usuarios/:id" element={<UsuarioCadastroPage />} />
             <Route path="configuracoes/usuarios/grupos/:id" element={<GrupoCadastroPage />} />
           </Route>
         </Route>

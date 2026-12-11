@@ -1,6 +1,6 @@
-import { type Grupo, type Usuario, usuarioEdicaoSchema, usuarioSchema } from "@prumo/shared";
-import { App, Button, Form, Input, Modal, Select, Switch } from "antd";
-import { ShieldCheck } from "lucide-react";
+import { type Grupo, type Usuario, usuarioSchema } from "@prumo/shared";
+import { App, Button, Form, Input, Modal, Select } from "antd";
+import { Copy, ShieldCheck, Zap } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -12,10 +12,13 @@ import {
   useAvisosSituacao,
 } from "../../components/TabelaCadastro.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
+import { gerarSenha } from "../../lib/senha.ts";
 import { useSessao } from "../auth/api.ts";
 import { useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
 import { LISTA_GRUPOS } from "./GruposPage.tsx";
 import estilos from "./usuarios.module.css";
+
+const LISTA = "/configuracoes/usuarios";
 
 /** A tabela pinta de cinza as linhas com `ativa: false`. */
 type Linha = Usuario & { ativa: boolean };
@@ -28,8 +31,7 @@ export function UsuariosAba() {
   const salvar = useSalvarUsuario();
   const avisos = useAvisosSituacao();
   const [busca, setBusca] = useState("");
-  // null: fechada; "novo": cadastro; um usuário: edição.
-  const [janela, setJanela] = useState<Usuario | "novo" | null>(null);
+  const [rapido, setRapido] = useState(false);
   const navigate = useNavigate();
 
   const nomeDoGrupo = (id: string) => grupos.find((g) => g.id === id)?.nome ?? "";
@@ -43,11 +45,16 @@ export function UsuariosAba() {
       <TabelaCadastro<Linha>
         busca={{ valor: busca, aoMudar: setBusca, placeholder: "Buscar usuário" }}
         acoes={
-          <Button icon={<ShieldCheck aria-hidden />} onClick={() => navigate(LISTA_GRUPOS)}>
-            Grupos de permissões
-          </Button>
+          <>
+            <Button icon={<ShieldCheck aria-hidden />} onClick={() => navigate(LISTA_GRUPOS)}>
+              Grupos de permissões
+            </Button>
+            <Button icon={<Zap aria-hidden />} onClick={() => setRapido(true)}>
+              Cadastro rápido
+            </Button>
+          </>
         }
-        novo={{ rotulo: "Novo usuário", aoClicar: () => setJanela("novo") }}
+        novo={{ rotulo: "Novo usuário", aoClicar: () => navigate(`${LISTA}/novo`) }}
         dados={linhas}
         erro={
           isError
@@ -56,7 +63,7 @@ export function UsuariosAba() {
         }
         vazio="Nenhum usuário cadastrado."
         contagem={["usuário", "usuários"]}
-        aoAbrir={setJanela}
+        aoAbrir={(u) => navigate(`${LISTA}/${u.id}`)}
         colunas={[
           {
             title: "Usuário",
@@ -78,127 +85,140 @@ export function UsuariosAba() {
             render: (_, u) => (u.doisFatores ? "Ativo" : "—"),
           },
           ...colunasSituacao<Linha>({
-            aoEditar: setJanela,
+            aoEditar: (u) => navigate(`${LISTA}/${u.id}`),
             aoAlternarAtiva: (u, ativo) =>
               salvar.mutate(
                 {
                   id: u.id,
-                  dados: { nome: u.nome, email: u.email, senha: null, grupoId: u.grupoId, ativo },
+                  // Manda tudo: o que não vier (apelido, telefone...) seria apagado.
+                  dados: {
+                    nome: u.nome,
+                    apelido: u.apelido,
+                    telefone: u.telefone,
+                    nascimento: u.nascimento,
+                    email: u.email,
+                    senha: null,
+                    grupoId: u.grupoId,
+                    ativo,
+                  },
                 },
                 avisos(ativo),
               ),
           }),
         ]}
       />
-      {janela && (
-        <JanelaUsuario
-          usuario={janela === "novo" ? null : janela}
-          grupos={grupos}
-          aoFechar={() => setJanela(null)}
-        />
-      )}
+      {rapido && <CadastroRapido grupos={grupos} aoFechar={() => setRapido(false)} />}
     </>
   );
 }
 
-interface Valores {
+interface ValoresRapido {
   nome: string;
   email: string;
-  senha: string;
-  grupoId: string;
-  ativo: boolean;
+  grupoId?: string;
 }
 
-function JanelaUsuario(props: { usuario: Usuario | null; grupos: Grupo[]; aoFechar: () => void }) {
-  const { usuario, grupos, aoFechar } = props;
-  const [form] = Form.useForm<Valores>();
+/**
+ * Cadastro rápido: só nome, e-mail e grupo. A senha é gerada e aparece no fim, para copiar
+ * e mandar para a pessoa (que troca depois no Perfil).
+ */
+function CadastroRapido(props: { grupos: Grupo[]; aoFechar: () => void }) {
+  const { grupos, aoFechar } = props;
+  const [form] = Form.useForm<ValoresRapido>();
   const { data: eu } = useSessao();
   const salvar = useSalvarUsuario();
   const { message } = App.useApp();
-  const souEu = usuario?.id === eu?.id;
+  const [criado, setCriado] = useState<{ nome: string; email: string; senha: string } | null>(null);
 
-  function enviar(valores: Valores) {
-    const aoConcluir = {
-      onSuccess: () => {
-        message.success(usuario ? "Usuário atualizado." : "Usuário cadastrado.");
-        aoFechar();
+  function enviar(v: ValoresRapido) {
+    const senha = gerarSenha();
+    const dados = validarFormulario(form, usuarioSchema, { ...v, senha, ativo: true });
+    if (!dados) return;
+    salvar.mutate(
+      { dados },
+      {
+        onSuccess: () => setCriado({ nome: dados.nome, email: dados.email, senha }),
+        onError: (erro) => message.error(erro.message),
       },
-      onError: (erro: Error) => message.error(erro.message),
-    };
-    if (usuario) {
-      const dados = validarFormulario(form, usuarioEdicaoSchema, {
-        ...valores,
-        senha: valores.senha || null,
-      });
-      if (dados) salvar.mutate({ id: usuario.id, dados }, aoConcluir);
-    } else {
-      const dados = validarFormulario(form, usuarioSchema, valores);
-      if (dados) salvar.mutate({ dados }, aoConcluir);
-    }
+    );
   }
+
+  const copiar = (texto: string) =>
+    void navigator.clipboard.writeText(texto).then(() => message.success("Copiado."));
 
   return (
     <Modal
       open
-      title={usuario ? "Editar usuário" : "Novo usuário"}
-      okText="Salvar"
-      cancelText="Cancelar"
-      onOk={form.submit}
+      title={criado ? "Usuário cadastrado" : "Cadastro rápido"}
       onCancel={aoFechar}
-      confirmLoading={salvar.isPending}
       destroyOnHidden
+      footer={
+        criado ? (
+          <Button type="primary" onClick={aoFechar}>
+            Pronto
+          </Button>
+        ) : (
+          <>
+            <Button onClick={aoFechar}>Cancelar</Button>
+            <Button type="primary" loading={salvar.isPending} onClick={form.submit}>
+              Cadastrar
+            </Button>
+          </>
+        )
+      }
     >
-      <Form<Valores>
-        form={form}
-        layout="vertical"
-        requiredMark={false}
-        className={estilos.formulario}
-        initialValues={{
-          nome: usuario?.nome ?? "",
-          email: usuario?.email ?? "",
-          senha: "",
-          grupoId: usuario?.grupoId,
-          ativo: usuario?.ativo ?? true,
-        }}
-        onFinish={enviar}
-      >
-        <Form.Item label="Nome" name="nome">
-          <Input autoFocus maxLength={100} />
-        </Form.Item>
-        <Form.Item label="E-mail (usado no login)" name="email">
-          <Input type="email" autoComplete="off" />
-        </Form.Item>
-        <Form.Item
-          label={usuario ? "Nova senha" : "Senha inicial"}
-          name="senha"
-          extra={
-            usuario
-              ? "Deixe em branco para manter. Preenchida, a pessoa sai de todos os aparelhos."
-              : "A pessoa pode trocar depois em Configurações › Segurança."
-          }
+      {criado ? (
+        <div className={estilos.criado}>
+          <p>
+            Passe estes dados para <strong>{criado.nome}</strong>. A senha não aparece de novo: ela
+            troca depois no Perfil.
+          </p>
+          <dl>
+            <div>
+              <dt>E-mail</dt>
+              <dd>{criado.email}</dd>
+            </div>
+            <div>
+              <dt>Senha</dt>
+              <dd>
+                <code>{criado.senha}</code>
+              </dd>
+            </div>
+          </dl>
+          <Button
+            icon={<Copy aria-hidden />}
+            onClick={() => copiar(`E-mail: ${criado.email}\nSenha: ${criado.senha}`)}
+          >
+            Copiar e-mail e senha
+          </Button>
+        </div>
+      ) : (
+        <Form<ValoresRapido>
+          form={form}
+          layout="vertical"
+          requiredMark={false}
+          className={estilos.formulario}
+          onFinish={enviar}
         >
-          <Input.Password autoComplete="new-password" />
-        </Form.Item>
-        <Form.Item
-          label="Grupo de permissões"
-          name="grupoId"
-          extra={souEu ? "Você não pode trocar o seu próprio grupo." : undefined}
-        >
-          <Select
-            disabled={souEu}
-            placeholder="Selecione"
-            options={grupos.map((g) => ({
-              value: g.id,
-              label: g.administrador ? `${g.nome} (acesso total)` : g.nome,
-              // Só um administrador dá acesso total.
-              disabled: g.administrador && !eu?.administrador,
-            }))}
-          />
-        </Form.Item>
-        <Form.Item label="Ativo" name="ativo" valuePropName="checked">
-          <Switch disabled={souEu} />
-        </Form.Item>
-      </Form>
+          <Form.Item label="Nome" name="nome">
+            <Input autoFocus maxLength={100} />
+          </Form.Item>
+          <Form.Item label="E-mail (usado no login)" name="email">
+            <Input type="email" autoComplete="off" />
+          </Form.Item>
+          <Form.Item label="Grupo de permissões" name="grupoId">
+            <Select
+              placeholder="Selecione"
+              options={grupos.map((g) => ({
+                value: g.id,
+                label: g.administrador ? `${g.nome} (acesso total)` : g.nome,
+                disabled: g.administrador && !eu?.administrador,
+              }))}
+            />
+          </Form.Item>
+          <p className={estilos.explicacao}>A senha é gerada na hora e aparece ao cadastrar.</p>
+        </Form>
+      )}
     </Modal>
   );
 }
