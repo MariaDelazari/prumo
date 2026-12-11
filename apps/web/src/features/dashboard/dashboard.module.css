@@ -1,15 +1,213 @@
-/* Resumo do mês e próximos vencimentos lado a lado; no celular, um embaixo do outro. */
+/*
+ * Três colunas no computador, duas em telas médias e uma no celular. Os cartões de uma
+ * mesma linha ficam com a mesma altura e a grade encaixa os menores (sem buracos no meio).
+ */
 .grade {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
+}
+
+.grade > div {
+  display: flex;
+  min-width: 0;
+}
+
+.grade > div > section {
+  flex: 1;
+}
+
+/* Painel que não tem o que mostrar (ex.: sem metas) não ocupa lugar. */
+.grade > div:empty {
+  display: none;
+}
+
+.largo {
+  grid-column: span 2;
+}
+
+@media (min-width: 1281px) {
+  .fim3largo {
+    grid-column: span 2;
+  }
+
+  .fim3cheio {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1280px) {
+  .grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1280px) {
+  .fim2cheio {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 900px) {
   .grade {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .largo {
+    grid-column: auto;
+  }
+}
+
+/* Avisos do sino, abertos no topo. */
+.atencao {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #f59e0b55;
+  border-radius: 12px;
+  background: #f59e0b14;
+  color: var(--cor-texto);
+}
+
+.avisoAlerta {
+  border-color: #f43f5e55;
+  background: #f43f5e14;
+}
+
+.aviso svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: #f59e0b;
+}
+
+.avisoAlerta svg {
+  color: #f43f5e;
+}
+
+.avisoInfo {
+  border-color: #10b98155;
+  background: #10b98114;
+}
+
+.avisoInfo svg {
+  color: #10b981;
+}
+
+.aviso span {
+  display: grid;
+  gap: 2px;
+}
+
+.aviso small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.aviso:hover {
+  color: var(--cor-texto);
+  filter: brightness(1.1);
+}
+
+.totaisPessoas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.totaisPessoas div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cor-fundo);
+}
+
+.totaisPessoas small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.totaisPessoas strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.listaPessoas,
+.listaContas {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.listaPessoas li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.listaPessoas li > a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cor-texto);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listaPessoas li > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.listaPessoas svg {
+  width: 14px;
+  height: 14px;
+}
+
+.listaContas li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.listaContas li > span {
+  display: grid;
+  min-width: 0;
+}
+
+.listaContas strong,
+.listaContas small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listaContas small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.listaContas b {
+  font-variant-numeric: tabular-nums;
 }
 
 .cartao {

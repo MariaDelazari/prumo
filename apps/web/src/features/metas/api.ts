@@ -4,8 +4,9 @@ import { api } from "../../lib/http.ts";
 
 const CHAVE = ["metas"];
 
-export function useMetas() {
-  return useQuery({ queryKey: CHAVE, queryFn: () => api<Meta[]>("/metas") });
+/** `ativo: false` não busca (ex.: no Dashboard de quem não tem acesso às metas). */
+export function useMetas({ ativo = true }: { ativo?: boolean } = {}) {
+  return useQuery({ queryKey: CHAVE, queryFn: () => api<Meta[]>("/metas"), enabled: ativo });
 }
 
 function useAtualizar() {

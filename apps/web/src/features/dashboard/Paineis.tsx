@@ -189,7 +189,7 @@ export function MetasResumo() {
       <header className={estilos.cabecalho}>
         <h2>Metas</h2>
       </header>
-      {ativas.slice(0, 4).map((m) => {
+      {ativas.slice(0, 3).map((m) => {
         const parte = Math.min(100, (m.guardado / m.valorAlvo) * 100);
         return (
           <div key={m.id} className={estilos.linhaResumo}>

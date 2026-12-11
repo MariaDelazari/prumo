@@ -2,13 +2,19 @@
 
 .grade {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 20px;
-  align-items: start;
+}
+
+/* O rodapé (a dica) vai para o pé do cartão: os da mesma linha ficam alinhados. */
+.grade .rodapeCartao {
+  margin-top: auto;
 }
 
 .filtro {
+  max-width: 100%;
   margin-bottom: 16px;
+  overflow-x: auto;
 }
 
 /* ---------- Resumo do topo ---------- */
