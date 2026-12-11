@@ -10,7 +10,7 @@ import {
   PrimaryColumn,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
-import type { TipoMovimentoMeta } from "@prumo/shared";
+import type { CorCategoria, IconeCategoria, TipoMovimentoMeta } from "@prumo/shared";
 
 /** Reserva virtual: o progresso vem dos movimentos; nenhum dinheiro sai das contas. */
 @Entity("metas")
@@ -37,6 +37,17 @@ export class Meta {
 
   @Column({ type: "date", nullable: true })
   prazo: string | null;
+
+  /** Ícone e cor da caixinha (os mesmos das categorias). */
+  @Column({ type: "varchar", length: 20, default: "dinheiro" })
+  icone: IconeCategoria;
+
+  @Column({ type: "varchar", length: 20, default: "verde" })
+  cor: CorCategoria;
+
+  /** Para que é o dinheiro: aparece na caixinha para lembrar do porquê. */
+  @Column({ type: "varchar", length: 200, nullable: true })
+  motivo: string | null;
 
   @Column({ type: "boolean", default: true })
   ativa: boolean;

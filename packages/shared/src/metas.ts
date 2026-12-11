@@ -1,4 +1,5 @@
 import { centavosSchema, dataSchema } from "./dinheiro.ts";
+import { CORES_CATEGORIA, ICONES_CATEGORIA } from "./categorias.ts";
 import type { UsuarioResumo } from "./usuarios.ts";
 import { z } from "./zod.ts";
 
@@ -11,6 +12,14 @@ export const metaSchema = z
     nome: z.string().trim().min(1, "Informe o nome.").max(80),
     valorAlvo: centavosSchema.min(1, "O valor precisa ser maior que zero."),
     prazo: dataSchema.nullable(),
+    icone: z.enum(ICONES_CATEGORIA, "Escolha um ícone.").default("dinheiro"),
+    cor: z.enum(CORES_CATEGORIA, "Escolha uma cor.").default("verde"),
+    motivo: z
+      .string()
+      .trim()
+      .max(200)
+      .nullish()
+      .transform((t) => t || null),
     ativa: z.boolean(),
   })
   .strict();
@@ -32,7 +41,8 @@ export const movimentoMetaSchema = z
   })
   .strict();
 
-export type MetaInput = z.infer<typeof metaSchema>;
+export type MetaInput = z.output<typeof metaSchema>;
+export type MetaDados = z.input<typeof metaSchema>;
 export type MovimentoMetaInput = z.input<typeof movimentoMetaSchema>;
 
 /** Com quem a caixinha é compartilhada (substitui a lista inteira). */
@@ -95,6 +105,8 @@ export interface ProgressoMeta {
   necessarioPorMes: number | null;
   /** Quanto cada pessoa guardou (líquido), do maior para o menor. */
   porPessoa: { pessoa: UsuarioResumo; total: number }[];
+  /** Dia em que a caixinha passou de cada marco pela primeira vez. */
+  datasMarcos: Partial<Record<(typeof MARCOS_META)[number], string>>;
 }
 
 /** O que incentiva a guardar: marcos, sequência de meses, ritmo e previsão de chegada. */
@@ -139,6 +151,16 @@ export function progressoMeta(
   }
   const porPessoa = [...pessoas.values()].sort((a, b) => b.total - a.total);
 
+  const datasMarcos: ProgressoMeta["datasMarcos"] = {};
+  let acumulado = 0;
+  for (const m of [...meta.movimentos].sort((a, b) => a.data.localeCompare(b.data))) {
+    acumulado += liquido(m);
+    for (const marco of MARCOS_META) {
+      if (!datasMarcos[marco] && acumulado * 100 >= meta.valorAlvo * marco)
+        datasMarcos[marco] = m.data;
+    }
+  }
+
   return {
     percentual,
     falta,
@@ -149,5 +171,28 @@ export function progressoMeta(
     previsao,
     necessarioPorMes,
     porPessoa,
+    datasMarcos,
   };
+}
+
+/** Mês a mês (os últimos `meses`, até o atual): o que entrou de líquido e o total guardado. */
+export function evolucaoMeta(
+  meta: Pick<Meta, "movimentos">,
+  hoje: string,
+  meses = 12,
+): { mes: string; liquido: number; acumulado: number }[] {
+  const inicio = mesMais(hoje.slice(0, 7), -(meses - 1));
+  const ordenados = [...meta.movimentos].sort((a, b) => a.data.localeCompare(b.data));
+  // O que foi guardado antes da janela já entra no acumulado do primeiro mês.
+  let acumulado = ordenados
+    .filter((m) => m.data.slice(0, 7) < inicio)
+    .reduce((s, m) => s + liquido(m), 0);
+  return Array.from({ length: meses }, (_, i) => {
+    const mes = mesMais(inicio, i);
+    const doMes = ordenados
+      .filter((m) => m.data.slice(0, 7) === mes)
+      .reduce((s, m) => s + liquido(m), 0);
+    acumulado += doMes;
+    return { mes, liquido: doMes, acumulado };
+  });
 }

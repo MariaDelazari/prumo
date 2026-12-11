@@ -80,6 +80,11 @@ const RelatoriosPage = pagina(
   "RelatoriosPage",
 );
 const MetasPage = pagina(() => import("../features/metas/MetasPage.tsx"), "MetasPage");
+const CaixinhaPage = pagina(() => import("../features/metas/CaixinhaPage.tsx"), "CaixinhaPage");
+const MetaCadastroPage = pagina(
+  () => import("../features/metas/MetaCadastroPage.tsx"),
+  "MetaCadastroPage",
+);
 const OrcamentoPage = pagina(
   () => import("../features/orcamentos/OrcamentoPage.tsx"),
   "OrcamentoPage",
@@ -137,6 +142,9 @@ export function Rotas() {
             <Route path="relatorios" element={<RelatoriosPage />} />
             <Route path="orcamento" element={<OrcamentoPage />} />
             <Route path="metas" element={<MetasPage />} />
+            <Route path="metas/nova" element={<MetaCadastroPage />} />
+            <Route path="metas/:id" element={<CaixinhaPage />} />
+            <Route path="metas/:id/editar" element={<MetaCadastroPage />} />
             <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
             <Route path="configuracoes" element={<ConfiguracoesPage />} />
             <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
