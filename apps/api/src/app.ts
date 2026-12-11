@@ -5,6 +5,7 @@ import { env } from "./config/env.ts";
 import { dataSource } from "./database/data-source.ts";
 import { ajustesRoutes } from "./modules/ajustes/ajustes.routes.ts";
 import { anexosDoLancamentoRoutes, anexosRoutes } from "./modules/anexos/anexos.routes.ts";
+import { avisosRoutes } from "./modules/avisos/avisos.routes.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
 import { cartoesRoutes, faturasRoutes } from "./modules/cartoes/cartoes.routes.ts";
@@ -81,6 +82,7 @@ export function criarApp() {
   api.use("/metas", metasRoutes());
   api.use("/exportacao", exportacaoRoutes());
   api.use("/importacao", importacaoRoutes());
+  api.use("/avisos", avisosRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

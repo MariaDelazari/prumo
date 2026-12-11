@@ -17,3 +17,4 @@ export * from "./orcamentos.ts";
 export * from "./metas.ts";
 export * from "./anexos.ts";
 export * from "./importacao.ts";
+export * from "./avisos.ts";
