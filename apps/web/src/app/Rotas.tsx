@@ -5,6 +5,7 @@ import { AjusteCadastroPage } from "../features/ajustes/AjusteCadastroPage.tsx";
 import { RecorrenciaCadastroPage } from "../features/recorrencias/RecorrenciaCadastroPage.tsx";
 import { ImportarExtratoPage } from "../features/importacao/ImportarExtratoPage.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
+import { EsqueciSenhaPage, RecuperarSenhaPage } from "../features/auth/RecuperarSenhaPages.tsx";
 import { FaturaPage } from "../features/cartoes/FaturaPage.tsx";
 import { CategoriaCadastroPage } from "../features/categorias/CategoriaCadastroPage.tsx";
 import { SubcategoriaCadastroPage } from "../features/categorias/SubcategoriaCadastroPage.tsx";
@@ -50,7 +51,10 @@ export function Rotas() {
     <Routes>
       <Route element={<ExigirSessao logado={false} />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
       </Route>
+      {/* Fora das guardas: o link do e-mail funciona logado ou não. */}
+      <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
       <Route element={<ExigirSessao logado />}>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
