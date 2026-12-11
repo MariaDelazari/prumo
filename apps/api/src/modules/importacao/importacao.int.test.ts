@@ -106,15 +106,12 @@ describe("importação de extrato (OFX)", () => {
 
   it("criar exige categoria, e arquivo sem transações é recusado", async () => {
     const { body: transacoes } = await previa();
-    const t = transacoes[2];
+    const { idExterno, data, valor, descricao } = transacoes[2] as TransacaoExtrato;
     const sem = await api
       .post("/api/importacao/confirmar")
       .set("Idempotency-Key", randomUUID())
-      .send({
-        contaId,
-        itens: [{ ...t, jaImportada: undefined, sugestao: undefined, acao: "criar" }],
-      });
-    expect(sem.status).toBe(400);
+      .send({ contaId, itens: [{ idExterno, data, valor, descricao, acao: "criar" }] });
+    expect(sem.status).toBe(422);
     const vazio = await api
       .post(`/api/importacao/ofx?contaId=${contaId}`)
       .set("Content-Type", "application/octet-stream")
