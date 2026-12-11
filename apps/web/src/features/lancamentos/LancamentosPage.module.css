@@ -79,3 +79,9 @@
   width: 15px;
   height: 15px;
 }
+
+/* Etiqueta de situação embaixo do valor (só no celular). */
+.valor > span {
+  display: inline-block;
+  margin-top: 4px;
+}

@@ -1,5 +1,6 @@
 import {
   type Ajuste,
+  type EmprestimoFeito,
   type Fatura,
   faltaNaFatura,
   situacaoFatura,
@@ -43,7 +44,7 @@ import { useAjustes } from "../ajustes/api.ts";
 import { useRecorrencias } from "../recorrencias/api.ts";
 import { quandoRepete, situacaoRecorrencia } from "../recorrencias/descricao.ts";
 import { useTransferencias } from "../transferencias/api.ts";
-import { useParcelas } from "./api.ts";
+import { useEmprestimosFeitos, useParcelas } from "./api.ts";
 import { type AlvoBaixa, JanelaBaixa } from "./JanelaBaixa.tsx";
 import estilos from "./LancamentosPage.module.css";
 import {
@@ -63,6 +64,7 @@ type Linha =
   | (ParcelaLista & { tipo: "parcela"; ativa: boolean })
   | (Transferencia & { tipo: "transferencia"; ativa: boolean })
   | (Ajuste & { tipo: "ajuste"; ativa: boolean })
+  | (EmprestimoFeito & { tipo: "emprestimo"; ativa: boolean })
   | (Recorrencia & { tipo: "recorrencia" })
   | (Fatura & { tipo: "fatura"; ativa: boolean });
 
@@ -107,7 +109,7 @@ const FILTROS = [
   {
     chave: "emprestimos",
     rotulo: "Empréstimos",
-    aceita: (l: Linha) => ehParcela(l) && ehEmprestimo(l.natureza),
+    aceita: (l: Linha) => l.tipo === "emprestimo" || (ehParcela(l) && ehEmprestimo(l.natureza)),
   },
   { chave: "recorrentes", rotulo: "Recorrentes", aceita: () => true },
 ] as const;
@@ -175,6 +177,7 @@ export function LancamentosPage() {
   const parcelasDoMes = useParcelas({ de, ate });
   const transferencias = useTransferencias({ de, ate });
   const ajustes = useAjustes({ de, ate });
+  const emprestimos = useEmprestimosFeitos({ de, ate });
   // Vencidos não dependem do mês: tudo o que ficou para trás e segue em aberto.
   const vencidos = useParcelas({ ate: somarDias(dia, -1), pendentes: "true" });
   const faturasDoMes = useFaturas({ de, ate });
@@ -185,7 +188,11 @@ export function LancamentosPage() {
   const recorrencias = useRecorrencias();
 
   const doMes: Linha[] | undefined =
-    parcelasDoMes.data && transferencias.data && ajustes.data && faturasDoMes.data
+    parcelasDoMes.data &&
+    transferencias.data &&
+    ajustes.data &&
+    faturasDoMes.data &&
+    emprestimos.data
       ? [
           ...(deParcelas(parcelasDoMes.data) ?? []),
           ...deFaturas(faturasDoMes.data),
@@ -195,6 +202,11 @@ export function LancamentosPage() {
             ativa: !t.anuladaEm,
           })),
           ...ajustes.data.map((a) => ({ ...a, tipo: "ajuste" as const, ativa: !a.anuladaEm })),
+          ...emprestimos.data.map((e) => ({
+            ...e,
+            tipo: "emprestimo" as const,
+            ativa: !e.anuladaEm,
+          })),
         ].sort((a, b) => dataDa(a).localeCompare(dataDa(b)))
       : undefined;
   const novo = novoDoFiltro(filtro.chave);
@@ -214,7 +226,7 @@ export function LancamentosPage() {
     ? [vencidos, faturasVencidas]
     : emRecorrentes
       ? [recorrencias]
-      : [parcelasDoMes, transferencias, ajustes, faturasDoMes];
+      : [parcelasDoMes, transferencias, ajustes, faturasDoMes, emprestimos];
   const comErro = consultas.some((c) => c.isError);
   const tentarDeNovo = () => consultas.forEach((c) => c.refetch());
 
@@ -253,6 +265,12 @@ export function LancamentosPage() {
         return [`${nomeConta(l.contaOrigemId)} → ${nomeConta(l.contaDestinoId)}`];
       case "ajuste":
         return [nomeConta(l.contaId), l.justificativa];
+      case "emprestimo":
+        return [
+          l.natureza === "emprestimo_concedido"
+            ? `Saiu de ${nomeConta(l.contaId)}`
+            : `Entrou em ${nomeConta(l.contaId)}`,
+        ];
       case "recorrencia":
         return [quandoRepete(l), nomeCategoria(l.categoriaId)];
       case "fatura": {
@@ -262,7 +280,9 @@ export function LancamentosPage() {
     }
   };
   const pessoaDa = (l: Linha) =>
-    l.tipo === "parcela" || l.tipo === "recorrencia" ? nomePessoa(l.pessoaId) : "";
+    l.tipo === "parcela" || l.tipo === "recorrencia" || l.tipo === "emprestimo"
+      ? nomePessoa(l.pessoaId)
+      : "";
 
   const texto = normalizar(busca);
   const linhas = atual?.filter(
@@ -387,7 +407,7 @@ export function LancamentosPage() {
         }
         aoAbrir={(l) =>
           navigate(
-            l.tipo === "parcela"
+            l.tipo === "parcela" || l.tipo === "emprestimo"
               ? `/lancamentos/${l.lancamentoId}`
               : l.tipo === "transferencia"
                 ? `/lancamentos/transferencias/${l.id}`
@@ -458,6 +478,11 @@ export function LancamentosPage() {
                   estornado={situacaoRecorrencia(l, dia) !== "Ativa"}
                   rotulo={situacaoRecorrencia(l, dia)}
                 />
+              ) : l.tipo === "emprestimo" ? (
+                <EtiquetaMovimento
+                  estornado={!!l.anuladaEm}
+                  rotulo={l.anuladaEm ? "Cancelado" : NOMES_NATUREZA_LANCAMENTO[l.natureza]}
+                />
               ) : (
                 <EtiquetaMovimento
                   estornado={!!l.anuladaEm}
@@ -487,6 +512,10 @@ export function LancamentosPage() {
                   {ehParcela(l) && l.situacao === "parcial" && (
                     <small>Falta {formatarReais(falta(l))}</small>
                   )}
+                  {/* No celular a coluna Situação some: a etiqueta vem embaixo do valor. */}
+                  {celular && ehParcela(l) && (
+                    <EtiquetaSituacao situacao={situacaoNaTela(l, dia)} natureza={l.natureza} />
+                  )}
                 </div>
               ) : l.tipo === "fatura" ? (
                 <div className={estilos.valor}>
@@ -494,6 +523,15 @@ export function LancamentosPage() {
                   {l.pago > 0 && faltaNaFatura(l) > 0 && (
                     <small>Falta {formatarReais(faltaNaFatura(l))}</small>
                   )}
+                  {celular && <EtiquetaFatura situacao={situacaoFatura(l, dia)} />}
+                </div>
+              ) : l.tipo === "emprestimo" ? (
+                // O emprestado só sai e volta: não é despesa nem receita, valor sem cor.
+                <div className={estilos.valor}>
+                  <strong>
+                    {l.natureza === "emprestimo_concedido" ? "− " : "+ "}
+                    {formatarReais(l.valor)}
+                  </strong>
                 </div>
               ) : (
                 // Transferência e ajuste não são receita nem despesa: valor sem cor.

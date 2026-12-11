@@ -190,4 +190,21 @@ describe("empréstimos", () => {
     });
     expect(res.status).toBe(422);
   });
+
+  it("lista o dinheiro que saiu no dia do empréstimo, pelo período", async () => {
+    const criado = (await emprestimo()).body;
+    const lista = await api.get("/api/lancamentos/emprestimos?de=2026-12-01&ate=2026-12-31");
+    expect(lista.body).toEqual([
+      expect.objectContaining({
+        lancamentoId: criado.id,
+        natureza: "emprestimo_concedido",
+        contaId,
+        data: "2026-12-05",
+        valor: 100000,
+        anuladaEm: null,
+      }),
+    ]);
+    const outroMes = await api.get("/api/lancamentos/emprestimos?de=2027-01-01&ate=2027-01-31");
+    expect(outroMes.body).toEqual([]);
+  });
 });

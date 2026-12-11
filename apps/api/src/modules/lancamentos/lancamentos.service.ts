@@ -19,12 +19,13 @@ import * as cartoes from "../cartoes/cartoes.service.ts";
 import * as categorias from "../categorias/categorias.service.ts";
 import * as contas from "../contas/contas.service.ts";
 import * as formasPagamento from "../formas-pagamento/formas-pagamento.service.ts";
-import type { Movimentacao } from "../movimentacoes/movimentacao.entity.ts";
+import { Movimentacao } from "../movimentacoes/movimentacao.entity.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
 import * as pessoas from "../pessoas/pessoas.service.ts";
 import type { Recorrencia } from "../recorrencias/recorrencia.entity.ts";
 import { Lancamento } from "./lancamento.entity.ts";
 import { Parcela } from "./parcela.entity.ts";
+import { hoje } from "../../shared/datas.ts";
 
 const ENTIDADE = "lancamento";
 const VERSAO_DESATUALIZADA =
@@ -195,6 +196,30 @@ async function aplicarBaixa(
   const valorPago = await movimentacoes.totalDaParcela(manager, parcela.id);
   await manager.update(Parcela, { id: parcela.id }, { valorPago });
   return movimentacao;
+}
+
+/** Empréstimos feitos no período: o dinheiro do dia em que saiu ou entrou na conta. */
+export async function listarEmprestimos(filtro: { de?: string; ate?: string }) {
+  const consulta = dataSource
+    .createQueryBuilder(Movimentacao, "m")
+    .innerJoinAndMapOne("m.lancamento", Lancamento, "l", "l.id = m.lancamento_id")
+    .where("m.origem = 'emprestimo'")
+    .orderBy("m.data", "ASC")
+    .limit(2000);
+  if (filtro.de) consulta.andWhere("m.data >= :de", { de: filtro.de });
+  if (filtro.ate) consulta.andWhere("m.data <= :ate", { ate: filtro.ate });
+  const linhas = (await consulta.getMany()) as (Movimentacao & { lancamento: Lancamento })[];
+  return linhas.map((m) => ({
+    id: m.id,
+    lancamentoId: m.lancamento.id,
+    natureza: m.lancamento.natureza,
+    descricao: m.lancamento.descricao,
+    pessoaId: m.lancamento.pessoaId,
+    contaId: m.contaId,
+    data: m.data,
+    valor: Number(m.valor),
+    anuladaEm: m.anuladaEm?.toISOString() ?? null,
+  }));
 }
 
 export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLista[]> {
@@ -437,8 +462,6 @@ function garantirSemPerda(lancamento: Lancamento) {
     throw new AppError("Este empréstimo foi dado como perdido. Desfaça a perda antes.", 422);
   }
 }
-
-const hoje = () => new Date().toLocaleDateString("sv-SE");
 
 /**
  * Empréstimo concedido que não vai voltar. As parcelas em aberto são encerradas (o que já

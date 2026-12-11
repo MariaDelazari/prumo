@@ -249,6 +249,20 @@ export interface Lancamento {
   parcelas: (Parcela & { baixas: Baixa[] })[];
 }
 
+/** O dinheiro que saiu (emprestei) ou entrou (peguei emprestado) no dia do empréstimo. */
+export interface EmprestimoFeito {
+  /** Da movimentação do dia do empréstimo. */
+  id: string;
+  lancamentoId: string;
+  natureza: NaturezaLancamento;
+  descricao: string;
+  pessoaId: string | null;
+  contaId: string;
+  data: string;
+  valor: number;
+  anuladaEm: string | null;
+}
+
 /** Linha das listagens (a pagar, a receber...): uma parcela com o essencial do lançamento. */
 export interface ParcelaLista extends Parcela {
   lancamentoId: string;

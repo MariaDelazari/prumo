@@ -1,5 +1,7 @@
 import type {
   BaixaInput,
+  EmprestimoFeito,
+  FiltroAjustes,
   FiltroParcelas,
   Lancamento,
   LancamentoEdicaoInput,
@@ -16,6 +18,15 @@ export function useParcelas(filtro: FiltroParcelas) {
     queryKey: [...CHAVE, "parcelas", filtro],
     queryFn: () =>
       api<ParcelaLista[]>(`/lancamentos/parcelas?${new URLSearchParams(filtro).toString()}`),
+  });
+}
+
+/** O dinheiro que saiu ou entrou no dia de cada empréstimo do período. */
+export function useEmprestimosFeitos(filtro: FiltroAjustes) {
+  return useQuery({
+    queryKey: [...CHAVE, "emprestimos", filtro],
+    queryFn: () =>
+      api<EmprestimoFeito[]>(`/lancamentos/emprestimos?${new URLSearchParams(filtro).toString()}`),
   });
 }
 

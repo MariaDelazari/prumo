@@ -1,6 +1,7 @@
 import {
   baixaSchema,
   cancelamentoSchema,
+  filtroAjustesSchema,
   filtroParcelasSchema,
   lancamentoEdicaoSchema,
   lancamentoSchema,
@@ -18,6 +19,10 @@ export function lancamentosRoutes(): Router {
 
   router.get("/parcelas", async (req, res) => {
     res.json(await lancamentos.listarParcelas(filtroParcelasSchema.parse(req.query)));
+  });
+
+  router.get("/emprestimos", async (req, res) => {
+    res.json(await lancamentos.listarEmprestimos(filtroAjustesSchema.parse(req.query)));
   });
 
   router.get("/:id", async (req, res) => {
