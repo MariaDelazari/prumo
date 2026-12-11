@@ -307,6 +307,22 @@ describe("trocar a senha", () => {
   });
 });
 
+describe("aparelhos conectados", () => {
+  it("lista os aparelhos e encerra outro, mas não o atual nem o de outra pessoa", async () => {
+    const celular = await login("bia@exemplo.com", SENHA_BIA);
+    const lista = (await bia.get("/api/auth/aparelhos")).body as { id: string; atual: boolean }[];
+    expect(lista).toHaveLength(2);
+    const atual = lista.find((a) => a.atual)!;
+    const outro = lista.find((a) => !a.atual)!;
+
+    expect((await bia.delete(`/api/auth/aparelhos/${atual.id}`)).status).toBe(422);
+    expect((await maria.delete(`/api/auth/aparelhos/${outro.id}`)).status).toBe(404);
+    expect((await bia.delete(`/api/auth/aparelhos/${outro.id}`)).status).toBe(204);
+    expect((await celular.get("/api/auth/sessao")).status).toBe(401);
+    expect((await bia.get("/api/auth/sessao")).status).toBe(200);
+  });
+});
+
 describe("perfil", () => {
   it("muda o nome; trocar o e-mail pede a senha e não pode repetir", async () => {
     const nome = await bia

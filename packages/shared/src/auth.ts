@@ -56,3 +56,15 @@ export interface UsuarioSessao {
   /** Nome do grupo de permissões, para o perfil. */
   grupo: string;
 }
+
+/** Um aparelho (navegador) com a conta aberta. */
+export interface Aparelho {
+  id: string;
+  /** Ex.: "Chrome no Windows". */
+  aparelho: string;
+  ip: string | null;
+  entrouEm: string;
+  ultimoUsoEm: string;
+  /** É este aparelho. */
+  atual: boolean;
+}

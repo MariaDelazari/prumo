@@ -16,7 +16,7 @@ import { Usuario } from "./usuario.entity.ts";
 const MINUTO = 60_000;
 const DIA = 24 * 60 * MINUTO;
 
-const SESSAO_INATIVIDADE_MS = 7 * DIA;
+export const SESSAO_INATIVIDADE_MS = 7 * DIA;
 const SESSAO_DURACAO_MAXIMA_MS = 30 * DIA;
 /** Evita gravar no banco a cada requisição: o último uso é atualizado no máximo a cada 5 min. */
 const SESSAO_INTERVALO_TOQUE_MS = 5 * MINUTO;

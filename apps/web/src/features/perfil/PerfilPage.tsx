@@ -15,6 +15,7 @@ import { api } from "../../lib/http.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { CHAVE_SESSAO, useSessao } from "../auth/api.ts";
 import { SegurancaAba } from "../auth/SegurancaAba.tsx";
+import { Aparelhos } from "./Aparelhos.tsx";
 import estilos from "./PerfilPage.module.css";
 
 /** O próprio usuário: quem é, o que o grupo libera, nome e e-mail, senha e 2FA. */
@@ -62,6 +63,10 @@ export function PerfilPage() {
       </div>
 
       <SegurancaAba />
+
+      <div className={estilos.cartao}>
+        <Aparelhos />
+      </div>
     </div>
   );
 }

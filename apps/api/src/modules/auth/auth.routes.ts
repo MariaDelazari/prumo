@@ -8,6 +8,8 @@ import {
   trocarSenhaSchema,
 } from "@prumo/shared";
 import { type RequestHandler, Router } from "express";
+import { idDaRota } from "../../shared/http/params.ts";
+import * as aparelhos from "./aparelhos.ts";
 import * as authService from "./auth.service.ts";
 import * as doisFatores from "./dois-fatores.ts";
 import { autenticar, usuarioAtual } from "./autenticar.ts";
@@ -64,6 +66,15 @@ export function authRoutes(limitadorLogin: RequestHandler): Router {
   router.put("/perfil", autenticar, limitadorLogin, async (req, res) => {
     const dados = perfilSchema.parse(req.body);
     res.json({ usuario: await authService.atualizarPerfil(usuarioAtual(req).id, dados) });
+  });
+
+  router.get("/aparelhos", autenticar, async (req, res) => {
+    res.json(await aparelhos.listar(usuarioAtual(req).id, req.sessaoId ?? ""));
+  });
+
+  router.delete("/aparelhos/:id", autenticar, async (req, res) => {
+    await aparelhos.encerrar(usuarioAtual(req).id, req.sessaoId ?? "", idDaRota(req));
+    res.status(204).end();
   });
 
   router.post("/senha", autenticar, limitadorLogin, async (req, res) => {
