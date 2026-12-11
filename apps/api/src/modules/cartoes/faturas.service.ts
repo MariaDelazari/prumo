@@ -18,11 +18,9 @@ import * as lancamentos from "../lancamentos/lancamentos.service.ts";
 import type { Movimentacao } from "../movimentacoes/movimentacao.entity.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
 import { Fatura } from "./fatura.entity.ts";
+import { hoje } from "../../shared/datas.ts";
 
 const ENTIDADE = "fatura";
-
-/** Hoje no fuso do servidor (a máquina de casa). */
-const hoje = () => new Date().toLocaleDateString("sv-SE");
 
 const reais = (centavos: number) =>
   (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

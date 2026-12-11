@@ -16,13 +16,11 @@ import { Parcela } from "../lancamentos/parcela.entity.ts";
 import * as lancamentos from "../lancamentos/lancamentos.service.ts";
 import * as pessoas from "../pessoas/pessoas.service.ts";
 import { Recorrencia } from "./recorrencia.entity.ts";
+import { hoje } from "../../shared/datas.ts";
 
 const ENTIDADE = "recorrencia";
 /** Trava do banco que impede duas gerações ao mesmo tempo (ex.: dois processos da API). */
 const TRAVA_GERACAO = 7_340_001;
-
-/** Hoje no fuso do servidor (a máquina de casa), no formato da API. */
-const hoje = () => new Date().toLocaleDateString("sv-SE");
 
 function paraResposta(r: Recorrencia, proxima: string | null): RecorrenciaResposta {
   const { id, natureza, descricao, categoriaId, pessoaId, classificacao, observacao, valor } = r;

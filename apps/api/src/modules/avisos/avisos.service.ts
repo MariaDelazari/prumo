@@ -3,11 +3,10 @@ import * as faturas from "../cartoes/faturas.service.ts";
 import * as categorias from "../categorias/categorias.service.ts";
 import * as lancamentos from "../lancamentos/lancamentos.service.ts";
 import * as orcamentos from "../orcamentos/orcamentos.service.ts";
+import { hoje } from "../../shared/datas.ts";
 
 const DIAS_ANTES = 3;
 
-/** Hoje no fuso do servidor (a máquina de casa). */
-const hoje = () => new Date().toLocaleDateString("sv-SE");
 const somarDias = (iso: string, dias: number) =>
   new Date(Date.parse(iso) + dias * 86_400_000).toISOString().slice(0, 10);
 const reais = (centavos: number) =>
