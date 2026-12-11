@@ -3,6 +3,7 @@ import {
   type Lancamento,
   lancamentoEdicaoSchema,
   lancamentoSchema,
+  recorrenciaSchema,
   MAXIMO_PARCELAS,
   ehEmprestimo,
   faturaDaCompra,
@@ -31,6 +32,14 @@ import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useContas } from "../contas/api.ts";
+import { useCriarRecorrencia } from "../recorrencias/api.ts";
+import {
+  aoMudarFrequencia,
+  CamposRepeticao,
+  dadosRepeticao,
+  REPETICAO_INICIAL,
+  type ValoresRepeticao,
+} from "../recorrencias/CamposRepeticao.tsx";
 import {
   useCancelarLancamento,
   usePerdaEmprestimo,
@@ -75,7 +84,7 @@ export function LancamentoCadastroPage() {
   return (
     <PaginaCadastro
       voltar={{ para: lista, rotulo: "Lançamentos" }}
-      titulo={novo ? "Novo lançamento" : (lancamento?.descricao ?? "Lançamento")}
+      titulo={novo ? "Nova conta" : (lancamento?.descricao ?? "Lançamento")}
       formulario="form-lancamento"
       estado={estado}
     >
@@ -94,8 +103,13 @@ export function LancamentoCadastroPage() {
   );
 }
 
-interface ValoresNovo {
-  natureza: NaturezaLancamento;
+/** O que entra no formulário de nova conta (a natureza sai de lado + empréstimo). */
+interface ValoresNovo extends ValoresRepeticao {
+  lado: "pagar" | "receber";
+  /** A pagar: dinheiro que peguei emprestado. A receber: dinheiro que emprestei. */
+  emprestimo: boolean;
+  /** Repete: vira uma conta recorrente (o Prumo cria cada mês sozinho). */
+  repete: boolean;
   descricao: string;
   data: string;
   valorTotal: number | null;
@@ -115,10 +129,11 @@ interface ValoresNovo {
   cartaoId?: string;
 }
 
-const opcoesNatureza = NATUREZAS_LANCAMENTO.map((n) => ({
-  value: n,
-  label: NOMES_NATUREZA_LANCAMENTO[n],
-}));
+/** A natureza que o lançamento grava, a partir das perguntas do formulário. */
+function naturezaDe(lado: ValoresNovo["lado"], emprestimo: boolean): NaturezaLancamento {
+  if (emprestimo) return lado === "pagar" ? "emprestimo_tomado" : "emprestimo_concedido";
+  return lado === "pagar" ? "despesa" : "receita";
+}
 
 function FormularioNovo(props: {
   natureza: NaturezaLancamento;
@@ -132,11 +147,16 @@ function FormularioNovo(props: {
   // Criada quando o formulário abre: clicar duas vezes em Salvar não duplica o lançamento.
   const [chave] = useState(() => crypto.randomUUID());
   const criar = useCriarLancamento();
+  const criarRecorrencia = useCriarRecorrencia();
   const dataAnterior = useRef(hoje());
   const { message } = App.useApp();
   const { data: contas } = useContas();
-  const natureza = Form.useWatch("natureza", form) ?? props.natureza;
-  const emprestimo = ehEmprestimo(natureza);
+  const ladoInicial = pagamentoSai(props.natureza) ? "pagar" : "receber";
+  const lado = Form.useWatch("lado", form) ?? ladoInicial;
+  const emprestimo = Form.useWatch("emprestimo", form) ?? ehEmprestimo(props.natureza);
+  const repete = (Form.useWatch("repete", form) ?? false) && !emprestimo;
+  const natureza = naturezaDe(lado, emprestimo);
+  const repeticao = Form.useWatch([], form) as Partial<ValoresNovo> | undefined;
   const valorEmprestado = Form.useWatch("valorEmprestado", form) ?? 0;
   // No empréstimo, sem total a devolver informado, devolve-se o mesmo valor (sem juros).
   const valorTotal = Form.useWatch("valorTotal", form) || (emprestimo ? valorEmprestado : 0);
@@ -167,12 +187,41 @@ function FormularioNovo(props: {
     contas?.filter((c) => c.ativa).length === 1 ? contas.find((c) => c.ativa) : null;
 
   function enviar(v: ValoresNovo) {
+    if (repete) {
+      const regra = validarFormulario(
+        form,
+        recorrenciaSchema,
+        {
+          natureza: lado === "pagar" ? "despesa" : "receita",
+          descricao: v.descricao,
+          categoriaId: v.categoriaId,
+          pessoaId: v.pessoaId ?? null,
+          classificacao: v.classificacao,
+          observacao: v.observacao ?? null,
+          valor: v.valorTotal ?? 0,
+          ...dadosRepeticao(v),
+        },
+        (caminho) => (caminho[0] === "valor" ? ["valorTotal"] : caminho),
+      );
+      if (!regra) return;
+      criarRecorrencia.mutate(
+        { chave, dados: regra },
+        {
+          onSuccess: () => {
+            message.success("Conta recorrente criada. Os próximos meses já aparecem na lista.");
+            props.aoSalvar();
+          },
+          onError: (erro) => message.error(erro.message),
+        },
+      );
+      return;
+    }
     const total = v.valorTotal || (emprestimo ? (v.valorEmprestado ?? 0) : 0);
     const dados = validarFormulario(
       form,
       lancamentoSchema,
       {
-        natureza: v.natureza,
+        natureza,
         descricao: v.descricao,
         data: v.data,
         categoriaId: emprestimo ? null : v.categoriaId,
@@ -220,7 +269,11 @@ function FormularioNovo(props: {
       layout="vertical"
       requiredMark={false}
       initialValues={{
-        natureza: props.natureza,
+        lado: ladoInicial,
+        emprestimo: ehEmprestimo(props.natureza),
+        repete: false,
+        ...REPETICAO_INICIAL,
+        inicio: props.data ?? hoje(),
         data: props.data ?? hoje(),
         valorTotal: null,
         valorEmprestado: null,
@@ -239,7 +292,10 @@ function FormularioNovo(props: {
       onFinish={enviar}
       onValuesChange={(mudou: Partial<ValoresNovo>) => {
         // Categoria e forma de pagamento de despesa não servem para receita.
-        if (mudou.natureza) form.setFieldsValue({ categoriaId: undefined, formaPagamentoId: null });
+        if (mudou.lado !== undefined || mudou.emprestimo !== undefined) {
+          form.setFieldsValue({ categoriaId: undefined, formaPagamentoId: null });
+        }
+        if (mudou.frequencia) aoMudarFrequencia(form, mudou.frequencia);
         // O vencimento acompanha a data enquanto ninguém mexer nele.
         if (mudou.data) {
           if (form.getFieldValue("primeiroVencimento") === dataAnterior.current) {
@@ -250,21 +306,45 @@ function FormularioNovo(props: {
       }}
     >
       <SecaoFormulario
-        titulo="O que foi"
+        titulo="O que é"
         descricao={
           emprestimo
-            ? "Empréstimo não é despesa nem receita: o dinheiro vira algo a receber (ou a pagar) da pessoa."
-            : "Uma despesa sai do seu bolso; uma receita entra."
+            ? "Empréstimo não é despesa nem receita: o dinheiro vira algo a pagar (ou a receber) da pessoa."
+            : lado === "pagar"
+              ? "Dinheiro que sai do seu bolso: contas, compras, boletos."
+              : "Dinheiro que entra: salário, vendas, o que alguém te paga."
         }
       >
-        <Form.Item name="natureza">
-          {/* No celular os 4 nomes não cabem lado a lado: vira uma lista. */}
-          {celular ? (
-            <Select size="large" options={opcoesNatureza} />
-          ) : (
-            <Segmented block size="large" options={opcoesNatureza} />
-          )}
+        <Form.Item name="lado">
+          <Segmented
+            block
+            size="large"
+            options={[
+              { value: "pagar", label: "A pagar" },
+              { value: "receber", label: "A receber" },
+            ]}
+          />
         </Form.Item>
+        <div className={pagina.perguntas}>
+          <Form.Item name="emprestimo" valuePropName="checked" noStyle>
+            <Switch />
+          </Form.Item>
+          <span>
+            {lado === "pagar"
+              ? "É dinheiro que peguei emprestado (eu devo)"
+              : "É dinheiro que emprestei (me devem)"}
+          </span>
+        </div>
+        {!emprestimo && (
+          <Form.Item name="repete" className={pagina.repete}>
+            <Segmented
+              options={[
+                { value: false, label: "Só uma vez" },
+                { value: true, label: celular ? "Repete" : "Repete (aluguel, salário...)" },
+              ]}
+            />
+          </Form.Item>
+        )}
         <div className={estilos.linha}>
           <Form.Item label="Descrição" name="descricao">
             <Input
@@ -278,123 +358,149 @@ function FormularioNovo(props: {
               }
             />
           </Form.Item>
-          <Form.Item label="Data" name="data">
-            <Input type="date" />
-          </Form.Item>
-        </div>
-        <CamposCabecalho natureza={natureza} />
-      </SecaoFormulario>
-
-      <SecaoFormulario
-        titulo="Valor e parcelas"
-        descricao={
-          emprestimo
-            ? "O total a devolver inclui os juros. Ele é dividido nas parcelas, uma por mês."
-            : "Parcelado: o total é dividido por mês; os centavos que sobram vão para as primeiras."
-        }
-      >
-        {emprestimo && (
-          <div className={estilos.linha}>
-            <Form.Item label="Valor emprestado" name="valorEmprestado">
-              <CampoDinheiro />
-            </Form.Item>
+          {repete ? (
             <Form.Item
-              label="Total a devolver"
+              label="Valor"
               name="valorTotal"
-              extra={
-                juros > 0
-                  ? `Juros de ${formatarReais(juros)} (${((juros / valorEmprestado) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%).`
-                  : "Com os juros. Vazio: o mesmo valor emprestado."
-              }
+              extra="Se muda todo mês (luz, água), use a média e corrija quando a conta chegar."
             >
               <CampoDinheiro />
             </Form.Item>
-          </div>
-        )}
-        <div className={emprestimo || noCartao ? estilos.linha : estilos.linhaTres}>
-          {!emprestimo && (
-            <Form.Item label="Valor total" name="valorTotal">
-              <CampoDinheiro />
-            </Form.Item>
-          )}
-          <Form.Item label="Parcelas" name="quantidade">
-            <InputNumber min={1} max={MAXIMO_PARCELAS} precision={0} style={{ width: "100%" }} />
-          </Form.Item>
-          {/* No cartão, o vencimento é o da fatura: não se escolhe. */}
-          {!noCartao && (
-            <Form.Item
-              label={quantidade > 1 ? "1º vencimento" : "Vencimento"}
-              name="primeiroVencimento"
-            >
+          ) : (
+            <Form.Item label="Data" name="data">
               <Input type="date" />
             </Form.Item>
           )}
         </div>
-        {(parcelas.length > 1 || (noCartao && cartao && parcelas.length > 0)) && (
-          <ol className={pagina.previa}>
-            {parcelas.map((p, i) => (
-              <li key={p.vencimento}>
-                <span>
-                  {i + 1}ª · {quando(p.vencimento, i)}
-                </span>
-                <strong>{formatarReais(p.valor)}</strong>
-              </li>
-            ))}
-          </ol>
-        )}
+        <CamposCabecalho natureza={natureza} />
       </SecaoFormulario>
 
-      {emprestimo ? (
+      {repete ? (
         <SecaoFormulario
-          titulo={saida ? "De onde saiu o dinheiro" : "Onde entrou o dinheiro"}
-          descricao="Na data do empréstimo. As parcelas você recebe (ou paga) depois, como qualquer conta."
+          titulo="Quando repete"
+          descricao="O Prumo deixa criados este mês e os próximos 2, para aparecerem em A pagar ou A receber."
         >
-          <CamposPagamento saida={saida} />
+          <CamposRepeticao valores={repeticao} />
         </SecaoFormulario>
       ) : (
-        <SecaoFormulario
-          titulo={saida ? "Pagamento" : "Recebimento"}
-          descricao={
-            noCartao
-              ? "No cartão, nada sai da conta agora: as parcelas entram nas faturas e são pagas com elas."
-              : quantidade > 1
-                ? "Marcado, a 1ª parcela já sai como quitada na data do lançamento."
-                : "Marcado, o valor já sai da conta (ou entra nela) na data do lançamento."
-          }
-        >
-          {natureza === "despesa" && cartoesAtivos.length > 0 && (
-            <Form.Item name="meio">
-              <Segmented
-                options={[
-                  { value: "conta", label: "Conta ou dinheiro" },
-                  { value: "cartao", label: "Cartão de crédito" },
-                ]}
-              />
-            </Form.Item>
-          )}
-          {noCartao ? (
-            <Form.Item label="Cartão" name="cartaoId">
-              <Select
-                placeholder="Selecione o cartão"
-                options={cartoesAtivos.map((c) => ({
-                  value: c.id,
-                  label: c.final ? `${c.nome} · final ${c.final}` : c.nome,
-                }))}
-              />
-            </Form.Item>
-          ) : (
-            <>
-              <Form.Item
-                name="jaPago"
-                valuePropName="checked"
-                label={saida ? "Já está pago" : "Já recebi"}
-              >
-                <Switch />
+        <>
+          <SecaoFormulario
+            titulo="Valor e parcelas"
+            descricao={
+              emprestimo
+                ? "O total a devolver inclui os juros. Ele é dividido nas parcelas, uma por mês."
+                : "Parcelado: o total é dividido por mês; os centavos que sobram vão para as primeiras."
+            }
+          >
+            {emprestimo && (
+              <div className={estilos.linha}>
+                <Form.Item label="Valor emprestado" name="valorEmprestado">
+                  <CampoDinheiro />
+                </Form.Item>
+                <Form.Item
+                  label="Total a devolver"
+                  name="valorTotal"
+                  extra={
+                    juros > 0
+                      ? `Juros de ${formatarReais(juros)} (${((juros / valorEmprestado) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%).`
+                      : "Com os juros. Vazio: o mesmo valor emprestado."
+                  }
+                >
+                  <CampoDinheiro />
+                </Form.Item>
+              </div>
+            )}
+            <div className={emprestimo || noCartao ? estilos.linha : estilos.linhaTres}>
+              {!emprestimo && (
+                <Form.Item label="Valor total" name="valorTotal">
+                  <CampoDinheiro />
+                </Form.Item>
+              )}
+              <Form.Item label="Parcelas" name="quantidade">
+                <InputNumber
+                  min={1}
+                  max={MAXIMO_PARCELAS}
+                  precision={0}
+                  style={{ width: "100%" }}
+                />
               </Form.Item>
-              {jaPago && <CamposPagamento saida={saida} />}
-            </>
+              {/* No cartão, o vencimento é o da fatura: não se escolhe. */}
+              {!noCartao && (
+                <Form.Item
+                  label={quantidade > 1 ? "1º vencimento" : "Vencimento"}
+                  name="primeiroVencimento"
+                >
+                  <Input type="date" />
+                </Form.Item>
+              )}
+            </div>
+            {(parcelas.length > 1 || (noCartao && cartao && parcelas.length > 0)) && (
+              <ol className={pagina.previa}>
+                {parcelas.map((p, i) => (
+                  <li key={p.vencimento}>
+                    <span>
+                      {i + 1}ª · {quando(p.vencimento, i)}
+                    </span>
+                    <strong>{formatarReais(p.valor)}</strong>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </SecaoFormulario>
+
+          {emprestimo ? (
+            <SecaoFormulario
+              titulo={saida ? "De onde saiu o dinheiro" : "Onde entrou o dinheiro"}
+              descricao="Na data do empréstimo. As parcelas você recebe (ou paga) depois, como qualquer conta."
+            >
+              <CamposPagamento saida={saida} />
+            </SecaoFormulario>
+          ) : (
+            <SecaoFormulario
+              titulo={saida ? "Pagamento" : "Recebimento"}
+              descricao={
+                noCartao
+                  ? "No cartão, nada sai da conta agora: as parcelas entram nas faturas e são pagas com elas."
+                  : quantidade > 1
+                    ? "Marcado, a 1ª parcela já sai como quitada na data do lançamento."
+                    : "Marcado, o valor já sai da conta (ou entra nela) na data do lançamento."
+              }
+            >
+              {natureza === "despesa" && cartoesAtivos.length > 0 && (
+                <Form.Item name="meio">
+                  <Segmented
+                    options={[
+                      { value: "conta", label: "Conta ou dinheiro" },
+                      { value: "cartao", label: "Cartão de crédito" },
+                    ]}
+                  />
+                </Form.Item>
+              )}
+              {noCartao ? (
+                <Form.Item label="Cartão" name="cartaoId">
+                  <Select
+                    placeholder="Selecione o cartão"
+                    options={cartoesAtivos.map((c) => ({
+                      value: c.id,
+                      label: c.final ? `${c.nome} · final ${c.final}` : c.nome,
+                    }))}
+                  />
+                </Form.Item>
+              ) : (
+                <>
+                  <Form.Item
+                    name="jaPago"
+                    valuePropName="checked"
+                    label={saida ? "Já está pago" : "Já recebi"}
+                  >
+                    <Switch />
+                  </Form.Item>
+                  {jaPago && <CamposPagamento saida={saida} />}
+                </>
+              )}
+            </SecaoFormulario>
           )}
-        </SecaoFormulario>
+        </>
       )}
     </Form>
   );

@@ -12,14 +12,16 @@ import {
   somarMeses,
   type Transferencia,
 } from "@prumo/shared";
-import { Button, Dropdown, Grid } from "antd";
+import { Button, Dropdown, Grid, Select } from "antd";
 import {
+  ArrowDownLeft,
   ArrowLeftRight,
+  ArrowUpRight,
+  Repeat,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   FileUp,
-  Repeat,
   Scale,
 } from "lucide-react";
 import { useState } from "react";
@@ -79,68 +81,124 @@ const dataDa = (l: Linha) =>
 /** Fatura com valor ainda a pagar. */
 const faturaEmAberto = (l: Linha) => l.tipo === "fatura" && faltaNaFatura(l) > 0;
 
-const FILTROS = [
-  { chave: "todos", rotulo: "Todos", aceita: () => true },
-  {
-    chave: "pagar",
-    rotulo: "A pagar",
-    aceita: (l: Linha) =>
-      (ehParcela(l) && pagamentoSai(l.natureza) && emAberto(l)) || faturaEmAberto(l),
-  },
-  {
-    chave: "receber",
-    rotulo: "A receber",
-    aceita: (l: Linha) => ehParcela(l) && !pagamentoSai(l.natureza) && emAberto(l),
-  },
-  { chave: "vencidos", rotulo: "Vencidos", aceita: () => true },
-  {
-    chave: "pagos",
-    rotulo: "Pagos",
-    aceita: (l: Linha) =>
-      (ehParcela(l) && l.situacao === "paga") || (l.tipo === "fatura" && l.pago >= l.total),
-  },
-  { chave: "faturas", rotulo: "Faturas", aceita: (l: Linha) => l.tipo === "fatura" },
-  {
-    chave: "transferencias",
-    rotulo: "Transferências",
-    aceita: (l: Linha) => l.tipo === "transferencia",
-  },
-  { chave: "ajustes", rotulo: "Ajustes", aceita: (l: Linha) => l.tipo === "ajuste" },
-  {
-    chave: "emprestimos",
-    rotulo: "Empréstimos",
-    aceita: (l: Linha) => l.tipo === "emprestimo" || (ehParcela(l) && ehEmprestimo(l.natureza)),
-  },
-  { chave: "recorrentes", rotulo: "Recorrentes", aceita: () => true },
+/** As abas: tudo, o que sai (a pagar) e o que entra (a receber). */
+const ABAS = [
+  { chave: "todos", rotulo: "Todos" },
+  { chave: "pagar", rotulo: "A pagar" },
+  { chave: "receber", rotulo: "A receber" },
 ] as const;
+type Aba = (typeof ABAS)[number]["chave"];
 
-type ChaveFiltro = (typeof FILTROS)[number]["chave"];
+const SITUACOES = [
+  { value: "todas", label: "Qualquer situação" },
+  { value: "abertas", label: "Em aberto" },
+  { value: "vencidas", label: "Vencidas" },
+  { value: "pagas", label: "Pagas" },
+  { value: "canceladas", label: "Canceladas" },
+] as const;
+type Situacao = (typeof SITUACOES)[number]["value"];
 
-/**
- * O botão de cadastrar acompanha o filtro: em "A pagar" já abre uma conta a pagar
- * (despesa, ainda não paga); em "Transferências", uma transferência. Dá para mudar no formulário.
- */
-function novoDoFiltro(chave: ChaveFiltro): { rotulo: string; para: string } {
-  const lancamento = (parametros: string, rotulo: string) => ({
-    rotulo,
-    para: `/lancamentos/novo?${parametros}&filtro=${chave}`,
-  });
-  switch (chave) {
-    case "pagar":
-      return lancamento("natureza=despesa&pago=nao", "Nova conta a pagar");
-    case "receber":
-      return lancamento("natureza=receita&pago=nao", "Nova conta a receber");
-    case "emprestimos":
-      return lancamento("natureza=emprestimo_concedido", "Novo empréstimo");
-    case "transferencias":
-      return { rotulo: "Nova transferência", para: "/lancamentos/transferencias/nova" };
-    case "ajustes":
-      return { rotulo: "Novo ajuste", para: "/lancamentos/ajustes/novo" };
-    case "recorrentes":
-      return { rotulo: "Nova conta recorrente", para: "/lancamentos/recorrencias/nova" };
-    default:
-      return lancamento("natureza=despesa", "Novo lançamento");
+const TIPOS = [
+  { value: "todos", label: "Todos os tipos" },
+  { value: "contas", label: "Contas" },
+  { value: "recorrentes", label: "Contas recorrentes" },
+  { value: "emprestimos", label: "Empréstimos" },
+  { value: "faturas", label: "Faturas do cartão" },
+  { value: "transferencias", label: "Transferências" },
+  { value: "ajustes", label: "Ajustes de saldo" },
+] as const;
+type Tipo = (typeof TIPOS)[number]["value"];
+
+/** Título e explicação de cada lista (cada uma é um item do menu Lançamentos). */
+const CABECALHOS: Record<Aba, { titulo: string; descricao: string }> = {
+  pagar: {
+    titulo: "Contas a pagar",
+    descricao: "O que sai do seu bolso: contas, compras, faturas e o que você deve.",
+  },
+  receber: {
+    titulo: "Contas a receber",
+    descricao: "O que entra: salário, vendas e o que te devem.",
+  },
+  todos: {
+    titulo: "Lançamentos",
+    descricao: "Tudo do mês: a pagar, a receber, transferências e ajustes.",
+  },
+};
+
+/** De que lado o dinheiro anda: sai (a pagar) ou entra (a receber). Movimentos ficam só em Todos. */
+function aceitaAba(aba: Aba, l: Linha): boolean {
+  if (aba === "todos") return true;
+  const sai =
+    l.tipo === "parcela"
+      ? pagamentoSai(l.natureza)
+      : l.tipo === "fatura"
+        ? true
+        : l.tipo === "recorrencia"
+          ? l.natureza === "despesa"
+          : null;
+  return sai !== null && sai === (aba === "pagar");
+}
+
+function aceitaSituacao(situacao: Situacao, l: Linha): boolean {
+  switch (situacao) {
+    case "todas":
+    case "vencidas": // já vêm só as vencidas
+      return true;
+    case "abertas":
+      return (ehParcela(l) && emAberto(l)) || faturaEmAberto(l);
+    case "pagas":
+      return (ehParcela(l) && l.situacao === "paga") || (l.tipo === "fatura" && l.pago >= l.total);
+    case "canceladas":
+      return ehParcela(l) && l.situacao === "cancelada";
   }
+}
+
+function aceitaTipo(tipo: Tipo, l: Linha): boolean {
+  switch (tipo) {
+    case "todos":
+    case "recorrentes": // já vêm só as regras
+      return true;
+    case "contas":
+      return ehParcela(l) && !ehEmprestimo(l.natureza);
+    case "emprestimos":
+      return l.tipo === "emprestimo" || (ehParcela(l) && ehEmprestimo(l.natureza));
+    case "faturas":
+      return l.tipo === "fatura";
+    case "transferencias":
+      return l.tipo === "transferencia";
+    case "ajustes":
+      return l.tipo === "ajuste";
+  }
+}
+
+/** Endereços antigos (avisos, Dashboard): `filtro=vencidos` vira situação; `faturas`, tipo. */
+const FILTRO_ANTIGO: Record<string, { situacao?: Situacao; tipo?: Tipo }> = {
+  vencidos: { situacao: "vencidas" },
+  pagos: { situacao: "pagas" },
+  faturas: { tipo: "faturas" },
+  transferencias: { tipo: "transferencias" },
+  ajustes: { tipo: "ajustes" },
+  emprestimos: { tipo: "emprestimos" },
+  recorrentes: { tipo: "recorrentes" },
+};
+
+/** O botão de cadastrar acompanha a aba e o tipo: em "A pagar", já abre uma conta a pagar. */
+function novoDa(aba: Aba, tipo: Tipo): { rotulo: string; para: string } {
+  if (tipo === "transferencias") {
+    return { rotulo: "Nova transferência", para: "/lancamentos/transferencias/nova" };
+  }
+  if (tipo === "ajustes") return { rotulo: "Novo ajuste", para: "/lancamentos/ajustes/novo" };
+  const emprestimo = tipo === "emprestimos";
+  if (aba === "receber") {
+    return {
+      rotulo: "Nova conta a receber",
+      para: `/lancamentos/novo?natureza=${emprestimo ? "emprestimo_concedido" : "receita"}&pago=nao`,
+    };
+  }
+  return {
+    rotulo: aba === "pagar" ? "Nova conta a pagar" : "Nova conta",
+    para: `/lancamentos/novo?natureza=${emprestimo ? "emprestimo_tomado" : "despesa"}${aba === "pagar" ? "&pago=nao" : ""}`,
+  };
 }
 
 const falta = (p: ParcelaLista) => p.valor - p.valorPago;
@@ -169,9 +227,16 @@ export function LancamentosPage() {
 
   // Mês e filtro ficam no endereço: ao voltar de um lançamento, a tela é a mesma.
   const mes = parametros.get("mes")?.match(/^\d{4}-\d{2}$/)?.[0] ?? dia.slice(0, 7);
-  const filtro = FILTROS.find((f) => f.chave === parametros.get("filtro")) ?? FILTROS[0];
-  const mudar = (novos: { mes?: string; filtro?: ChaveFiltro }) =>
-    setParametros({ mes, filtro: filtro.chave, ...novos }, { replace: true });
+  const antigo = FILTRO_ANTIGO[parametros.get("filtro") ?? ""] ?? {};
+  const aba: Aba = ABAS.find((a) => a.chave === parametros.get("filtro"))?.chave ?? "todos";
+  const situacao: Situacao =
+    SITUACOES.find((x) => x.value === parametros.get("situacao"))?.value ??
+    antigo.situacao ??
+    "todas";
+  const tipo: Tipo =
+    TIPOS.find((x) => x.value === parametros.get("tipo"))?.value ?? antigo.tipo ?? "todos";
+  const mudar = (novos: { mes?: string; filtro?: Aba; situacao?: Situacao; tipo?: Tipo }) =>
+    setParametros({ mes, filtro: aba, situacao, tipo, ...novos }, { replace: true });
 
   const { de, ate } = periodoDoMes(mes);
   const parcelasDoMes = useParcelas({ de, ate });
@@ -209,9 +274,9 @@ export function LancamentosPage() {
           })),
         ].sort((a, b) => dataDa(a).localeCompare(dataDa(b)))
       : undefined;
-  const novo = novoDoFiltro(filtro.chave);
-  const emVencidos = filtro.chave === "vencidos";
-  const emRecorrentes = filtro.chave === "recorrentes";
+  const novo = novoDa(aba, tipo);
+  const emVencidos = situacao === "vencidas";
+  const emRecorrentes = tipo === "recorrentes";
   const semMes = emVencidos || emRecorrentes;
   const atual: Linha[] | undefined = emVencidos
     ? vencidos.data &&
@@ -285,9 +350,11 @@ export function LancamentosPage() {
       : "";
 
   const texto = normalizar(busca);
-  const linhas = atual?.filter(
+  // Situação e tipo valem para todas as abas (e para a contagem delas).
+  const daSelecao = atual?.filter((l) => aceitaSituacao(situacao, l) && aceitaTipo(tipo, l));
+  const linhas = daSelecao?.filter(
     (l) =>
-      filtro.aceita(l) &&
+      aceitaAba(aba, l) &&
       [titulo(l), ...detalhe(l), pessoaDa(l)].some(
         (t) => typeof t === "string" && normalizar(t).includes(texto),
       ),
@@ -306,50 +373,66 @@ export function LancamentosPage() {
   return (
     <>
       <CabecalhoPagina
-        icone={<ArrowLeftRight />}
-        titulo="Lançamentos"
-        descricao="Contas a pagar e a receber do mês, com o que já foi pago, transferências e ajustes."
+        icone={
+          aba === "pagar" ? (
+            <ArrowUpRight />
+          ) : aba === "receber" ? (
+            <ArrowDownLeft />
+          ) : (
+            <ArrowLeftRight />
+          )
+        }
+        titulo={CABECALHOS[aba].titulo}
+        descricao={CABECALHOS[aba].descricao}
+      />
+      <ResumoDoMes
+        parcelas={deParcelas(parcelasDoMes.data)?.filter(ehParcela)}
+        faturas={faturasDoMes.data}
+        vencidas={[...(deParcelas(vencidos.data) ?? []), ...deFaturas(faturasVencidas.data)]}
+        aoEscolher={mudar}
       />
       <TabelaCadastro<Linha>
-        filtros={{
-          atual: filtro.chave,
-          aoMudar: (chave) => mudar({ filtro: chave as ChaveFiltro }),
-          opcoes: FILTROS.map((f) => ({
-            chave: f.chave,
-            rotulo: f.rotulo,
-            quantidade:
-              f.chave === "vencidos"
-                ? (deParcelas(vencidos.data)?.length ?? 0) + deFaturas(faturasVencidas.data).length
-                : f.chave === "recorrentes"
-                  ? (recorrencias.data?.filter((r) => r.ativa).length ?? 0)
-                  : (doMes?.filter(f.aceita).length ?? 0),
-          })),
-        }}
         extra={
-          !semMes && (
-            <div className={estilos.mes}>
-              <Button
-                type="text"
-                icon={<ChevronLeft />}
-                aria-label="Mês anterior"
-                onClick={() => mudar({ mes: somarMeses(de, -1).slice(0, 7) })}
-              />
-              <button
-                type="button"
-                className={estilos.nomeMes}
-                title="Voltar para o mês atual"
-                onClick={() => mudar({ mes: dia.slice(0, 7) })}
-              >
-                {nomeMes(mes)}
-              </button>
-              <Button
-                type="text"
-                icon={<ChevronRight />}
-                aria-label="Próximo mês"
-                onClick={() => mudar({ mes: somarMeses(de, 1).slice(0, 7) })}
-              />
-            </div>
-          )
+          <>
+            <Select<Situacao>
+              className={estilos.filtroSelect}
+              value={situacao}
+              onChange={(v) => mudar({ situacao: v })}
+              options={[...SITUACOES]}
+              popupMatchSelectWidth={false}
+            />
+            <Select<Tipo>
+              className={estilos.filtroSelect}
+              value={tipo}
+              onChange={(v) => mudar({ tipo: v })}
+              options={[...TIPOS]}
+              popupMatchSelectWidth={false}
+            />
+            {!semMes && (
+              <div className={estilos.mes}>
+                <Button
+                  type="text"
+                  icon={<ChevronLeft />}
+                  aria-label="Mês anterior"
+                  onClick={() => mudar({ mes: somarMeses(de, -1).slice(0, 7) })}
+                />
+                <button
+                  type="button"
+                  className={estilos.nomeMes}
+                  title="Voltar para o mês atual"
+                  onClick={() => mudar({ mes: dia.slice(0, 7) })}
+                >
+                  {nomeMes(mes)}
+                </button>
+                <Button
+                  type="text"
+                  icon={<ChevronRight />}
+                  aria-label="Próximo mês"
+                  onClick={() => mudar({ mes: somarMeses(de, 1).slice(0, 7) })}
+                />
+              </div>
+            )}
+          </>
         }
         busca={{
           valor: busca,
@@ -357,38 +440,46 @@ export function LancamentosPage() {
           placeholder: "Buscar descrição, categoria, pessoa ou conta",
         }}
         acoes={
-          <Dropdown
-            trigger={["click"]}
-            menu={{
-              items: [
-                {
-                  key: "/lancamentos/transferencias/nova",
-                  label: "Transferência entre contas",
-                  icon: <ArrowLeftRight className={estilos.iconeBotao} aria-hidden />,
-                },
-                {
-                  key: "/lancamentos/ajustes/novo",
-                  label: "Ajuste de saldo",
-                  icon: <Scale className={estilos.iconeBotao} aria-hidden />,
-                },
-                {
-                  key: "/lancamentos/recorrencias/nova",
-                  label: "Conta recorrente",
-                  icon: <Repeat className={estilos.iconeBotao} aria-hidden />,
-                },
-                {
-                  key: "/lancamentos/importar",
-                  label: "Importar extrato (OFX)",
-                  icon: <FileUp className={estilos.iconeBotao} aria-hidden />,
-                },
-              ],
-              onClick: ({ key }) => navigate(key),
-            }}
-          >
-            <Button>
-              Mais <ChevronDown className={estilos.iconeBotao} aria-hidden />
+          <>
+            {/* As regras do que se repete (aluguel, internet, salário), do lado da tela aberta. */}
+            <Button
+              type={emRecorrentes ? "primary" : "default"}
+              ghost={emRecorrentes}
+              icon={<Repeat className={estilos.iconeBotao} aria-hidden />}
+              onClick={() =>
+                mudar({ tipo: emRecorrentes ? "todos" : "recorrentes", situacao: "todas" })
+              }
+            >
+              {emRecorrentes ? "Voltar ao mês" : "Recorrentes"}
             </Button>
-          </Dropdown>
+            <Dropdown
+              trigger={["click"]}
+              menu={{
+                items: [
+                  {
+                    key: "/lancamentos/transferencias/nova",
+                    label: "Transferência entre contas",
+                    icon: <ArrowLeftRight className={estilos.iconeBotao} aria-hidden />,
+                  },
+                  {
+                    key: "/lancamentos/ajustes/novo",
+                    label: "Ajuste de saldo",
+                    icon: <Scale className={estilos.iconeBotao} aria-hidden />,
+                  },
+                  {
+                    key: "/lancamentos/importar",
+                    label: "Importar extrato (OFX)",
+                    icon: <FileUp className={estilos.iconeBotao} aria-hidden />,
+                  },
+                ],
+                onClick: ({ key }) => navigate(key),
+              }}
+            >
+              <Button>
+                Mais <ChevronDown className={estilos.iconeBotao} aria-hidden />
+              </Button>
+            </Dropdown>
+          </>
         }
         novo={{ rotulo: novo.rotulo, aoClicar: () => navigate(novo.para) }}
         dados={linhas}
@@ -591,5 +682,90 @@ export function LancamentosPage() {
       <JanelaBaixa alvo={alvo} aoFechar={() => setAlvo(null)} />
       <JanelaPagarFatura alvo={alvoFatura} aoFechar={() => setAlvoFatura(null)} />
     </>
+  );
+}
+
+type Mudanca = { filtro?: Aba; situacao?: Situacao; tipo?: Tipo };
+
+/**
+ * O mês num relance: quanto há a pagar e a receber (e quanto já foi), o que está vencido e
+ * o saldo previsto. Cada cartão leva à lista certa.
+ */
+function ResumoDoMes(props: {
+  parcelas: Extract<Linha, { tipo: "parcela" }>[] | undefined;
+  faturas: Fatura[] | undefined;
+  vencidas: Linha[];
+  aoEscolher: (mudanca: Mudanca) => void;
+}) {
+  const { parcelas, faturas, vencidas, aoEscolher } = props;
+  if (!parcelas || !faturas) return null;
+  const validas = parcelas.filter((p) => p.situacao !== "cancelada");
+  const lado = (sai: boolean) => {
+    const doLado = validas.filter((p) => pagamentoSai(p.natureza) === sai);
+    const faturasDoLado = sai ? faturas.filter((f) => f.total > 0) : [];
+    return {
+      total:
+        doLado.reduce((s, p) => s + p.valor, 0) + faturasDoLado.reduce((s, f) => s + f.total, 0),
+      feito:
+        doLado.reduce((s, p) => s + p.valorPago, 0) +
+        faturasDoLado.reduce((s, f) => s + Math.min(f.pago, f.total), 0),
+    };
+  };
+  const pagar = lado(true);
+  const receber = lado(false);
+  const valorVencido = vencidas.reduce(
+    (s, l) => s + (ehParcela(l) ? falta(l) : l.tipo === "fatura" ? faltaNaFatura(l) : 0),
+    0,
+  );
+  const saldo = receber.total - pagar.total;
+
+  return (
+    <div className={estilos.resumo}>
+      <button
+        type="button"
+        onClick={() => aoEscolher({ filtro: "pagar", situacao: "abertas", tipo: "todos" })}
+      >
+        <small>A pagar no mês</small>
+        <strong className={estilos.saida}>{formatarReais(pagar.total - pagar.feito)}</strong>
+        <span>
+          {formatarReais(pagar.feito)} pago de {formatarReais(pagar.total)}
+        </span>
+        <i style={{ width: `${pagar.total ? (pagar.feito / pagar.total) * 100 : 0}%` }} />
+      </button>
+      <button
+        type="button"
+        onClick={() => aoEscolher({ filtro: "receber", situacao: "abertas", tipo: "todos" })}
+      >
+        <small>A receber no mês</small>
+        <strong className={estilos.entrada}>{formatarReais(receber.total - receber.feito)}</strong>
+        <span>
+          {formatarReais(receber.feito)} recebido de {formatarReais(receber.total)}
+        </span>
+        <i style={{ width: `${receber.total ? (receber.feito / receber.total) * 100 : 0}%` }} />
+      </button>
+      <button
+        type="button"
+        className={vencidas.length ? estilos.temVencida : undefined}
+        onClick={() => aoEscolher({ filtro: "todos", situacao: "vencidas", tipo: "todos" })}
+      >
+        <small>Vencidas</small>
+        <strong>{vencidas.length ? formatarReais(valorVencido) : "Nenhuma"}</strong>
+        <span>
+          {vencidas.length
+            ? `${vencidas.length} ${vencidas.length === 1 ? "conta" : "contas"} de meses anteriores`
+            : "Tudo em dia"}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => aoEscolher({ filtro: "todos", situacao: "todas", tipo: "todos" })}
+      >
+        <small>Saldo previsto do mês</small>
+        <strong className={saldo < 0 ? estilos.saida : estilos.entrada}>
+          {formatarReais(saldo)}
+        </strong>
+        <span>A receber menos a pagar</span>
+      </button>
+    </div>
   );
 }

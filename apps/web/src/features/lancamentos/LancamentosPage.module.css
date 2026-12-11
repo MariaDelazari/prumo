@@ -85,3 +85,76 @@
   display: inline-block;
   margin-top: 4px;
 }
+
+.filtroSelect {
+  min-width: 150px;
+}
+
+@media (max-width: 720px) {
+  .filtroSelect {
+    flex: 1 1 140px;
+  }
+}
+
+/* Resumo do mês: cartões clicáveis acima da lista. */
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.resumo button {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  overflow: hidden;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.resumo button:hover {
+  border-color: #10b981;
+}
+
+.resumo small,
+.resumo span {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.resumo strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barrinha no pé do cartão: quanto já foi pago ou recebido. */
+.resumo i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #10b981;
+}
+
+.resumo .temVencida {
+  border-color: #f43f5e66;
+}
+
+.resumo .temVencida strong {
+  color: #e11d48;
+}
+
+@media (max-width: 960px) {
+  .resumo {
+    grid-template-columns: 1fr 1fr;
+  }
+}

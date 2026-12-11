@@ -22,7 +22,16 @@ import estilos from "./Layout.module.css";
 /** O dia a dia; os cadastros ficam em Configurações, no pé do menu. */
 const ITENS_MENU = [
   { key: "/", icon: <DashboardOutlined />, label: "Dashboard" },
-  { key: "/lancamentos", icon: <SwapOutlined />, label: "Lançamentos" },
+  {
+    key: "/lancamentos",
+    icon: <SwapOutlined />,
+    label: "Lançamentos",
+    children: [
+      { key: "/lancamentos?filtro=pagar", label: "Contas a pagar" },
+      { key: "/lancamentos?filtro=receber", label: "Contas a receber" },
+      { key: "/lancamentos?filtro=todos", label: "Todos os lançamentos" },
+    ],
+  },
   { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
   { key: "/orcamento", icon: <CalculatorOutlined />, label: "Orçamento" },
   { key: "/metas", icon: <AimOutlined />, label: "Metas" },
@@ -31,8 +40,15 @@ const ITENS_MENU = [
 
 const ITENS_RODAPE = [{ key: "/configuracoes", icon: <SettingOutlined />, label: "Configurações" }];
 
-/** "/configuracoes/contas/123" mantém "Configurações" destacado no menu. */
-function menuAtivo(pathname: string): string {
+/**
+ * "/configuracoes/contas/123" mantém "Configurações" destacado no menu. Em Lançamentos, o
+ * destaque segue a lista aberta (a pagar, a receber ou todos).
+ */
+function menuAtivo(pathname: string, search: string): string {
+  if (pathname === "/lancamentos") {
+    const filtro = new URLSearchParams(search).get("filtro");
+    return `/lancamentos?filtro=${filtro === "pagar" || filtro === "receber" ? filtro : "todos"}`;
+  }
   return pathname === "/" ? "/" : `/${pathname.split("/")[1]}`;
 }
 
@@ -110,7 +126,7 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
   const { data: usuario } = useSessao();
   const logout = useLogout();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const pode = useAcesso();
   const nome = usuario?.nome || usuario?.email || "";
   const menu = ITENS_MENU.filter((item) => pode(areaDoCaminho(item.key)));
@@ -132,7 +148,9 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
           key={i}
           theme="dark"
           mode="inline"
-          selectedKeys={[menuAtivo(pathname)]}
+          selectedKeys={[menuAtivo(pathname, search)]}
+          // Lançamentos já vem aberto: são as telas mais usadas.
+          defaultOpenKeys={["/lancamentos"]}
           items={itens}
           className={i === 0 ? estilos.menu : estilos.menuRodape}
           onClick={({ key }) => {
