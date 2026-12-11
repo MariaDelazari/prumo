@@ -1,0 +1,35 @@
+.anexos ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.anexos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.anexos li > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--cor-texto-secundario);
+}
+
+.anexos li a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anexos small {
+  color: var(--cor-texto-secundario);
+}
+
+.icone {
+  width: 14px;
+  height: 14px;
+}
