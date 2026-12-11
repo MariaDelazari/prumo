@@ -1,31 +1,15 @@
-import { AREAS, type Area, type Grupo, grupoSchema, NOMES_AREA, type Nivel } from "@prumo/shared";
-import { Alert, App, Button, Form, Input, Segmented } from "antd";
+import { type Grupo, grupoSchema, type Permissoes, TODAS_AS_PERMISSOES } from "@prumo/shared";
+import { Alert, App, Form, Input } from "antd";
 import { useNavigate, useParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useExcluirGrupo, useGrupos, useSalvarGrupo, useUsuarios } from "./api.ts";
+import { CampoPermissoes } from "./CampoPermissoes.tsx";
 import { LISTA_GRUPOS } from "./GruposPage.tsx";
 import estilos from "./usuarios.module.css";
 
-type Escolha = Nivel | "nenhum";
-type Valores = { nome: string } & Record<Area, Escolha>;
-
-const OPCOES: { value: Escolha; label: string }[] = [
-  { value: "nenhum", label: "Sem acesso" },
-  { value: "ver", label: "Ver" },
-  { value: "editar", label: "Editar" },
-];
-
-/**
- * Atalhos para marcar tudo de uma vez. Usuários e permissões fica de fora de propósito:
- * dar a alguém o poder de mexer nos acessos é sempre uma escolha à parte.
- */
-const ATALHOS: { rotulo: string; nivel: Escolha }[] = [
-  { rotulo: "Só consultar", nivel: "ver" },
-  { rotulo: "Usar tudo", nivel: "editar" },
-  { rotulo: "Limpar", nivel: "nenhum" },
-];
+type Valores = { nome: string; permissoes: Permissoes };
 
 export function GrupoCadastroPage() {
   const { id } = useParams();
@@ -79,17 +63,12 @@ function FormularioGrupo({ grupo, aoSalvar }: { grupo: Grupo | null; aoSalvar: (
   const fixo = !!grupo?.administrador;
   const membros = grupo ? usuarios.filter((u) => u.grupoId === grupo.id) : [];
 
-  const iniciais = {
+  const iniciais: Valores = {
     nome: grupo?.nome ?? "",
-    ...Object.fromEntries(
-      AREAS.map((a) => [a, fixo ? "editar" : (grupo?.permissoes[a] ?? "nenhum")]),
-    ),
-  } as Valores;
+    permissoes: fixo ? TODAS_AS_PERMISSOES : (grupo?.permissoes ?? {}),
+  };
 
-  function enviar({ nome, ...areas }: Valores) {
-    const permissoes = Object.fromEntries(
-      AREAS.filter((a) => areas[a] !== "nenhum").map((a) => [a, areas[a]]),
-    );
+  function enviar({ nome, permissoes }: Valores) {
     const dados = validarFormulario(form, grupoSchema, { nome, permissoes });
     if (!dados) return;
     salvar.mutate(
@@ -134,40 +113,11 @@ function FormularioGrupo({ grupo, aoSalvar }: { grupo: Grupo | null; aoSalvar: (
 
       <SecaoFormulario
         titulo="O que o grupo libera"
-        descricao="Ver só consulta. Editar também cadastra, altera e exclui. Sem acesso, a tela nem aparece no menu."
+        descricao="Marque o que quem está no grupo pode fazer. O que não estiver marcado nem aparece no menu."
       >
-        {!fixo && (
-          <div className={estilos.atalhos}>
-            {ATALHOS.map(({ rotulo, nivel }) => (
-              <Button
-                key={rotulo}
-                size="small"
-                onClick={() =>
-                  form.setFieldsValue(
-                    Object.fromEntries(
-                      AREAS.filter((a) => a !== "usuarios").map((a) => [a, nivel]),
-                    ),
-                  )
-                }
-              >
-                {rotulo}
-              </Button>
-            ))}
-          </div>
-        )}
-        <div className={estilos.areas}>
-          {AREAS.map((area) => (
-            <div key={area} className={estilos.area}>
-              <div>
-                <strong>{NOMES_AREA[area].nome}</strong>
-                <small>{NOMES_AREA[area].descricao}</small>
-              </div>
-              <Form.Item name={area} noStyle>
-                <Segmented options={OPCOES} />
-              </Form.Item>
-            </div>
-          ))}
-        </div>
+        <Form.Item name="permissoes" noStyle>
+          <CampoPermissoes disabled={fixo} />
+        </Form.Item>
       </SecaoFormulario>
 
       {grupo && (

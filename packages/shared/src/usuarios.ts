@@ -30,6 +30,34 @@ export const NOMES_AREA: Record<Area, { nome: string; descricao: string }> = {
   },
 };
 
+/**
+ * O que cada nível libera, escrito por extenso para as caixinhas de marcar dos grupos.
+ * Sem `editar`, a área só tem o que consultar.
+ */
+export const PERMISSOES_AREA: Record<Area, { ver: string; editar?: string }> = {
+  lancamentos: {
+    ver: "Ver contas a pagar e a receber, faturas e o histórico",
+    editar: "Lançar, pagar, estornar, transferir, ajustar e importar extrato",
+  },
+  pessoas: {
+    ver: "Ver as pessoas e quanto devem",
+    editar: "Cadastrar, editar e excluir pessoas",
+  },
+  planejamento: {
+    ver: "Ver o orçamento e as metas",
+    editar: "Montar o orçamento, criar metas e guardar nas caixinhas",
+  },
+  relatorios: { ver: "Ver relatórios, baixar PDF e exportar" },
+  cadastros: {
+    ver: "Ver contas, categorias, formas de pagamento e instituições",
+    editar: "Cadastrar, editar e excluir esses cadastros",
+  },
+  usuarios: {
+    ver: "Ver os usuários e os grupos de permissões",
+    editar: "Cadastrar usuários e mexer nas permissões",
+  },
+};
+
 /** "ver" só consulta; "editar" também cria, altera e exclui. Sem nível: sem acesso. */
 export const NIVEIS = ["ver", "editar"] as const;
 export type Nivel = (typeof NIVEIS)[number];

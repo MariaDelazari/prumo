@@ -26,13 +26,6 @@
   gap: 6px;
 }
 
-.atalhos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 .membros {
   display: grid;
   gap: 8px;
@@ -52,37 +45,72 @@
   color: var(--cor-texto-secundario);
 }
 
-.areas {
+/* Permissões em caixinhas, uma área por cartão. */
+.permissoes {
   display: grid;
-  border: 1px solid var(--cor-borda);
-  border-radius: 12px;
+  gap: 12px;
 }
 
-.area {
+.contagem {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
 }
 
-.area + .area {
-  border-top: 1px solid var(--cor-borda);
-}
-
-.area > div:first-child {
+.cartoesPermissao {
   display: grid;
-  gap: 2px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.area small {
+.cartoesPermissao fieldset {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.cartoesPermissao fieldset.comPermissao {
+  border-color: #10b98166;
+  background: #10b98110;
+}
+
+.cartoesPermissao legend {
+  display: flex;
+  float: left;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.cartoesPermissao legend + * {
+  clear: both;
+}
+
+.cartoesPermissao legend small {
   color: var(--cor-texto-secundario);
   font-size: 12px;
 }
 
-@media (max-width: 560px) {
-  .area {
-    flex-direction: column;
-    align-items: stretch;
+@media (max-width: 720px) {
+  .cartoesPermissao {
+    grid-template-columns: 1fr;
   }
 }
