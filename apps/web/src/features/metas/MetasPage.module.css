@@ -744,3 +744,107 @@
     grid-template-columns: 72px minmax(0, 1fr) auto 28px;
   }
 }
+
+/* ---------- Guardar rápido ---------- */
+
+.rapido {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.escolhas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.escolhas button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.escolhas button.escolhida {
+  border-color: var(--cor-meta, #10b981);
+  background: color-mix(in srgb, var(--cor-meta, #10b981) 12%, transparent);
+  box-shadow: 0 0 0 1px var(--cor-meta, #10b981);
+}
+
+.escolhas span {
+  display: grid;
+  min-width: 0;
+}
+
+.escolhas strong,
+.escolhas small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.escolhas strong {
+  font-size: 13px;
+}
+
+.escolhas small {
+  color: var(--cor-texto-secundario);
+  font-size: 11px;
+}
+
+.atalhosValor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -12px 0 12px;
+}
+
+.atalhosValor button {
+  padding: 4px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.atalhosValor button:hover {
+  border-color: #10b981;
+}
+
+.maisDetalhes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--cor-texto-secundario);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.maisDetalhes svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.15s;
+}
+
+.maisDetalhes[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}

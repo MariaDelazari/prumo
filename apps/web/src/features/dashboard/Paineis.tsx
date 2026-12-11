@@ -1,5 +1,7 @@
 import { somarMeses } from "@prumo/shared";
-import { Empty, Skeleton } from "antd";
+import { Button, Empty, Skeleton } from "antd";
+import { PiggyBank } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { formatarReais, hoje, periodoDoMes } from "../../lib/formatos.ts";
 import { useAcesso } from "../auth/permissoes.ts";
@@ -7,6 +9,7 @@ import { useCartoes } from "../cartoes/api.ts";
 import { useCategorias } from "../categorias/api.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import { useMetas } from "../metas/api.ts";
+import { GuardarRapido } from "../metas/GuardarRapido.tsx";
 import { useOrcamento } from "../orcamentos/api.ts";
 import { useRelatorioCategorias, useRelatorioMensal } from "../relatorios/api.ts";
 import estilos from "./dashboard.module.css";
@@ -181,6 +184,8 @@ export function CartoesResumo() {
 /** Progresso das metas ativas. Some quando não há meta. */
 export function MetasResumo() {
   const { data } = useMetas();
+  const [rapido, setRapido] = useState(false);
+  const podeGuardar = useAcesso()("planejamento", "editar");
   const ativas = data?.filter((m) => m.ativa) ?? [];
   if (!ativas.length) return null;
 
@@ -188,7 +193,13 @@ export function MetasResumo() {
     <section className={estilos.cartao}>
       <header className={estilos.cabecalho}>
         <h2>Metas</h2>
+        {podeGuardar && (
+          <Button size="small" icon={<PiggyBank aria-hidden />} onClick={() => setRapido(true)}>
+            Guardar
+          </Button>
+        )}
       </header>
+      <GuardarRapido aberto={rapido} aoFechar={() => setRapido(false)} />
       {ativas.slice(0, 3).map((m) => {
         const parte = Math.min(100, (m.guardado / m.valorAlvo) * 100);
         return (

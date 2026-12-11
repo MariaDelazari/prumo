@@ -1,7 +1,7 @@
 import { type Meta, progressoMeta } from "@prumo/shared";
 import { PlusOutlined } from "@ant-design/icons";
 import { Button, Empty, Segmented, Skeleton } from "antd";
-import { Flame, Target } from "lucide-react";
+import { Flame, PiggyBank, Target } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
@@ -9,6 +9,7 @@ import { formatarReais, hoje } from "../../lib/formatos.ts";
 import { usePodeEditarAqui } from "../auth/permissoes.ts";
 import { useMetas } from "./api.ts";
 import { CartaoMeta, meses } from "./componentes.tsx";
+import { GuardarRapido } from "./GuardarRapido.tsx";
 import estilos from "./MetasPage.module.css";
 
 type Filtro = "ativas" | "alcancadas" | "inativas";
@@ -19,6 +20,7 @@ export function MetasPage() {
   const editavel = usePodeEditarAqui();
   const navigate = useNavigate();
   const [filtro, setFiltro] = useState<Filtro>("ativas");
+  const [rapido, setRapido] = useState(false);
   const dia = hoje();
 
   const alcancada = (m: Meta) => m.guardado >= m.valorAlvo;
@@ -36,12 +38,24 @@ export function MetasPage() {
         descricao="Caixinhas para o que você quer conquistar. O dinheiro continua nas contas."
         acoes={
           editavel && (
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/metas/nova")}>
-              Nova meta
-            </Button>
+            <>
+              {!!metas?.some((m) => m.ativa) && (
+                <Button icon={<PiggyBank aria-hidden />} onClick={() => setRapido(true)}>
+                  Guardar rápido
+                </Button>
+              )}
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => navigate("/metas/nova")}
+              >
+                Nova meta
+              </Button>
+            </>
           )
         }
       />
+      <GuardarRapido aberto={rapido} aoFechar={() => setRapido(false)} />
 
       {isPending ? (
         <Skeleton active />
