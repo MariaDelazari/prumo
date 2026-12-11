@@ -22,7 +22,7 @@ import { validarFormulario } from "../../lib/formulario.ts";
 import { CamposCabecalho } from "../lancamentos/CamposCabecalho.tsx";
 import estilos from "../lancamentos/formulario.module.css";
 import { useCriarRecorrencia, useEditarRecorrencia, useRecorrencias } from "./api.ts";
-import { OPCOES_MES, quandoRepete } from "./descricao.ts";
+import { OPCOES_DIA_SEMANA, OPCOES_MES, quandoRepete } from "./descricao.ts";
 
 const LISTA = "/lancamentos?filtro=recorrentes";
 
@@ -59,6 +59,7 @@ const NOVA: Partial<Valores> = {
   fim: null,
   frequencia: "mensal",
   dia: Number(hoje().slice(8, 10)),
+  intervalo: 1,
   mes: null,
   inicio: hoje(),
 };
@@ -78,10 +79,11 @@ function Formulario(props: { recorrencia: Recorrencia | null; aoSalvar: () => vo
   // Próximas datas, para conferir antes de salvar.
   const regra = recorrencia ?? valores;
   const proximas =
-    regra?.dia && regra.inicio && (regra.frequencia === "mensal" || regra.mes)
+    regra?.dia && regra.inicio && (regra.frequencia !== "anual" || regra.mes)
       ? ocorrencias(
           {
             frequencia: regra.frequencia,
+            intervalo: regra.intervalo ?? 1,
             dia: regra.dia,
             mes: regra.mes ?? null,
             inicio: regra.inicio > hoje() ? regra.inicio : hoje(),
@@ -121,6 +123,7 @@ function Formulario(props: { recorrencia: Recorrencia | null; aoSalvar: () => vo
       natureza: v.natureza,
       frequencia: v.frequencia,
       dia: v.dia,
+      intervalo: v.frequencia === "anual" ? 1 : (v.intervalo ?? 1),
       mes: v.frequencia === "anual" ? (v.mes ?? null) : null,
       inicio: v.inicio,
     });
@@ -137,6 +140,14 @@ function Formulario(props: { recorrencia: Recorrencia | null; aoSalvar: () => vo
       onFinish={enviar}
       onValuesChange={(mudou: Partial<Valores>) => {
         if (mudou.natureza) form.setFieldValue("categoriaId", undefined);
+        // Dia do mês e dia da semana não se misturam: ao trocar, sugere o de hoje.
+        if (mudou.frequencia) {
+          const hojeData = new Date(`${hoje()}T12:00:00`);
+          form.setFieldsValue({
+            dia: mudou.frequencia === "semanal" ? hojeData.getDay() || 7 : hojeData.getDate(),
+            intervalo: 1,
+          });
+        }
       }}
     >
       <SecaoFormulario
@@ -202,19 +213,35 @@ function Formulario(props: { recorrencia: Recorrencia | null; aoSalvar: () => vo
                 }))}
               />
             </Form.Item>
-            <div className={frequencia === "anual" ? estilos.linhaTres : estilos.linha}>
-              {frequencia === "anual" && (
+            <div className={estilos.linhaTres}>
+              {frequencia === "anual" ? (
                 <Form.Item label="Mês" name="mes">
                   <Select options={OPCOES_MES} placeholder="Selecione" />
                 </Form.Item>
+              ) : (
+                <Form.Item
+                  label="A cada"
+                  name="intervalo"
+                  extra={
+                    frequencia === "semanal" ? "Semanas. 2 = quinzenal." : "Meses. 3 = trimestral."
+                  }
+                >
+                  <InputNumber min={1} max={12} precision={0} style={{ width: "100%" }} />
+                </Form.Item>
               )}
-              <Form.Item
-                label="Dia do vencimento"
-                name="dia"
-                extra="Dia 31 vira o último dia nos meses mais curtos."
-              >
-                <InputNumber min={1} max={31} precision={0} style={{ width: "100%" }} />
-              </Form.Item>
+              {frequencia === "semanal" ? (
+                <Form.Item label="Dia da semana" name="dia">
+                  <Select options={OPCOES_DIA_SEMANA} placeholder="Selecione" />
+                </Form.Item>
+              ) : (
+                <Form.Item
+                  label="Dia do vencimento"
+                  name="dia"
+                  extra="Dia 31 vira o último dia nos meses mais curtos."
+                >
+                  <InputNumber min={1} max={31} precision={0} style={{ width: "100%" }} />
+                </Form.Item>
+              )}
               <Form.Item label="A partir de" name="inicio">
                 <Input type="date" />
               </Form.Item>
