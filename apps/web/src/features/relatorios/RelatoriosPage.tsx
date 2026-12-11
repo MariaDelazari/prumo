@@ -1,6 +1,6 @@
 import { somarMeses } from "@prumo/shared";
-import { Button, Empty, Segmented, Skeleton } from "antd";
-import { ChartColumn, ChevronLeft, ChevronRight } from "lucide-react";
+import { Button, Dropdown, Empty, Segmented, Skeleton } from "antd";
+import { ChartColumn, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.ts";
@@ -186,6 +186,23 @@ export function RelatoriosPage() {
         icone={<ChartColumn />}
         titulo="Relatórios"
         descricao="Para onde vai o seu dinheiro e como fecha cada mês."
+        acoes={
+          <Dropdown
+            trigger={["click"]}
+            menu={{
+              // Baixa direto da API (o cookie da sessão vai junto): CSV que abre no Excel.
+              items: [
+                { key: "parcelas", label: `Parcelas de ${ano} (pagas e a pagar)` },
+                { key: "extrato", label: `Extrato de ${ano} (entradas e saídas)` },
+              ],
+              onClick: ({ key }) => {
+                window.location.href = `/api/exportacao/${key}.csv?de=${ano}-01-01&ate=${ano}-12-31`;
+              },
+            }}
+          >
+            <Button icon={<Download className={estilos.icone} aria-hidden />}>Exportar CSV</Button>
+          </Dropdown>
+        }
       />
       <div className={estilos.grade}>
         <Cartao
