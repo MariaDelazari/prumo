@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  FileUp,
   Repeat,
   Scale,
 } from "lucide-react";
@@ -354,6 +355,11 @@ export function LancamentosPage() {
                   key: "/lancamentos/recorrencias/nova",
                   label: "Conta recorrente",
                   icon: <Repeat className={estilos.iconeBotao} aria-hidden />,
+                },
+                {
+                  key: "/lancamentos/importar",
+                  label: "Importar extrato (OFX)",
+                  icon: <FileUp className={estilos.iconeBotao} aria-hidden />,
                 },
               ],
               onClick: ({ key }) => navigate(key),
