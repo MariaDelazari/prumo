@@ -139,6 +139,110 @@
   height: 14px;
 }
 
+.cartao {
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--cor-meta, #10b981) 12%, transparent),
+      transparent 45%
+    ),
+    var(--cor-superficie);
+}
+
+.saldo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.saldo > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.saldo small,
+.saldo span {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.saldo strong {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.anel {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+}
+
+.anel svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.anel circle {
+  fill: none;
+  stroke-width: 7;
+}
+
+.anelFundo {
+  stroke: var(--cor-fundo);
+}
+
+.anelCheio {
+  stroke: var(--cor-meta, #10b981);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease;
+}
+
+.anel b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.avatares {
+  display: flex;
+  flex: none;
+}
+
+.avatares i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--cor-superficie);
+  border-radius: 50%;
+  background: var(--cor-meta, #10b981);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.avatares i + i {
+  margin-left: -8px;
+}
+
+.rodapeCartao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
 /* ---------- Progresso ---------- */
 
 .valores {
@@ -460,6 +564,30 @@
   height: 6px;
   border-radius: 999px;
   background: var(--cor-meta, #10b981);
+}
+
+.pessoas strong small {
+  color: var(--cor-texto-secundario);
+  font-weight: 400;
+}
+
+.minhaParte {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cor-borda);
+  font-size: 13px;
+}
+
+.minhaParte > div {
+  display: flex;
+  gap: 8px;
+}
+
+.minhaParte small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
 }
 
 .tipoMovimento {

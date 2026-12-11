@@ -97,8 +97,45 @@ export function Conquistas({ p }: { p: ProgressoMeta }) {
   );
 }
 
+/** Anel de progresso na cor da caixinha, com o percentual no meio. */
+function Anel({ percentual }: { percentual: number }) {
+  const raio = 26;
+  const volta = 2 * Math.PI * raio;
+  return (
+    <span className={estilos.anel} aria-label={`${percentual}% da meta`}>
+      <svg viewBox="0 0 64 64" aria-hidden>
+        <circle cx="32" cy="32" r={raio} className={estilos.anelFundo} />
+        <circle
+          cx="32"
+          cy="32"
+          r={raio}
+          className={estilos.anelCheio}
+          strokeDasharray={volta}
+          strokeDashoffset={volta * (1 - percentual / 100)}
+        />
+      </svg>
+      <b>{percentual}%</b>
+    </span>
+  );
+}
+
+/** Bolinhas com a inicial de quem está na caixinha (dono e participantes). */
+function Pessoas({ meta }: { meta: Meta }) {
+  const todas = [meta.dono, ...meta.participantes];
+  if (todas.length < 2) return null;
+  return (
+    <span className={estilos.avatares} title={todas.map((p) => p.nome).join(", ")}>
+      {todas.slice(0, 4).map((p) => (
+        <i key={p.id}>{p.nome.charAt(0).toUpperCase()}</i>
+      ))}
+    </span>
+  );
+}
+
+/** A caixinha na lista: cor, ícone, quanto tem, o anel até o alvo e as pequenas vitórias. */
 export function CartaoMeta(props: { meta: Meta; p: ProgressoMeta; aoAbrir: () => void }) {
   const { meta, p, aoAbrir } = props;
+  const prazo = meta.prazo ? `até ${mesPorExtenso(meta.prazo.slice(0, 7))}` : "sem prazo";
   return (
     <button
       type="button"
@@ -110,14 +147,31 @@ export function CartaoMeta(props: { meta: Meta; p: ProgressoMeta; aoAbrir: () =>
         <IconeCategoriaVisual icone={meta.icone} cor={meta.cor} tamanho={40} />
         <div className={estilos.titulo}>
           <h2>{meta.nome}</h2>
-          {meta.prazo && <small>até {mesPorExtenso(meta.prazo.slice(0, 7))}</small>}
+          <small>
+            {prazo}
+            {!meta.souDono && ` · de ${meta.dono.nome}`}
+          </small>
         </div>
-        <ChevronRight className={estilos.seta} />
+        <Pessoas meta={meta} />
       </header>
-      <Compartilhamento meta={meta} />
-      <Progresso meta={meta} p={p} />
+
+      <div className={estilos.saldo}>
+        <div>
+          <small>Guardado</small>
+          <strong>{formatarReais(meta.guardado)}</strong>
+          <span>
+            {p.falta > 0 ? `faltam ${formatarReais(p.falta)}` : "meta alcançada!"} · alvo{" "}
+            {formatarReais(meta.valorAlvo)}
+          </span>
+        </div>
+        <Anel percentual={p.percentual} />
+      </div>
+
       <Conquistas p={p} />
-      <p className={estilos.dica}>{dica(meta, p)}</p>
+      <footer className={estilos.rodapeCartao}>
+        <span>{dica(meta, p)}</span>
+        <ChevronRight className={estilos.seta} />
+      </footer>
     </button>
   );
 }
