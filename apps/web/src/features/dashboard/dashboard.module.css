@@ -120,31 +120,6 @@
   filter: brightness(1.1);
 }
 
-.totaisPessoas {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.totaisPessoas div {
-  display: grid;
-  gap: 2px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--cor-fundo);
-}
-
-.totaisPessoas small {
-  color: var(--cor-texto-secundario);
-  font-size: 12px;
-}
-
-.totaisPessoas strong {
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-}
-
-.listaPessoas,
 .listaContas {
   display: grid;
   gap: 10px;
@@ -152,34 +127,6 @@
   padding: 0;
   list-style: none;
   font-size: 14px;
-}
-
-.listaPessoas li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.listaPessoas li > a {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--cor-texto);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.listaPessoas li > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.listaPessoas svg {
-  width: 14px;
-  height: 14px;
 }
 
 .listaContas li {
@@ -487,4 +434,46 @@
 .coluna small.mesAtual {
   color: inherit;
   font-weight: 700;
+}
+
+.listaGastos {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.listaGastos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.listaGastos li > span {
+  display: grid;
+  min-width: 0;
+}
+
+.listaGastos a,
+.listaGastos small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listaGastos a {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+.listaGastos small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.listaGastos b {
+  font-variant-numeric: tabular-nums;
 }

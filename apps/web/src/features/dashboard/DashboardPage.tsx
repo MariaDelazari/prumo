@@ -12,7 +12,7 @@ import { useMetas } from "../metas/api.ts";
 import { LancamentoRapido } from "../lancamentos/LancamentoRapido.tsx";
 import estilos from "./dashboard.module.css";
 import { CartoesResumo, GastosDoMes, MetasResumo, UltimosMeses } from "./Paineis.tsx";
-import { Atencao, Contas, Pessoas } from "./PaineisNovos.tsx";
+import { Atencao, Contas, GastosExtremos } from "./PaineisNovos.tsx";
 import { ProximosVencimentos } from "./ProximosVencimentos.tsx";
 import { ResumoMes } from "./ResumoMes.tsx";
 import { ResumoSaldo } from "./ResumoSaldo.tsx";
@@ -49,7 +49,7 @@ export function DashboardPage() {
     { chave: "vencimentos", mostrar: pode("lancamentos"), conteudo: <ProximosVencimentos /> },
     { chave: "gastos", mostrar: pode("relatorios"), conteudo: <GastosDoMes /> },
     { chave: "meses", largo: true, mostrar: pode("relatorios"), conteudo: <UltimosMeses /> },
-    { chave: "pessoas", mostrar: pode("lancamentos"), conteudo: <Pessoas /> },
+    { chave: "gastos-extremos", mostrar: pode("lancamentos"), conteudo: <GastosExtremos /> },
     { chave: "contas", mostrar: true, conteudo: <Contas contas={contas ?? []} /> },
     { chave: "cartoes", mostrar: !!cartoes?.length, conteudo: <CartoesResumo /> },
     {

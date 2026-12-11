@@ -1,16 +1,17 @@
 import type { Conta } from "@prumo/shared";
-import { Empty, Skeleton } from "antd";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Info, PartyPopper } from "lucide-react";
+import { Empty, Segmented, Skeleton } from "antd";
+import { useState } from "react";
+import { AlertTriangle, Info, PartyPopper } from "lucide-react";
 import { Link } from "react-router";
 import { Sigla } from "../../components/Sigla.tsx";
-import { formatarReais } from "../../lib/formatos.ts";
+import { formatarData, formatarReais, hoje, periodoDoMes } from "../../lib/formatos.ts";
 import { useAcesso } from "../auth/permissoes.ts";
 import { useAvisos } from "../avisos/SinoAvisos.tsx";
 import { ICONES_TIPO_CONTA } from "../contas/tipos.tsx";
 import { useInstituicoes } from "../instituicoes/api.ts";
 import { useParcelas } from "../lancamentos/api.ts";
-import { usePessoas } from "../pessoas/api.ts";
-import { dividasPorPessoa } from "../pessoas/dividas.ts";
+import { useCategorias } from "../categorias/api.ts";
+import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import estilos from "./dashboard.module.css";
 
 /** O que o sino avisa, já aberto no Dashboard. Some quando está tudo em dia. */
@@ -42,61 +43,65 @@ export function Atencao() {
   );
 }
 
-export function Pessoas() {
-  const { data: parcelas, isPending } = useParcelas({ pendentes: "true" });
-  const { data: pessoas = [] } = usePessoas();
-  const pode = useAcesso();
-  const lista = dividasPorPessoa(parcelas ?? []);
-  const nome = (id: string) => pessoas.find((p) => p.id === id)?.nome ?? "Pessoa";
-  const meDevem = lista.reduce((s, x) => s + x.meDeve, 0);
-  const devo = lista.reduce((s, x) => s + x.devo, 0);
+type Ordem = "maiores" | "menores";
+
+/** As despesas do mês, uma a uma: as maiores (onde pesou) ou as menores (o que vai somando). */
+export function GastosExtremos() {
+  const mes = hoje().slice(0, 7);
+  const { data: parcelas, isPending } = useParcelas(periodoDoMes(mes));
+  const { data: categorias = [] } = useCategorias();
+  const [ordem, setOrdem] = useState<Ordem>("maiores");
+  // Despesas não canceladas; compras no cartão entram pela própria compra.
+  const despesas = (parcelas ?? [])
+    .filter((p) => p.natureza === "despesa" && p.situacao !== "cancelada")
+    .sort((a, b) => (ordem === "maiores" ? b.valor - a.valor : a.valor - b.valor))
+    .slice(0, 5);
+  const categoria = (id: string | null) => {
+    const c = categorias.find((x) => x.id === id);
+    // Subcategoria usa o ícone e a cor da mãe.
+    const mae = c?.paiId ? categorias.find((x) => x.id === c.paiId) : c;
+    return { nome: c?.nome ?? "Sem categoria", icone: mae?.icone ?? null, cor: mae?.cor ?? null };
+  };
 
   return (
     <section className={estilos.cartao}>
       <header className={estilos.cabecalho}>
-        <h2>Pessoas</h2>
+        <h2>{ordem === "maiores" ? "Maiores gastos" : "Menores gastos"}</h2>
+        <Segmented<Ordem>
+          size="small"
+          value={ordem}
+          onChange={setOrdem}
+          options={[
+            { value: "maiores", label: "Maiores" },
+            { value: "menores", label: "Menores" },
+          ]}
+        />
       </header>
       {isPending ? (
-        <Skeleton active paragraph={{ rows: 3 }} />
-      ) : !lista.length ? (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="Ninguém te deve e você não deve a ninguém."
-        />
+        <Skeleton active paragraph={{ rows: 4 }} />
+      ) : !despesas.length ? (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma despesa neste mês." />
       ) : (
         <>
-          <div className={estilos.totaisPessoas}>
-            <div>
-              <small>Me devem</small>
-              <strong className={estilos.textoEntrada}>{formatarReais(meDevem)}</strong>
-            </div>
-            <div>
-              <small>Eu devo</small>
-              <strong className={estilos.textoSaida}>{formatarReais(devo)}</strong>
-            </div>
-          </div>
-          <ul className={estilos.listaPessoas}>
-            {lista.slice(0, 5).map((x) => (
-              <li key={x.pessoaId}>
-                <Link to={`/pessoas/${x.pessoaId}`}>{nome(x.pessoaId)}</Link>
-                {x.meDeve > 0 && (
-                  <span className={estilos.textoEntrada}>
-                    <ArrowDownLeft aria-hidden /> {formatarReais(x.meDeve)}
+          <ol className={estilos.listaGastos}>
+            {despesas.map((p) => {
+              const c = categoria(p.categoriaId);
+              return (
+                <li key={p.id}>
+                  <IconeCategoriaVisual icone={c.icone} cor={c.cor} tamanho={32} />
+                  <span>
+                    <Link to={`/lancamentos/${p.lancamentoId}`}>{p.descricao}</Link>
+                    <small>
+                      {c.nome} · {formatarData(p.vencimento)}
+                    </small>
                   </span>
-                )}
-                {x.devo > 0 && (
-                  <span className={estilos.textoSaida}>
-                    <ArrowUpRight aria-hidden /> {formatarReais(x.devo)}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <Link
-            to={pode("relatorios") ? "/relatorios?aba=pessoas" : "/pessoas"}
-            className={estilos.verTodos}
-          >
-            {pode("relatorios") ? "Ver relatório" : "Ver pessoas"}
+                  <b>{formatarReais(p.valor)}</b>
+                </li>
+              );
+            })}
+          </ol>
+          <Link to={`/lancamentos?mes=${mes}&filtro=pagar`} className={estilos.verTodos}>
+            Ver despesas do mês
           </Link>
         </>
       )}
