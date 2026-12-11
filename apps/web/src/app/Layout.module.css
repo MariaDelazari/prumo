@@ -121,3 +121,8 @@
 .sino {
   margin-left: auto;
 }
+
+.carregando {
+  display: block;
+  margin: 80px auto;
+}

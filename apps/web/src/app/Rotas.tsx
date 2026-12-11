@@ -1,28 +1,90 @@
 import { Button, Result, Spin } from "antd";
+import { type ComponentType, lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { useSessao } from "../features/auth/api.ts";
-import { AjusteCadastroPage } from "../features/ajustes/AjusteCadastroPage.tsx";
-import { RecorrenciaCadastroPage } from "../features/recorrencias/RecorrenciaCadastroPage.tsx";
-import { ImportarExtratoPage } from "../features/importacao/ImportarExtratoPage.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
-import { EsqueciSenhaPage, RecuperarSenhaPage } from "../features/auth/RecuperarSenhaPages.tsx";
-import { FaturaPage } from "../features/cartoes/FaturaPage.tsx";
-import { CategoriaCadastroPage } from "../features/categorias/CategoriaCadastroPage.tsx";
-import { SubcategoriaCadastroPage } from "../features/categorias/SubcategoriaCadastroPage.tsx";
-import { ConfiguracoesPage } from "../features/configuracoes/ConfiguracoesPage.tsx";
-import { DashboardPage } from "../features/dashboard/DashboardPage.tsx";
-import { ContaCadastroPage } from "../features/contas/ContaCadastroPage.tsx";
-import { FormaPagamentoCadastroPage } from "../features/formas-pagamento/FormaPagamentoCadastroPage.tsx";
-import { LancamentoCadastroPage } from "../features/lancamentos/LancamentoCadastroPage.tsx";
-import { LancamentosPage } from "../features/lancamentos/LancamentosPage.tsx";
-import { TransferenciaCadastroPage } from "../features/transferencias/TransferenciaCadastroPage.tsx";
-import { InstituicaoCadastroPage } from "../features/instituicoes/InstituicaoCadastroPage.tsx";
-import { PessoaCadastroPage } from "../features/pessoas/PessoaCadastroPage.tsx";
-import { RelatoriosPage } from "../features/relatorios/RelatoriosPage.tsx";
-import { MetasPage } from "../features/metas/MetasPage.tsx";
-import { OrcamentoPage } from "../features/orcamentos/OrcamentoPage.tsx";
-import { PessoasPage } from "../features/pessoas/PessoasPage.tsx";
 import { Layout } from "./Layout.tsx";
+
+/** Cada tela vira um arquivo separado, baixado só quando é aberta: o primeiro acesso fica leve. */
+function pagina<M>(carregar: () => Promise<M>, nome: keyof M) {
+  return lazy(async () => ({ default: (await carregar())[nome] as ComponentType }));
+}
+
+const AjusteCadastroPage = pagina(
+  () => import("../features/ajustes/AjusteCadastroPage.tsx"),
+  "AjusteCadastroPage",
+);
+const RecorrenciaCadastroPage = pagina(
+  () => import("../features/recorrencias/RecorrenciaCadastroPage.tsx"),
+  "RecorrenciaCadastroPage",
+);
+const ImportarExtratoPage = pagina(
+  () => import("../features/importacao/ImportarExtratoPage.tsx"),
+  "ImportarExtratoPage",
+);
+const EsqueciSenhaPage = pagina(
+  () => import("../features/auth/RecuperarSenhaPages.tsx"),
+  "EsqueciSenhaPage",
+);
+const RecuperarSenhaPage = pagina(
+  () => import("../features/auth/RecuperarSenhaPages.tsx"),
+  "RecuperarSenhaPage",
+);
+const FaturaPage = pagina(() => import("../features/cartoes/FaturaPage.tsx"), "FaturaPage");
+const CategoriaCadastroPage = pagina(
+  () => import("../features/categorias/CategoriaCadastroPage.tsx"),
+  "CategoriaCadastroPage",
+);
+const SubcategoriaCadastroPage = pagina(
+  () => import("../features/categorias/SubcategoriaCadastroPage.tsx"),
+  "SubcategoriaCadastroPage",
+);
+const ConfiguracoesPage = pagina(
+  () => import("../features/configuracoes/ConfiguracoesPage.tsx"),
+  "ConfiguracoesPage",
+);
+const DashboardPage = pagina(
+  () => import("../features/dashboard/DashboardPage.tsx"),
+  "DashboardPage",
+);
+const ContaCadastroPage = pagina(
+  () => import("../features/contas/ContaCadastroPage.tsx"),
+  "ContaCadastroPage",
+);
+const FormaPagamentoCadastroPage = pagina(
+  () => import("../features/formas-pagamento/FormaPagamentoCadastroPage.tsx"),
+  "FormaPagamentoCadastroPage",
+);
+const LancamentoCadastroPage = pagina(
+  () => import("../features/lancamentos/LancamentoCadastroPage.tsx"),
+  "LancamentoCadastroPage",
+);
+const LancamentosPage = pagina(
+  () => import("../features/lancamentos/LancamentosPage.tsx"),
+  "LancamentosPage",
+);
+const TransferenciaCadastroPage = pagina(
+  () => import("../features/transferencias/TransferenciaCadastroPage.tsx"),
+  "TransferenciaCadastroPage",
+);
+const InstituicaoCadastroPage = pagina(
+  () => import("../features/instituicoes/InstituicaoCadastroPage.tsx"),
+  "InstituicaoCadastroPage",
+);
+const PessoaCadastroPage = pagina(
+  () => import("../features/pessoas/PessoaCadastroPage.tsx"),
+  "PessoaCadastroPage",
+);
+const RelatoriosPage = pagina(
+  () => import("../features/relatorios/RelatoriosPage.tsx"),
+  "RelatoriosPage",
+);
+const MetasPage = pagina(() => import("../features/metas/MetasPage.tsx"), "MetasPage");
+const OrcamentoPage = pagina(
+  () => import("../features/orcamentos/OrcamentoPage.tsx"),
+  "OrcamentoPage",
+);
+const PessoasPage = pagina(() => import("../features/pessoas/PessoasPage.tsx"), "PessoasPage");
 
 /** Só deixa passar quem tem (rotas protegidas) ou não tem (login) sessão. */
 function ExigirSessao({ logado }: { logado: boolean }) {
@@ -48,41 +110,43 @@ function ExigirSessao({ logado }: { logado: boolean }) {
 
 export function Rotas() {
   return (
-    <Routes>
-      <Route element={<ExigirSessao logado={false} />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
-      </Route>
-      {/* Fora das guardas: o link do e-mail funciona logado ou não. */}
-      <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
-      <Route element={<ExigirSessao logado />}>
-        <Route element={<Layout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="lancamentos" element={<LancamentosPage />} />
-          <Route path="lancamentos/importar" element={<ImportarExtratoPage />} />
-          <Route path="lancamentos/:id" element={<LancamentoCadastroPage />} />
-          <Route path="lancamentos/transferencias/:id" element={<TransferenciaCadastroPage />} />
-          <Route path="lancamentos/ajustes/:id" element={<AjusteCadastroPage />} />
-          <Route path="lancamentos/faturas/:id" element={<FaturaPage />} />
-          <Route path="lancamentos/recorrencias/:id" element={<RecorrenciaCadastroPage />} />
-          <Route path="pessoas" element={<PessoasPage />} />
-          <Route path="relatorios" element={<RelatoriosPage />} />
-          <Route path="orcamento" element={<OrcamentoPage />} />
-          <Route path="metas" element={<MetasPage />} />
-          <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
-          <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />
-          <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
-          <Route path="configuracoes/contas/:id" element={<ContaCadastroPage />} />
-          <Route
-            path="configuracoes/formas-pagamento/:id"
-            element={<FormaPagamentoCadastroPage />}
-          />
-          <Route path="configuracoes/categorias/:id" element={<CategoriaCadastroPage />} />
-          <Route path="configuracoes/subcategorias/:id" element={<SubcategoriaCadastroPage />} />
-          <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
+    <Suspense fallback={<Spin size="large" fullscreen aria-label="Carregando" />}>
+      <Routes>
+        <Route element={<ExigirSessao logado={false} />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
         </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* Fora das guardas: o link do e-mail funciona logado ou não. */}
+        <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
+        <Route element={<ExigirSessao logado />}>
+          <Route element={<Layout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="lancamentos" element={<LancamentosPage />} />
+            <Route path="lancamentos/importar" element={<ImportarExtratoPage />} />
+            <Route path="lancamentos/:id" element={<LancamentoCadastroPage />} />
+            <Route path="lancamentos/transferencias/:id" element={<TransferenciaCadastroPage />} />
+            <Route path="lancamentos/ajustes/:id" element={<AjusteCadastroPage />} />
+            <Route path="lancamentos/faturas/:id" element={<FaturaPage />} />
+            <Route path="lancamentos/recorrencias/:id" element={<RecorrenciaCadastroPage />} />
+            <Route path="pessoas" element={<PessoasPage />} />
+            <Route path="relatorios" element={<RelatoriosPage />} />
+            <Route path="orcamento" element={<OrcamentoPage />} />
+            <Route path="metas" element={<MetasPage />} />
+            <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
+            <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />
+            <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
+            <Route path="configuracoes/contas/:id" element={<ContaCadastroPage />} />
+            <Route
+              path="configuracoes/formas-pagamento/:id"
+              element={<FormaPagamentoCadastroPage />}
+            />
+            <Route path="configuracoes/categorias/:id" element={<CategoriaCadastroPage />} />
+            <Route path="configuracoes/subcategorias/:id" element={<SubcategoriaCadastroPage />} />
+            <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }

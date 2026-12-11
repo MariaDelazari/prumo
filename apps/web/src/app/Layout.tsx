@@ -9,8 +9,8 @@ import {
   SwapOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Drawer, Grid, Menu, Tooltip, Typography } from "antd";
-import { useState } from "react";
+import { Avatar, Button, Drawer, Grid, Menu, Spin, Tooltip, Typography } from "antd";
+import { Suspense, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { BotaoTema } from "../components/BotaoTema.tsx";
 import { Marca } from "../components/Marca.tsx";
@@ -76,7 +76,10 @@ export function Layout() {
       )}
 
       <main className={estilos.conteudo}>
-        <Outlet />
+        {/* Enquanto a tela carrega, o menu continua no lugar. */}
+        <Suspense fallback={<Spin className={estilos.carregando} aria-label="Carregando" />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );
