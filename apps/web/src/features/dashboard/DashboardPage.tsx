@@ -39,7 +39,7 @@ export function DashboardPage() {
   const [rapido, setRapido] = useState(false);
   // Cada painel aparece só para quem tem a área dele.
   const pode = useAcesso();
-  const primeiroNome = usuario?.nome.split(" ")[0];
+  const primeiroNome = usuario?.apelido || usuario?.nome.split(" ")[0];
   const { data: cartoes } = useCartoes();
   const { data: metas } = useMetas({ ativo: pode("planejamento") });
 

@@ -1,73 +1,177 @@
 import {
   AREAS,
   NOMES_AREA,
-  NOMES_NIVEL,
+  PERMISSOES_AREA,
   perfilSchema,
   type PerfilInput,
+  type Situacao2fa,
   type UsuarioSessao,
 } from "@prumo/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { App, Avatar, Button, Form, Input, Skeleton } from "antd";
-import { Lock } from "lucide-react";
-import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
-import { EtiquetaTabela } from "../../components/TabelaCadastro.tsx";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { App, Button, Form, Input, Skeleton } from "antd";
+import {
+  CalendarHeart,
+  Check,
+  KeyRound,
+  Lock,
+  LogOut,
+  Mail,
+  MonitorSmartphone,
+  Phone,
+  ShieldAlert,
+  ShieldCheck,
+  UserRound,
+  X,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { useSearchParams } from "react-router";
+import { formatarTelefone } from "../../lib/formatos.ts";
 import { api } from "../../lib/http.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
-import { CHAVE_SESSAO, useSessao } from "../auth/api.ts";
+import { CHAVE_SESSAO, useLogout, useSessao } from "../auth/api.ts";
 import { SegurancaAba } from "../auth/SegurancaAba.tsx";
 import { Aparelhos } from "./Aparelhos.tsx";
 import estilos from "./PerfilPage.module.css";
 
-/** O próprio usuário: quem é, o que o grupo libera, nome e e-mail, senha e 2FA. */
+type Secao = "dados" | "seguranca" | "aparelhos" | "acesso";
+
+const SECOES: { chave: Secao; rotulo: string; icone: ReactNode }[] = [
+  { chave: "dados", rotulo: "Dados pessoais", icone: <UserRound aria-hidden /> },
+  { chave: "seguranca", rotulo: "Senha e 2FA", icone: <KeyRound aria-hidden /> },
+  { chave: "aparelhos", rotulo: "Aparelhos", icone: <MonitorSmartphone aria-hidden /> },
+  { chave: "acesso", rotulo: "O que eu acesso", icone: <ShieldCheck aria-hidden /> },
+];
+
+/** "Maria Eduarda" → "ME". */
+const iniciais = (nome: string) =>
+  nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+
+/** "1998-04-12" → "12 de abril". */
+const aniversario = (data: string) =>
+  new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+
+/** O seu perfil: um cartão com quem você é e, ao lado, uma seção de cada vez. */
 export function PerfilPage() {
   const { data: usuario } = useSessao();
+  const [parametros, setParametros] = useSearchParams();
+  const secao: Secao = SECOES.find((s) => s.chave === parametros.get("secao"))?.chave ?? "dados";
+  const { data: doisFatores } = useQuery({
+    queryKey: ["2fa"],
+    queryFn: () => api<Situacao2fa>("/auth/2fa"),
+  });
+  const logout = useLogout();
+
   if (!usuario) return <Skeleton active />;
+  const sem2fa = doisFatores && !doisFatores.ativo;
 
   return (
     <div className={estilos.pagina}>
-      <section className={estilos.cartaoTopo}>
-        <Avatar size={72} className={estilos.avatar}>
-          {usuario.nome.charAt(0).toUpperCase()}
-        </Avatar>
-        <div className={estilos.quem}>
-          <h1>{usuario.nome}</h1>
-          <span>{usuario.email}</span>
+      <aside className={estilos.lateral}>
+        <section className={estilos.cartao}>
+          <div className={estilos.capa} />
+          <span className={estilos.avatar}>{iniciais(usuario.apelido || usuario.nome)}</span>
+          <h1>{usuario.apelido || usuario.nome}</h1>
+          {usuario.apelido && <p className={estilos.nomeCompleto}>{usuario.nome}</p>}
           <span className={estilos.grupo}>
             {usuario.administrador && <Lock aria-hidden />}
-            Grupo {usuario.grupo}
+            {usuario.grupo}
           </span>
-        </div>
-      </section>
+          <ul className={estilos.contatos}>
+            <li>
+              <Mail aria-hidden /> {usuario.email}
+            </li>
+            {usuario.telefone && (
+              <li>
+                <Phone aria-hidden /> {formatarTelefone(usuario.telefone)}
+              </li>
+            )}
+            {usuario.nascimento && (
+              <li>
+                <CalendarHeart aria-hidden /> Aniversário em {aniversario(usuario.nascimento)}
+              </li>
+            )}
+          </ul>
+          {sem2fa && (
+            <button
+              type="button"
+              className={estilos.alerta}
+              onClick={() => setParametros({ secao: "seguranca" })}
+            >
+              <ShieldAlert aria-hidden />
+              <span>
+                <strong>Proteja a sua conta</strong>
+                <small>Ative a verificação em duas etapas.</small>
+              </span>
+            </button>
+          )}
+        </section>
 
-      <div className={estilos.cartao}>
-        <DadosPessoais usuario={usuario} />
-        <SecaoFormulario
-          titulo="O que você acessa"
-          descricao={
-            usuario.administrador
-              ? "Administrador: acesso total, inclusive usuários e permissões."
-              : "Definido pelo seu grupo de permissões. Para mudar, fale com quem administra o Prumo."
-          }
-        >
-          <div className={estilos.areas}>
-            {AREAS.map((area) => {
-              const nivel = usuario.permissoes[area];
-              return (
-                <EtiquetaTabela key={area}>
-                  {NOMES_AREA[area].nome} · {nivel ? NOMES_NIVEL[nivel] : "Sem acesso"}
-                </EtiquetaTabela>
-              );
-            })}
-          </div>
-        </SecaoFormulario>
-      </div>
+        <nav className={estilos.menu} aria-label="Seções do perfil">
+          {SECOES.map((s) => (
+            <button
+              key={s.chave}
+              type="button"
+              aria-current={s.chave === secao ? "page" : undefined}
+              className={s.chave === secao ? estilos.ativa : undefined}
+              onClick={() => setParametros(s.chave === "dados" ? {} : { secao: s.chave })}
+            >
+              {s.icone}
+              {s.rotulo}
+              {s.chave === "seguranca" && sem2fa && <i className={estilos.ponto} aria-hidden />}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={estilos.sair}
+            onClick={() => logout.mutate()}
+            disabled={logout.isPending}
+          >
+            <LogOut aria-hidden />
+            Sair da conta
+          </button>
+        </nav>
+      </aside>
 
-      <SegurancaAba />
-
-      <div className={estilos.cartao}>
-        <Aparelhos />
+      <div className={estilos.conteudo}>
+        {secao === "dados" && <DadosPessoais usuario={usuario} />}
+        {secao === "seguranca" && (
+          <Painel
+            titulo="Senha e verificação em duas etapas"
+            descricao="O que protege a sua conta."
+          >
+            <SegurancaAba />
+          </Painel>
+        )}
+        {secao === "aparelhos" && (
+          <Painel
+            titulo="Aparelhos conectados"
+            descricao="Onde a sua conta está aberta. Não reconhece algum? Tire ele e troque a senha."
+          >
+            <div className={estilos.caixa}>
+              <Aparelhos />
+            </div>
+          </Painel>
+        )}
+        {secao === "acesso" && <Acesso usuario={usuario} />}
       </div>
     </div>
+  );
+}
+
+function Painel(props: { titulo: string; descricao: string; children: ReactNode }) {
+  return (
+    <section className={estilos.painel}>
+      <header>
+        <h2>{props.titulo}</h2>
+        <p>{props.descricao}</p>
+      </header>
+      {props.children}
+    </section>
   );
 }
 
@@ -90,42 +194,108 @@ function DadosPessoais({ usuario }: { usuario: UsuarioSessao }) {
   });
 
   return (
-    <SecaoFormulario titulo="Seus dados" descricao="O e-mail é o que você usa para entrar.">
+    <Painel
+      titulo="Dados pessoais"
+      descricao="Como você aparece no Prumo. Só o nome e o e-mail são obrigatórios."
+    >
       <Form
         form={form}
         layout="vertical"
         requiredMark={false}
-        initialValues={{ nome: usuario.nome, email: usuario.email, senha: "" }}
+        className={estilos.caixa}
+        initialValues={{
+          nome: usuario.nome,
+          apelido: usuario.apelido ?? "",
+          email: usuario.email,
+          telefone: formatarTelefone(usuario.telefone),
+          nascimento: usuario.nascimento ?? "",
+          senha: "",
+        }}
         onFinish={(valores) => {
           const dados = validarFormulario(form, perfilSchema, {
             ...valores,
+            apelido: valores.apelido || null,
+            telefone: valores.telefone || null,
+            nascimento: valores.nascimento || null,
             senha: trocandoEmail ? valores.senha : null,
           });
           if (dados) salvar.mutate(dados);
         }}
       >
-        <div className={estilos.linha}>
-          <Form.Item label="Nome" name="nome">
+        <div className={estilos.grade}>
+          <Form.Item label="Nome completo" name="nome">
             <Input maxLength={100} />
           </Form.Item>
-          <Form.Item label="E-mail" name="email">
+          <Form.Item label="Apelido" name="apelido" extra="Como você quer ser chamada.">
+            <Input maxLength={40} placeholder="Ex.: Duda" />
+          </Form.Item>
+          <Form.Item label="E-mail" name="email" extra="É o que você usa para entrar.">
             <Input type="email" autoComplete="email" />
           </Form.Item>
-        </div>
-        {trocandoEmail && (
           <Form.Item
-            label="Sua senha atual"
-            name="senha"
-            extra="Para trocar o e-mail de acesso, confirme que é você."
-            className={estilos.senha}
+            label="Telefone"
+            name="telefone"
+            normalize={(valor: string) => formatarTelefone(valor)}
           >
-            <Input.Password autoComplete="current-password" />
+            <Input inputMode="tel" placeholder="(00) 00000-0000" />
           </Form.Item>
-        )}
-        <Button type="primary" htmlType="submit" loading={salvar.isPending}>
-          Salvar
-        </Button>
+          <Form.Item label="Data de nascimento" name="nascimento">
+            <Input type="date" />
+          </Form.Item>
+          {trocandoEmail && (
+            <Form.Item
+              label="Sua senha atual"
+              name="senha"
+              extra="Para trocar o e-mail de acesso, confirme que é você."
+            >
+              <Input.Password autoComplete="current-password" />
+            </Form.Item>
+          )}
+        </div>
+        <footer className={estilos.rodape}>
+          <Button type="primary" htmlType="submit" loading={salvar.isPending}>
+            Salvar alterações
+          </Button>
+        </footer>
       </Form>
-    </SecaoFormulario>
+    </Painel>
+  );
+}
+
+/** O que o grupo libera, em lista de "pode" e "não pode", com as palavras de cada permissão. */
+function Acesso({ usuario }: { usuario: UsuarioSessao }) {
+  return (
+    <Painel
+      titulo="O que eu acesso"
+      descricao={
+        usuario.administrador
+          ? "Você é administradora: acesso total, inclusive usuários e permissões."
+          : `Definido pelo grupo ${usuario.grupo}. Para mudar, fale com quem administra o Prumo.`
+      }
+    >
+      <div className={estilos.acessos}>
+        {AREAS.map((area) => {
+          const nivel = usuario.permissoes[area];
+          const editar = PERMISSOES_AREA[area].editar;
+          const itens = [
+            { texto: PERMISSOES_AREA[area].ver, pode: !!nivel },
+            ...(editar ? [{ texto: editar, pode: nivel === "editar" }] : []),
+          ];
+          return (
+            <section key={area} className={nivel ? estilos.liberada : undefined}>
+              <h3>{NOMES_AREA[area].nome}</h3>
+              <ul>
+                {itens.map((i) => (
+                  <li key={i.texto} className={i.pode ? undefined : estilos.negada}>
+                    {i.pode ? <Check aria-label="Pode" /> : <X aria-label="Não pode" />}
+                    {i.texto}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    </Painel>
   );
 }

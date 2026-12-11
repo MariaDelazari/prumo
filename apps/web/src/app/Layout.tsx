@@ -128,7 +128,7 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const pode = useAcesso();
-  const nome = usuario?.nome || usuario?.email || "";
+  const nome = usuario?.apelido || usuario?.nome || usuario?.email || "";
   const menu = ITENS_MENU.filter((item) => pode(areaDoCaminho(item.key)));
 
   return (

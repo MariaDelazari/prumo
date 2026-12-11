@@ -2,7 +2,6 @@ import type { Aparelho } from "@prumo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Skeleton } from "antd";
 import { Laptop, Smartphone } from "lucide-react";
-import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { api } from "../../lib/http.ts";
 import estilos from "./PerfilPage.module.css";
 
@@ -44,10 +43,7 @@ export function Aparelhos() {
   const outros = (aparelhos ?? []).filter((a) => !a.atual);
 
   return (
-    <SecaoFormulario
-      titulo="Aparelhos conectados"
-      descricao="Onde a sua conta está aberta. Não reconhece algum? Tire ele e troque a senha."
-    >
+    <>
       {isPending ? (
         <Skeleton active paragraph={{ rows: 2 }} />
       ) : (
@@ -98,6 +94,6 @@ export function Aparelhos() {
           )}
         </>
       )}
-    </SecaoFormulario>
+    </>
   );
 }
