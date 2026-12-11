@@ -3,67 +3,53 @@
 }
 
 .explicacao {
-  margin: 0 0 16px;
+  margin: 0;
   color: var(--cor-texto-secundario);
 }
 
-.grupos {
+.aviso {
+  margin: 20px 0 4px;
+}
+
+.nomeGrupo {
+  max-width: 420px;
+}
+
+.cadeado {
+  width: 13px;
+  height: 13px;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.membros {
   display: grid;
   gap: 8px;
-  margin: 0 0 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.grupo {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--cor-borda);
-  border-radius: 12px;
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-
-.grupo:hover:not(:disabled) {
-  border-color: var(--cor-suave-texto);
-}
-
-.grupo:disabled {
-  background: var(--cor-fundo);
-  cursor: default;
-}
-
-.grupoTopo {
+.membros li {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
 }
 
-.grupoTopo small,
-.grupoAreas {
+.membros small {
   color: var(--cor-texto-secundario);
-  font-size: 13px;
-}
-
-.grupoAreas {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.grupoAreas svg {
-  width: 14px;
-  height: 14px;
-}
-
-.voltar {
-  margin: -8px 0 8px -15px;
 }
 
 .areas {
@@ -84,7 +70,7 @@
   border-top: 1px solid var(--cor-borda);
 }
 
-.area div {
+.area > div:first-child {
   display: grid;
   gap: 2px;
 }
@@ -92,22 +78,6 @@
 .area small {
   color: var(--cor-texto-secundario);
   font-size: 12px;
-}
-
-.rodapeGrupo {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.rodapeGrupo svg {
-  width: 16px;
-  height: 16px;
-}
-
-.rodapeGrupo > :only-child {
-  margin-left: auto;
 }
 
 @media (max-width: 560px) {

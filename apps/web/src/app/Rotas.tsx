@@ -84,6 +84,11 @@ const OrcamentoPage = pagina(
   () => import("../features/orcamentos/OrcamentoPage.tsx"),
   "OrcamentoPage",
 );
+const GruposPage = pagina(() => import("../features/usuarios/GruposPage.tsx"), "GruposPage");
+const GrupoCadastroPage = pagina(
+  () => import("../features/usuarios/GrupoCadastroPage.tsx"),
+  "GrupoCadastroPage",
+);
 const PessoasPage = pagina(() => import("../features/pessoas/PessoasPage.tsx"), "PessoasPage");
 
 /** Só deixa passar quem tem (rotas protegidas) ou não tem (login) sessão. */
@@ -143,6 +148,8 @@ export function Rotas() {
             <Route path="configuracoes/categorias/:id" element={<CategoriaCadastroPage />} />
             <Route path="configuracoes/subcategorias/:id" element={<SubcategoriaCadastroPage />} />
             <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
+            <Route path="configuracoes/usuarios/grupos" element={<GruposPage />} />
+            <Route path="configuracoes/usuarios/grupos/:id" element={<GrupoCadastroPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

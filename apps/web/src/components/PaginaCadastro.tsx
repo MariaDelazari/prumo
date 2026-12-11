@@ -15,7 +15,21 @@ interface Props {
   /** Só na edição: pede confirmação e exclui. */
   aoExcluir?: () => void;
   estado: "carregando" | "nao-encontrado" | "pronto";
+  /** Só consulta, sem Salvar nem Excluir (ex.: o grupo Administrador, que não muda). */
+  somenteLeitura?: boolean;
   children: ReactNode;
+}
+
+/** Link "← Listagem" no topo das telas que abrem a partir de outra. */
+export function LinkVoltar({ para, rotulo }: Props["voltar"]) {
+  return (
+    <Link to={para} className={estilos.voltar}>
+      <span className={estilos.seta}>
+        <ArrowLeft />
+      </span>
+      {rotulo}
+    </Link>
+  );
 }
 
 /** Tela de cadastro e edição: voltar, título e o formulário num cartão com as ações no rodapé. */
@@ -24,16 +38,11 @@ export function PaginaCadastro(props: Props) {
   // Enquanto algo é gravado ou excluído, o Salvar fica ocupado (evita envio duplo).
   const salvando = useIsMutating() > 0;
   // Quem só pode ver a área abre o cadastro para consultar, sem salvar nem excluir.
-  const editavel = usePodeEditarAqui();
+  const editavel = usePodeEditarAqui() && !props.somenteLeitura;
 
   return (
     <div>
-      <Link to={voltar.para} className={estilos.voltar}>
-        <span className={estilos.seta}>
-          <ArrowLeft />
-        </span>
-        {voltar.rotulo}
-      </Link>
+      <LinkVoltar {...voltar} />
       <h1 className={estilos.titulo}>{titulo}</h1>
 
       {estado === "carregando" && <Skeleton active />}

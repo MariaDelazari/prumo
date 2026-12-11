@@ -2,6 +2,7 @@ import { type Grupo, type Usuario, usuarioEdicaoSchema, usuarioSchema } from "@p
 import { App, Button, Form, Input, Modal, Select, Switch } from "antd";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import {
   colunasSituacao,
   EtiquetaTabela,
@@ -12,8 +13,8 @@ import {
 } from "../../components/TabelaCadastro.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useSessao } from "../auth/api.ts";
-import { GavetaGrupos } from "./GavetaGrupos.tsx";
 import { useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
+import { LISTA_GRUPOS } from "./GruposPage.tsx";
 import estilos from "./usuarios.module.css";
 
 /** A tabela pinta de cinza as linhas com `ativa: false`. */
@@ -29,7 +30,7 @@ export function UsuariosAba() {
   const [busca, setBusca] = useState("");
   // null: fechada; "novo": cadastro; um usuário: edição.
   const [janela, setJanela] = useState<Usuario | "novo" | null>(null);
-  const [gruposAbertos, setGruposAbertos] = useState(false);
+  const navigate = useNavigate();
 
   const nomeDoGrupo = (id: string) => grupos.find((g) => g.id === id)?.nome ?? "";
   const termo = normalizar(busca);
@@ -42,7 +43,7 @@ export function UsuariosAba() {
       <TabelaCadastro<Linha>
         busca={{ valor: busca, aoMudar: setBusca, placeholder: "Buscar usuário" }}
         acoes={
-          <Button icon={<ShieldCheck aria-hidden />} onClick={() => setGruposAbertos(true)}>
+          <Button icon={<ShieldCheck aria-hidden />} onClick={() => navigate(LISTA_GRUPOS)}>
             Grupos de permissões
           </Button>
         }
@@ -96,7 +97,6 @@ export function UsuariosAba() {
           aoFechar={() => setJanela(null)}
         />
       )}
-      <GavetaGrupos aberta={gruposAbertos} aoFechar={() => setGruposAbertos(false)} />
     </>
   );
 }
