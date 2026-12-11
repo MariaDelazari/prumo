@@ -92,6 +92,20 @@ export function useEstornar() {
   });
 }
 
+/** Empréstimo que não vai voltar ("perder") ou volta a ser cobrado ("desfazer-perda"). */
+export function usePerdaEmprestimo() {
+  const atualizar = useAtualizarTudo();
+  return useMutation({
+    mutationFn: (p: { chave: string; id: string; motivo?: string; versao: number }) =>
+      api<Lancamento>(`/lancamentos/${p.id}/${p.motivo ? "perder" : "desfazer-perda"}`, {
+        method: "POST",
+        corpo: p.motivo ? { motivo: p.motivo, versao: p.versao } : { versao: p.versao },
+        chave: p.chave,
+      }),
+    onSuccess: atualizar,
+  });
+}
+
 export function useCancelarLancamento() {
   const atualizar = useAtualizarTudo();
   return useMutation({

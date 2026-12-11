@@ -22,6 +22,7 @@ import { validarFormulario } from "../../lib/formulario.ts";
 import { useContas } from "../contas/api.ts";
 import {
   useCancelarLancamento,
+  usePerdaEmprestimo,
   useCriarLancamento,
   useEditarLancamento,
   useEstornar,
@@ -405,15 +406,23 @@ function FormularioEdicao({
   const [versao, setVersao] = useState(lancamento.versao);
   const [alvo, setAlvo] = useState<AlvoBaixa | null>(null);
   const [pedido, setPedido] = useState<
-    { tipo: "cancelar" } | { tipo: "estornar"; baixaId: string } | null
+    { tipo: "cancelar" } | { tipo: "perder" } | { tipo: "estornar"; baixaId: string } | null
   >(null);
   const editar = useEditarLancamento();
   const estornar = useEstornar();
   const cancelar = useCancelarLancamento();
+  const perda = usePerdaEmprestimo();
   const { data: contas } = useContas();
   const { message } = App.useApp();
   const dia = hoje();
   const cancelado = !!lancamento.canceladoEm;
+  const perdido = !!lancamento.perda;
+  // Só o empréstimo que você fez, com algo ainda a receber, pode ser dado como perdido.
+  const podePerder =
+    lancamento.natureza === "emprestimo_concedido" &&
+    !cancelado &&
+    !perdido &&
+    lancamento.parcelas.some(emAberto);
   const temPagamento = lancamento.parcelas.some((p) => p.valorPago > 0);
   const nomeConta = (id: string) => contas?.find((c) => c.id === id)?.nome ?? "";
   const pago = pagamentoSai(lancamento.natureza) ? "Pago" : "Recebido";
@@ -449,17 +458,52 @@ function FormularioEdicao({
       const atualizado =
         pedido.tipo === "cancelar"
           ? await cancelar.mutateAsync({ chave, id: lancamento.id, motivo, versao })
-          : await estornar.mutateAsync({ chave, baixaId: pedido.baixaId, motivo });
+          : pedido.tipo === "perder"
+            ? await perda.mutateAsync({ chave, id: lancamento.id, motivo, versao })
+            : await estornar.mutateAsync({ chave, baixaId: pedido.baixaId, motivo });
       setVersao(atualizado.versao);
-      message.success(pedido.tipo === "cancelar" ? "Lançamento cancelado." : "Estorno registrado.");
+      message.success(
+        pedido.tipo === "cancelar"
+          ? "Lançamento cancelado."
+          : pedido.tipo === "perder"
+            ? "Empréstimo dado como perdido."
+            : "Estorno registrado.",
+      );
     } catch (erro) {
       message.error((erro as Error).message);
       throw erro;
     }
   }
 
+  function desfazerPerda() {
+    perda.mutate(
+      { chave: crypto.randomUUID(), id: lancamento.id, versao },
+      {
+        onSuccess: (atualizado) => {
+          setVersao(atualizado.versao);
+          message.success("O empréstimo voltou a ser cobrado.");
+        },
+        onError: (erro) => message.error(erro.message),
+      },
+    );
+  }
+
   return (
     <>
+      {lancamento.perda && (
+        <Alert
+          type="warning"
+          showIcon
+          className={estilos.aviso}
+          message={`Dado como perdido em ${formatarData(lancamento.perda.data)}`}
+          description={`${formatarReais(lancamento.perda.valor)} do emprestado não voltou e entrou como despesa. Motivo: ${lancamento.perda.motivo}`}
+          action={
+            <Button size="small" loading={perda.isPending} onClick={desfazerPerda}>
+              Desfazer
+            </Button>
+          }
+        />
+      )}
       {lancamento.cartaoId && (
         <Alert
           type="info"
@@ -499,7 +543,7 @@ function FormularioEdicao({
         form={form}
         layout="vertical"
         requiredMark={false}
-        disabled={cancelado}
+        disabled={cancelado || perdido}
         initialValues={{
           ...lancamento,
           parcelas: lancamento.parcelas.map(({ id, vencimento, valor }) => ({
@@ -575,7 +619,8 @@ function FormularioEdicao({
                         </Link>
                       ) : (
                         emAberto(parcela) &&
-                        !cancelado && (
+                        !cancelado &&
+                        !perdido && (
                           <Button
                             size="small"
                             className={pagina.acao}
@@ -648,7 +693,18 @@ function FormularioEdicao({
           <Anexos lancamentoId={lancamento.id} />
         </SecaoFormulario>
 
-        {!cancelado && (
+        {podePerder && (
+          <SecaoFormulario
+            titulo="Dar como perdido"
+            descricao="Quando a pessoa não vai pagar. O que falta receber é encerrado e a parte emprestada que não voltou entra como despesa hoje. Dá para desfazer."
+          >
+            <Button danger onClick={() => setPedido({ tipo: "perder" })}>
+              Dar como perdido
+            </Button>
+          </SecaoFormulario>
+        )}
+
+        {!cancelado && !perdido && (
           <SecaoFormulario
             titulo="Cancelar lançamento"
             descricao={
@@ -673,19 +729,27 @@ function FormularioEdicao({
       />
       <JanelaMotivo
         pedido={
-          pedido?.tipo === "cancelar"
+          pedido?.tipo === "perder"
             ? {
-                titulo: "Cancelar lançamento",
-                explicacao: "O lançamento sai das listas, mas continua no histórico com o motivo.",
-                botao: "Cancelar lançamento",
+                titulo: "Dar como perdido",
+                explicacao:
+                  "O que falta receber é encerrado e a parte emprestada que não voltou entra como despesa. Fica no histórico com o motivo.",
+                botao: "Dar como perdido",
               }
-            : pedido
+            : pedido?.tipo === "cancelar"
               ? {
-                  titulo: "Estornar",
-                  explicacao: "O valor volta para a conta e a parcela fica em aberto de novo.",
-                  botao: "Estornar",
+                  titulo: "Cancelar lançamento",
+                  explicacao:
+                    "O lançamento sai das listas, mas continua no histórico com o motivo.",
+                  botao: "Cancelar lançamento",
                 }
-              : null
+              : pedido
+                ? {
+                    titulo: "Estornar",
+                    explicacao: "O valor volta para a conta e a parcela fica em aberto de novo.",
+                    botao: "Estornar",
+                  }
+                : null
         }
         aoConfirmar={confirmarMotivo}
         aoFechar={() => setPedido(null)}
