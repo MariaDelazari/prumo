@@ -1,0 +1,107 @@
+.icone {
+  width: 15px;
+  height: 15px;
+}
+
+.cartao {
+  padding: 18px 24px 22px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.navegador {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.navegador svg {
+  width: 18px;
+  height: 18px;
+}
+
+.resumo {
+  color: var(--cor-texto-secundario);
+  font-weight: 600;
+}
+
+/* Uma categoria por linha: ícone, nome e barra do gasto, e o limite à direita. */
+.linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linhas li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 170px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.topo span {
+  color: var(--cor-texto-secundario);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.topo .passou {
+  color: #e11d48;
+  font-weight: 600;
+}
+
+.trilho {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+}
+
+.trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.barra {
+  background: #10b981;
+}
+
+.barraPassou {
+  background: #f43f5e;
+}
+
+@media (max-width: 560px) {
+  .cartao {
+    padding: 16px;
+  }
+
+  .linhas li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .campo {
+    grid-column: 1 / -1;
+  }
+}

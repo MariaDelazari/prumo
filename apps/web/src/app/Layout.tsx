@@ -1,5 +1,6 @@
 import {
   BarChartOutlined,
+  CalculatorOutlined,
   DashboardOutlined,
   LogoutOutlined,
   MenuOutlined,
@@ -20,6 +21,7 @@ const ITENS_MENU = [
   { key: "/", icon: <DashboardOutlined />, label: "Dashboard" },
   { key: "/lancamentos", icon: <SwapOutlined />, label: "Lançamentos" },
   { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
+  { key: "/orcamento", icon: <CalculatorOutlined />, label: "Orçamento" },
   { key: "/relatorios", icon: <BarChartOutlined />, label: "Relatórios" },
 ];
 
