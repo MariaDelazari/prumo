@@ -1,5 +1,5 @@
 import type { Aviso } from "@prumo/shared";
-import { BellOutlined } from "@ant-design/icons";
+import { BellOutlined, CloseOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Button, Empty, Popover } from "antd";
 import { useEffect, useRef, useState } from "react";
@@ -9,12 +9,54 @@ import { useSessao } from "../auth/api.ts";
 import estilos from "./SinoAvisos.module.css";
 
 /** Sob "lancamentos": pagar, lançar ou mexer no orçamento recarrega os avisos. */
-export function useAvisos() {
+function useTodosAvisos() {
   return useQuery({
     queryKey: ["lancamentos", "avisos"],
     queryFn: () => api<Aviso[]>("/avisos"),
     refetchInterval: 5 * 60_000,
   });
+}
+
+/** Um aviso dispensado volta se mudar (outra conta venceu, o valor mudou...). */
+const marcaDispensado = (a: Aviso) => `${a.id}|${a.titulo}|${a.detalhe}`;
+
+/** Guarda neste navegador o que a pessoa dispensou (por usuário) e avisa as outras telas. */
+function lerDispensados(chave: string): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(chave) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+const EVENTO = "prumo-avisos-dispensados";
+
+/** Os avisos que a pessoa não dispensou, e como dispensar um (some do sino e do Dashboard). */
+export function useAvisos() {
+  const consulta = useTodosAvisos();
+  const { data: usuario } = useSessao();
+  const chave = `prumo-avisos-dispensados-${usuario?.id ?? ""}`;
+  const [dispensados, setDispensados] = useState(() => lerDispensados(chave));
+  // O sino e o Dashboard ficam sabendo na hora quando o outro dispensa.
+  useEffect(() => {
+    const atualizar = () => setDispensados(lerDispensados(chave));
+    window.addEventListener(EVENTO, atualizar);
+    return () => window.removeEventListener(EVENTO, atualizar);
+  }, [chave]);
+
+  const avisos = consulta.data?.filter((a) => !dispensados.has(marcaDispensado(a)));
+  function dispensar(aviso: Aviso) {
+    // Só guarda os que ainda existem: a lista não cresce para sempre.
+    const atuais = new Set((consulta.data ?? []).map(marcaDispensado));
+    const novos = [...dispensados, marcaDispensado(aviso)].filter((m) => atuais.has(m));
+    try {
+      localStorage.setItem(chave, JSON.stringify(novos));
+    } catch {
+      // Sem armazenamento: some só até recarregar a página.
+    }
+    setDispensados(new Set(novos));
+    window.dispatchEvent(new Event(EVENTO));
+  }
+  return { ...consulta, data: avisos, dispensar };
 }
 
 /**
@@ -45,7 +87,7 @@ const podeNotificar = () => typeof Notification !== "undefined";
 
 /** Sino com o que pede atenção. O número conta só o que é novo; abrir marca como visto. */
 export function SinoAvisos() {
-  const { data: avisos } = useAvisos();
+  const { data: avisos, dispensar } = useAvisos();
   const { data: usuario } = useSessao();
   const [vistos, marcarVistos] = useVistos(usuario?.id);
   const [aberto, setAberto] = useState(false);
@@ -101,6 +143,14 @@ export function SinoAvisos() {
                   <small>{aviso.detalhe}</small>
                 </span>
               </button>
+              <Button
+                type="text"
+                size="small"
+                aria-label="Dispensar aviso"
+                className={estilos.dispensar}
+                icon={<CloseOutlined />}
+                onClick={() => dispensar(aviso)}
+              />
             </li>
           ))}
         </ul>

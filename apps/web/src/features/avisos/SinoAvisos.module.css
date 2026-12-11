@@ -83,3 +83,18 @@
 .ativar {
   margin-top: 8px;
 }
+
+.lista li {
+  position: relative;
+}
+
+.lista li > button:first-child {
+  padding-right: 32px;
+}
+
+.dispensar {
+  position: absolute !important;
+  top: 8px;
+  right: 2px;
+  color: var(--cor-texto-secundario) !important;
+}

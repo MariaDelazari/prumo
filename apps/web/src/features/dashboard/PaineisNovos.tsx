@@ -1,7 +1,7 @@
 import type { Conta } from "@prumo/shared";
 import { Empty, Segmented, Skeleton } from "antd";
 import { useState } from "react";
-import { AlertTriangle, Info, PartyPopper } from "lucide-react";
+import { AlertTriangle, Info, PartyPopper, X } from "lucide-react";
 import { Link } from "react-router";
 import { Sigla } from "../../components/Sigla.tsx";
 import { formatarData, formatarReais, hoje, periodoDoMes } from "../../lib/formatos.ts";
@@ -16,14 +16,13 @@ import estilos from "./dashboard.module.css";
 
 /** O que o sino avisa, já aberto no Dashboard. Some quando está tudo em dia. */
 export function Atencao() {
-  const { data: avisos } = useAvisos();
+  const { data: avisos, dispensar } = useAvisos();
   if (!avisos?.length) return null;
   return (
     <section className={estilos.atencao} aria-label="Precisa da sua atenção">
       {avisos.slice(0, 4).map((a) => (
-        <Link
+        <div
           key={a.id}
-          to={a.link}
           className={`${estilos.aviso} ${a.gravidade === "alerta" ? estilos.avisoAlerta : a.gravidade === "info" ? estilos.avisoInfo : ""}`}
         >
           {a.gravidade === "alerta" ? (
@@ -33,11 +32,19 @@ export function Atencao() {
           ) : (
             <Info aria-hidden />
           )}
-          <span>
+          <Link to={a.link}>
             <strong>{a.titulo}</strong>
             <small>{a.detalhe}</small>
-          </span>
-        </Link>
+          </Link>
+          <button
+            type="button"
+            className={estilos.fecharAviso}
+            aria-label="Dispensar aviso"
+            onClick={() => dispensar(a)}
+          >
+            <X aria-hidden />
+          </button>
+        </div>
       ))}
     </section>
   );

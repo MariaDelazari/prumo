@@ -105,9 +105,12 @@
   color: #10b981;
 }
 
-.aviso span {
+.aviso > a {
   display: grid;
+  flex: 1;
   gap: 2px;
+  min-width: 0;
+  color: var(--cor-texto);
 }
 
 .aviso small {
@@ -116,8 +119,33 @@
 }
 
 .aviso:hover {
-  color: var(--cor-texto);
   filter: brightness(1.1);
+}
+
+.fecharAviso {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--cor-texto-secundario);
+  cursor: pointer;
+}
+
+.fecharAviso:hover {
+  background: rgb(127 127 127 / 18%);
+}
+
+.fecharAviso svg {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  color: inherit !important;
 }
 
 .listaContas {
