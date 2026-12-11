@@ -31,11 +31,12 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
 @Check("ck_recorrencias_frequencia", `"frequencia" IN (${emSql(FREQUENCIAS_RECORRENCIA)})`)
 @Check("ck_recorrencias_valor", `"valor" > 0`)
 @Check("ck_recorrencias_dia", `"dia" BETWEEN 1 AND 31`)
-// Anual tem mês; mensal, não.
+// Anual tem mês; mensal e semanal, não. Semanal usa o dia da semana (1 a 7).
 @Check(
   "ck_recorrencias_mes",
-  `("frequencia" = 'anual' AND "mes" BETWEEN 1 AND 12) OR ("frequencia" = 'mensal' AND "mes" IS NULL)`,
+  `("frequencia" = 'anual' AND "mes" BETWEEN 1 AND 12) OR ("frequencia" = 'mensal' AND "mes" IS NULL) OR ("frequencia" = 'semanal' AND "mes" IS NULL AND "dia" <= 7)`,
 )
+@Check("ck_recorrencias_intervalo", `"intervalo" BETWEEN 1 AND 12`)
 @Check("ck_recorrencias_periodo", `"fim" IS NULL OR "fim" >= "inicio"`)
 export class Recorrencia {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
@@ -79,6 +80,10 @@ export class Recorrencia {
 
   @Column({ type: "smallint", nullable: true })
   mes: number | null;
+
+  /** A cada quantas semanas (semanal) ou meses (mensal). */
+  @Column({ type: "smallint", default: 1 })
+  intervalo: number;
 
   @Column({ type: "date" })
   inicio: string;

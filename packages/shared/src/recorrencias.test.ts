@@ -46,6 +46,32 @@ describe("ocorrencias", () => {
   });
 });
 
+describe("ocorrencias semanais e a cada N meses", () => {
+  it("semanal: o dia da semana escolhido, a cada N semanas", () => {
+    // 2026-12-01 é uma terça; dia 5 = sexta.
+    const semanal = {
+      frequencia: "semanal" as const,
+      dia: 5,
+      mes: null,
+      inicio: "2026-12-01",
+      fim: null,
+    };
+    expect(ocorrencias(semanal, "2026-12-20")).toEqual(["2026-12-04", "2026-12-11", "2026-12-18"]);
+    expect(ocorrencias({ ...semanal, intervalo: 2 }, "2026-12-31")).toEqual([
+      "2026-12-04",
+      "2026-12-18",
+    ]);
+  });
+
+  it("a cada 2 meses", () => {
+    expect(ocorrencias({ ...mensal, intervalo: 2 }, "2027-05-31")).toEqual([
+      "2026-12-05",
+      "2027-02-05",
+      "2027-04-05",
+    ]);
+  });
+});
+
 describe("limiteDeGeracao", () => {
   it("vai até o fim do mês daqui a 2 meses, virando o ano", () => {
     expect(limiteDeGeracao("2026-12-10")).toBe("2027-02-28");

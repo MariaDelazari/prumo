@@ -135,6 +135,14 @@ describe("recorrências", () => {
     expect(situacoes).toEqual(["pendente", "cancelada", "cancelada"]);
   });
 
+  it("semanal gera toda semana no dia escolhido", async () => {
+    const { body } = await criar({ frequencia: "semanal", dia: 5, intervalo: 1 });
+    const datas = (await ocorrencias(body.id)).map((p) => p.vencimento);
+    expect(datas.length).toBeGreaterThan(4);
+    // Todas na sexta-feira (dia 5), uma semana depois da outra.
+    for (const data of datas) expect(new Date(`${data}T12:00:00Z`).getUTCDay()).toBe(5);
+  });
+
   it("anual gera no mês e dia escolhidos", async () => {
     const mesQueVem = Number(somarMeses(`${mesAtual}-01`, 1).slice(5, 7));
     const { body } = await criar({ frequencia: "anual", dia: 10, mes: mesQueVem });

@@ -26,7 +26,7 @@ const hoje = () => new Date().toLocaleDateString("sv-SE");
 
 function paraResposta(r: Recorrencia, proxima: string | null): RecorrenciaResposta {
   const { id, natureza, descricao, categoriaId, pessoaId, classificacao, observacao, valor } = r;
-  const { frequencia, dia, mes, inicio, fim, ativa } = r;
+  const { frequencia, dia, intervalo, mes, inicio, fim, ativa } = r;
   return {
     id,
     natureza,
@@ -38,6 +38,7 @@ function paraResposta(r: Recorrencia, proxima: string | null): RecorrenciaRespos
     valor,
     frequencia,
     dia,
+    intervalo,
     mes,
     inicio,
     fim,
