@@ -25,6 +25,22 @@ export class Usuario {
   @Column({ type: "timestamptz", default: () => "now()" })
   senhaAlteradaEm: Date;
 
+  /** Segredo do 2FA, cifrado com TOTP_CHAVE. Fica gravado já ao iniciar a ativação. */
+  @Column({ type: "text", nullable: true })
+  totpSegredo: string | null;
+
+  /** 2FA ligado: o login pede o código do aplicativo. */
+  @Column({ type: "boolean", default: false })
+  totpAtivo: boolean;
+
+  /** Último passo de 30 s usado: o mesmo código não vale duas vezes. */
+  @Column({ type: "bigint", nullable: true })
+  totpUltimoPasso: number | null;
+
+  /** Hashes (SHA-256) dos códigos de recuperação ainda não usados. */
+  @Column({ type: "jsonb", default: () => "'[]'" })
+  codigosRecuperacao: string[];
+
   @CreateDateColumn({ type: "timestamptz" })
   criadoEm: Date;
 

@@ -18,6 +18,15 @@ const schema = z.object({
 
   /** Pasta onde ficam os anexos (fotos de recibo, PDFs). Em produção, um volume com backup. */
   ANEXOS_DIR: z.string().min(1).default("dados/anexos"),
+
+  /**
+   * Chave (32 bytes em base64) que cifra o segredo do 2FA no banco. Gere com
+   * `openssl rand -base64 32`. Sem ela, o 2FA não pode ser ativado.
+   */
+  TOTP_CHAVE: z
+    .string()
+    .refine((v) => Buffer.from(v, "base64").length === 32, "precisa ter 32 bytes em base64.")
+    .optional(),
 });
 
 type Env = z.infer<typeof schema>;
@@ -27,6 +36,7 @@ function problemasDeProducao(env: Env): string[] {
   const problemas: string[] = [];
   if (env.DB_PASSWORD.length < 16) problemas.push("DB_PASSWORD: use ao menos 16 caracteres.");
   if (!env.APP_ORIGIN.startsWith("https://")) problemas.push("APP_ORIGIN: precisa ser HTTPS.");
+  if (!env.TOTP_CHAVE) problemas.push("TOTP_CHAVE: obrigatória em produção (2FA).");
   return problemas;
 }
 

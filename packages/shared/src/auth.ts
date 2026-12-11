@@ -6,10 +6,35 @@ export const loginSchema = z
   .object({
     email: z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido.").max(254)),
     senha: z.string().min(1, "Informe a senha.").max(SENHA_TAMANHO_MAXIMO),
+    /** Com 2FA ativo: o código de 6 dígitos do aplicativo, ou um código de recuperação. */
+    codigo: z.string().trim().max(20).optional(),
   })
   .strict();
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const codigo2faSchema = z
+  .object({ codigo: z.string().trim().min(6, "Informe o código.").max(20) })
+  .strict();
+
+export const desativar2faSchema = z
+  .object({
+    senha: z.string().min(1, "Informe a senha.").max(SENHA_TAMANHO_MAXIMO),
+    codigo: z.string().trim().min(6, "Informe o código.").max(20),
+  })
+  .strict();
+
+/** Situação do 2FA de quem está logado. */
+export interface Situacao2fa {
+  ativo: boolean;
+  codigosRestantes: number;
+}
+
+/** Ao iniciar a ativação: a chave para digitar no app e o link que o abre direto. */
+export interface Inicio2fa {
+  chave: string;
+  endereco: string;
+}
 
 export interface UsuarioSessao {
   id: string;

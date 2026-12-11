@@ -17,6 +17,8 @@ const ambienteDeTeste = {
   DB_PASSWORD: "",
   // Anexos dos testes numa pasta temporária, nunca na pasta de verdade.
   ANEXOS_DIR: path.join(os.tmpdir(), "prumo-anexos-teste"),
+  // Chave só de teste (32 bytes zerados): nunca usada fora dos testes.
+  TOTP_CHAVE: Buffer.alloc(32).toString("base64"),
 };
 Object.assign(process.env, ambienteDeTeste);
 

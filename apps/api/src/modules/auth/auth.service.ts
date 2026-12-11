@@ -3,6 +3,7 @@ import type { LoginInput, UsuarioSessao } from "@prumo/shared";
 import { LessThan } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { AppError } from "../../shared/errors.ts";
+import * as doisFatores from "./dois-fatores.ts";
 import { hashSenha, obterHashFicticio, validarPoliticaSenha, verificarSenha } from "./senha.ts";
 import { Sessao } from "./sessao.entity.ts";
 import { Usuario } from "./usuario.entity.ts";
@@ -62,10 +63,14 @@ async function registrarFalha(usuarioId: string): Promise<void> {
   });
 }
 
+/** Senha certa e 2FA ativo, mas sem código: a tela pede o código e manda de novo. */
+export type ResultadoLogin =
+  { tipo: "sessao"; token: string; expiraEm: Date; usuario: UsuarioSessao } | { tipo: "codigo" };
+
 export async function login(
   dados: LoginInput,
   contexto: ContextoRequisicao,
-): Promise<{ token: string; expiraEm: Date; usuario: UsuarioSessao }> {
+): Promise<ResultadoLogin> {
   const usuario = await dataSource.getRepository(Usuario).findOneBy({ email: dados.email });
 
   if (usuario?.bloqueadoAte && usuario.bloqueadoAte > new Date()) {
@@ -81,6 +86,22 @@ export async function login(
   if (!usuario || !senhaCorreta || !usuario.ativo) {
     if (usuario && !senhaCorreta) await registrarFalha(usuario.id);
     throw new AppError(MENSAGEM_CREDENCIAIS, 401);
+  }
+
+  if (usuario.totpAtivo) {
+    if (!dados.codigo) return { tipo: "codigo" };
+    const valeu = await dataSource.transaction(async (manager) => {
+      const atual = await manager.findOneOrFail(Usuario, {
+        where: { id: usuario.id },
+        lock: { mode: "pessimistic_write" },
+      });
+      return doisFatores.consumirCodigo(manager, atual, dados.codigo as string);
+    });
+    if (!valeu) {
+      // Código errado conta como tentativa falha: bloqueia quem tenta adivinhar.
+      await registrarFalha(usuario.id);
+      throw new AppError("Código inválido.", 401);
+    }
   }
 
   const token = randomBytes(32).toString("base64url");
@@ -101,7 +122,7 @@ export async function login(
     });
   });
 
-  return { token, expiraEm, usuario: paraUsuarioSessao(usuario) };
+  return { tipo: "sessao", token, expiraEm, usuario: paraUsuarioSessao(usuario) };
 }
 
 export async function validarSessao(token: string): Promise<SessaoAtiva | null> {
