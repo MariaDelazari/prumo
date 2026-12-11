@@ -12,6 +12,7 @@ import { contasRoutes } from "./modules/contas/contas.routes.ts";
 import { formasPagamentoRoutes } from "./modules/formas-pagamento/formas-pagamento.routes.ts";
 import { instituicoesRoutes } from "./modules/instituicoes/instituicoes.routes.ts";
 import { lancamentosRoutes } from "./modules/lancamentos/lancamentos.routes.ts";
+import { orcamentosRoutes } from "./modules/orcamentos/orcamentos.routes.ts";
 import { pessoasRoutes } from "./modules/pessoas/pessoas.routes.ts";
 import { relatoriosRoutes } from "./modules/relatorios/relatorios.routes.ts";
 import { recorrenciasRoutes } from "./modules/recorrencias/recorrencias.routes.ts";
@@ -70,6 +71,7 @@ export function criarApp() {
   api.use("/cartoes", cartoesRoutes());
   api.use("/faturas", faturasRoutes());
   api.use("/relatorios", relatoriosRoutes());
+  api.use("/orcamentos", orcamentosRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

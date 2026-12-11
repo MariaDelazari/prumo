@@ -13,3 +13,4 @@ export * from "./ajustes.ts";
 export * from "./recorrencias.ts";
 export * from "./cartoes.ts";
 export * from "./relatorios.ts";
+export * from "./orcamentos.ts";
