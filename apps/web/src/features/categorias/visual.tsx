@@ -1,6 +1,12 @@
-import type { CorCategoria, IconeCategoria } from "@prumo/shared";
+import {
+  CORES_CATEGORIA,
+  type CorCategoria,
+  ICONES_CATEGORIA,
+  type IconeCategoria,
+} from "@prumo/shared";
 import {
   Baby,
+  Check,
   Briefcase,
   Bus,
   Car,
@@ -99,5 +105,67 @@ export function IconeCategoriaVisual({
     >
       {ICONES[icone ?? "outros"].desenho}
     </span>
+  );
+}
+
+/** Grade de ícones na cor escolhida (campo de formulário: value/onChange). */
+export function SeletorIcone({
+  value,
+  onChange,
+  cor,
+}: {
+  value?: IconeCategoria;
+  onChange?: (icone: IconeCategoria) => void;
+  cor: CorCategoria;
+}) {
+  return (
+    <div
+      className={estilos.icones}
+      role="radiogroup"
+      style={{ "--cor": CORES[cor].forte } as CSSProperties}
+    >
+      {ICONES_CATEGORIA.map((icone) => (
+        <button
+          key={icone}
+          type="button"
+          role="radio"
+          aria-checked={value === icone}
+          aria-label={ICONES[icone].nome}
+          title={ICONES[icone].nome}
+          className={value === icone ? estilos.marcado : undefined}
+          onClick={() => onChange?.(icone)}
+        >
+          {ICONES[icone].desenho}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Bolinhas de cor (campo de formulário: value/onChange). */
+export function SeletorCor({
+  value,
+  onChange,
+}: {
+  value?: CorCategoria;
+  onChange?: (cor: CorCategoria) => void;
+}) {
+  return (
+    <div className={estilos.cores} role="radiogroup">
+      {CORES_CATEGORIA.map((cor) => (
+        <button
+          key={cor}
+          type="button"
+          role="radio"
+          aria-checked={value === cor}
+          aria-label={CORES[cor].nome}
+          title={CORES[cor].nome}
+          style={{ background: CORES[cor].forte }}
+          onClick={() => onChange?.(cor)}
+        >
+          {value === cor && <Check />}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -1,22 +1,17 @@
 import {
   type Categoria,
   type CategoriaInput,
-  CORES_CATEGORIA,
-  type CorCategoria,
   categoriaSchema,
-  ICONES_CATEGORIA,
-  type IconeCategoria,
   NOMES_TIPO_CATEGORIA,
   TIPOS_CATEGORIA,
 } from "@prumo/shared";
 import { App, Form, Input, Segmented, Switch } from "antd";
-import { Check } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useCategorias, useExcluirCategoria, useSalvarCategoria } from "./api.ts";
 import estilos from "./CategoriaCadastroPage.module.css";
-import { CORES, ICONES, IconeCategoriaVisual } from "./visual.tsx";
+import { IconeCategoriaVisual, SeletorCor, SeletorIcone } from "./visual.tsx";
 
 const LISTA = "/configuracoes/categorias";
 
@@ -166,65 +161,5 @@ function Formulario({ id, inicial, categorias, aoSalvar }: FormularioProps) {
         </Form.Item>
       )}
     </Form>
-  );
-}
-
-function SeletorIcone({
-  value,
-  onChange,
-  cor,
-}: {
-  value?: IconeCategoria;
-  onChange?: (icone: IconeCategoria) => void;
-  cor: CorCategoria;
-}) {
-  return (
-    <div
-      className={estilos.icones}
-      role="radiogroup"
-      style={{ "--cor": CORES[cor].forte } as React.CSSProperties}
-    >
-      {ICONES_CATEGORIA.map((icone) => (
-        <button
-          key={icone}
-          type="button"
-          role="radio"
-          aria-checked={value === icone}
-          aria-label={ICONES[icone].nome}
-          title={ICONES[icone].nome}
-          className={value === icone ? estilos.marcado : undefined}
-          onClick={() => onChange?.(icone)}
-        >
-          {ICONES[icone].desenho}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function SeletorCor({
-  value,
-  onChange,
-}: {
-  value?: CorCategoria;
-  onChange?: (cor: CorCategoria) => void;
-}) {
-  return (
-    <div className={estilos.cores} role="radiogroup">
-      {CORES_CATEGORIA.map((cor) => (
-        <button
-          key={cor}
-          type="button"
-          role="radio"
-          aria-checked={value === cor}
-          aria-label={CORES[cor].nome}
-          title={CORES[cor].nome}
-          style={{ background: CORES[cor].forte }}
-          onClick={() => onChange?.(cor)}
-        >
-          {value === cor && <Check />}
-        </button>
-      ))}
-    </div>
   );
 }
