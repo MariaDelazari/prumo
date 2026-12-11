@@ -21,6 +21,9 @@ import { GrupoPermissao } from "./grupo.entity.ts";
 const paraResposta = (u: Usuario): UsuarioResposta => ({
   id: u.id,
   nome: u.nome,
+  apelido: u.apelido,
+  telefone: u.telefone,
+  nascimento: u.nascimento,
   email: u.email,
   grupoId: u.grupoId,
   ativo: u.ativo,
@@ -72,6 +75,9 @@ export async function criar(
     const usuario = await manager.save(
       manager.create(Usuario, {
         nome: dados.nome,
+        apelido: dados.apelido,
+        telefone: dados.telefone,
+        nascimento: dados.nascimento,
         email: dados.email,
         senhaHash,
         grupoId: grupo.id,
@@ -123,6 +129,9 @@ export async function atualizar(
 
     await manager.update(Usuario, id, {
       nome: dados.nome,
+      apelido: dados.apelido ?? null,
+      telefone: dados.telefone ?? null,
+      nascimento: dados.nascimento ?? null,
       email: dados.email,
       grupoId: grupo.id,
       ativo: dados.ativo,

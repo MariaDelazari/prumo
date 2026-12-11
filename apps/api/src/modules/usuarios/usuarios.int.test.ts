@@ -377,6 +377,29 @@ describe("perfil", () => {
     expect(certo.status).toBe(200);
     await login("beatriz@exemplo.com", SENHA_BIA);
   });
+
+  it("guarda apelido, telefone e nascimento; telefone sem DDD é recusado", async () => {
+    const certo = await bia.put("/api/auth/perfil").send({
+      nome: "Bia",
+      email: "bia@exemplo.com",
+      apelido: "Bibi",
+      telefone: "(51) 99999-8888",
+      nascimento: "1998-04-12",
+    });
+    expect(certo.status).toBe(200);
+    expect(certo.body.usuario).toMatchObject({
+      apelido: "Bibi",
+      telefone: "51999998888",
+      nascimento: "1998-04-12",
+    });
+    const errado = await bia
+      .put("/api/auth/perfil")
+      .send({ nome: "Bia", email: "bia@exemplo.com", telefone: "9999" });
+    expect(errado.status).toBe(400);
+    // A administradora vê o que a Bia preencheu.
+    const lista = (await maria.get("/api/usuarios")).body as { id: string; apelido: string }[];
+    expect(lista.find((u) => u.id === biaId)?.apelido).toBe("Bibi");
+  });
 });
 
 describe("caixinha compartilhada", () => {

@@ -21,6 +21,17 @@ export class Usuario {
   @Column({ type: "varchar", length: 100 })
   nome: string;
 
+  /** Como a pessoa gosta de ser chamada (saudação e menu). */
+  @Column({ type: "varchar", length: 40, nullable: true })
+  apelido: string | null;
+
+  /** Só números, com DDD. */
+  @Column({ type: "varchar", length: 11, nullable: true })
+  telefone: string | null;
+
+  @Column({ type: "date", nullable: true })
+  nascimento: string | null;
+
   @Column({ type: "text" })
   senhaHash: string;
 

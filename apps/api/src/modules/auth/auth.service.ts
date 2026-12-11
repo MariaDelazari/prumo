@@ -55,6 +55,9 @@ export function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
     administrador,
     permissoes: administrador ? TODAS_AS_PERMISSOES : (usuario.grupo?.permissoes ?? {}),
     grupo: usuario.grupo?.nome ?? "",
+    apelido: usuario.apelido,
+    telefone: usuario.telefone,
+    nascimento: usuario.nascimento,
   };
 }
 
@@ -335,7 +338,14 @@ export async function trocarSenha(
 /** Nome e e-mail do próprio usuário. O e-mail é o login: trocar exige a senha atual. */
 export async function atualizarPerfil(
   usuarioId: string,
-  dados: { nome: string; email: string; senha?: string | null },
+  dados: {
+    nome: string;
+    email: string;
+    senha?: string | null;
+    apelido: string | null;
+    telefone: string | null;
+    nascimento: string | null;
+  },
 ): Promise<UsuarioSessao> {
   await dataSource.transaction(async (manager) => {
     const usuario = await manager.findOneByOrFail(Usuario, { id: usuarioId });
@@ -347,7 +357,8 @@ export async function atualizarPerfil(
         throw new AppError("Já existe um usuário com este e-mail.", 409);
       }
     }
-    await manager.update(Usuario, usuarioId, { nome: dados.nome, email: dados.email });
+    const { nome, email, apelido, telefone, nascimento } = dados;
+    await manager.update(Usuario, usuarioId, { nome, email, apelido, telefone, nascimento });
   });
   const atualizado = await dataSource
     .getRepository(Usuario)

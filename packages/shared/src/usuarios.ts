@@ -1,4 +1,5 @@
 import { SENHA_TAMANHO_MAXIMO } from "./auth.ts";
+import { dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
 /** Partes do sistema que um grupo de permissões libera. */
@@ -88,9 +89,31 @@ export const grupoSchema = z
   .strict();
 export type GrupoInput = z.infer<typeof grupoSchema>;
 
+/** Telefone com DDD, só números (10 ou 11); vazio vira null. */
+const telefone = z
+  .string()
+  .transform((t) => t.replace(/\D/g, "") || null)
+  .nullish()
+  .transform((t) => t ?? null)
+  .refine((t) => t === null || /^\d{10,11}$/.test(t), "Telefone com DDD: 10 ou 11 números.");
+
+/** O que a pessoa conta sobre si (cadastro e perfil): tudo opcional. */
+const sobre = {
+  /** Como gosta de ser chamada: aparece na saudação e no menu. */
+  apelido: z
+    .string()
+    .trim()
+    .max(40)
+    .nullish()
+    .transform((t) => t || null),
+  telefone,
+  nascimento: dataSchema.nullish().transform((d) => d ?? null),
+};
+
 export const usuarioSchema = z
   .object({
     nome: nome(100),
+    ...sobre,
     email,
     /** Senha inicial; a pessoa troca depois em Configurações › Segurança. */
     senha,
@@ -106,10 +129,11 @@ export const usuarioEdicaoSchema = usuarioSchema
   .strict();
 export type UsuarioEdicaoInput = z.input<typeof usuarioEdicaoSchema>;
 
-/** O próprio usuário muda nome e e-mail; trocar o e-mail (o login) pede a senha atual. */
+/** O próprio usuário muda os seus dados; trocar o e-mail (o login) pede a senha atual. */
 export const perfilSchema = z
   .object({
     nome: nome(100),
+    ...sobre,
     email,
     senha: z.string().max(SENHA_TAMANHO_MAXIMO).nullish(),
   })
@@ -134,6 +158,9 @@ export interface Grupo {
 export interface Usuario {
   id: string;
   nome: string;
+  apelido: string | null;
+  telefone: string | null;
+  nascimento: string | null;
   email: string;
   grupoId: string;
   ativo: boolean;

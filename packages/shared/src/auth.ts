@@ -55,6 +55,9 @@ export interface UsuarioSessao {
   administrador: boolean;
   /** Nome do grupo de permissões, para o perfil. */
   grupo: string;
+  apelido: string | null;
+  telefone: string | null;
+  nascimento: string | null;
 }
 
 /** Um aparelho (navegador) com a conta aberta. */
