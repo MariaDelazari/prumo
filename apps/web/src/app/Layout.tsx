@@ -15,6 +15,7 @@ import { Outlet, useLocation, useNavigate } from "react-router";
 import { BotaoTema } from "../components/BotaoTema.tsx";
 import { Marca } from "../components/Marca.tsx";
 import { useLogout, useSessao } from "../features/auth/api.ts";
+import { SinoAvisos } from "../features/avisos/SinoAvisos.tsx";
 import estilos from "./Layout.module.css";
 
 /** O dia a dia; os cadastros ficam em Configurações, no pé do menu. */
@@ -39,7 +40,8 @@ export function Layout() {
   const telaGrande = Grid.useBreakpoint().lg;
   const [gavetaAberta, setGavetaAberta] = useState(false);
 
-  const lateral = <Lateral aoNavegar={() => setGavetaAberta(false)} />;
+  // No celular o sino fica no topo, não dentro da gaveta.
+  const lateral = <Lateral comSino={!!telaGrande} aoNavegar={() => setGavetaAberta(false)} />;
 
   return (
     <div className={estilos.raiz}>
@@ -56,6 +58,9 @@ export function Layout() {
             />
             <Marca tamanho={26} />
             <span className={estilos.nome}>Prumo</span>
+            <span className={estilos.sino}>
+              <SinoAvisos />
+            </span>
           </header>
           <Drawer
             placement="left"
@@ -77,7 +82,7 @@ export function Layout() {
   );
 }
 
-function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
+function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => void }) {
   const { data: usuario } = useSessao();
   const logout = useLogout();
   const navigate = useNavigate();
@@ -89,6 +94,11 @@ function Lateral({ aoNavegar }: { aoNavegar: () => void }) {
       <div className={estilos.marca}>
         <Marca tamanho={30} />
         <span className={estilos.nome}>Prumo</span>
+        {comSino && (
+          <span className={estilos.sino}>
+            <SinoAvisos />
+          </span>
+        )}
       </div>
 
       {[ITENS_MENU, ITENS_RODAPE].map((itens, i) => (

@@ -1,0 +1,57 @@
+/* O sino fica sobre o menu escuro. */
+.sino {
+  color: #fafafa !important;
+}
+
+.lista {
+  width: min(340px, 80vw);
+  max-height: 60vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lista button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 6px;
+  border: none;
+  border-radius: 8px;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista button:hover {
+  background: var(--cor-fundo);
+}
+
+.lista strong,
+.lista small {
+  display: block;
+}
+
+.lista small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.ponto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 999px;
+}
+
+.alerta {
+  background: #f43f5e;
+}
+
+.atencao {
+  background: #f59e0b;
+}
