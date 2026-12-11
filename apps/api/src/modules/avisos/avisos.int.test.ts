@@ -73,15 +73,12 @@ describe("avisos", () => {
       dataSaldoInicial: "2026-12-01",
       ativa: true,
     });
-    await api
-      .post("/api/ajustes")
-      .set("Idempotency-Key", randomUUID())
-      .send({
-        contaId: conta.body.id,
-        data: "2026-12-05",
-        saldoReal: -500,
-        justificativa: "Teste do aviso",
-      });
+    await api.post("/api/ajustes").set("Idempotency-Key", randomUUID()).send({
+      contaId: conta.body.id,
+      data: "2026-12-05",
+      saldoReal: -500,
+      justificativa: "Teste do aviso",
+    });
     const { body } = await api.get("/api/avisos");
     expect(body.map((a: { titulo: string }) => a.titulo)).toContain("Carteira está negativa");
   });
