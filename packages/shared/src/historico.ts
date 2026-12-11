@@ -31,6 +31,7 @@ export const NOMES_ENTIDADE: Record<string, string> = {
   recorrencia: "Conta recorrente",
   usuario: "Usuário",
   grupo_permissao: "Grupo de permissões",
+  backup: "Backup",
 };
 
 export const NOMES_ACAO: Record<string, string> = {
@@ -46,4 +47,5 @@ export const NOMES_ACAO: Record<string, string> = {
   "remover anexo": "Removeu anexo",
   dar_como_perdido: "Deu como perdido",
   desfazer_perda: "Desfez a perda",
+  restaurar: "Restaurou",
 };

@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Form, Input, Skeleton } from "antd";
 import {
   CalendarHeart,
+  DatabaseBackup,
   Check,
   KeyRound,
   Lock,
@@ -31,15 +32,17 @@ import { validarFormulario } from "../../lib/formulario.ts";
 import { CHAVE_SESSAO, useLogout, useSessao } from "../auth/api.ts";
 import { SegurancaAba } from "../auth/SegurancaAba.tsx";
 import { Aparelhos } from "./Aparelhos.tsx";
+import { Backup } from "./Backup.tsx";
 import estilos from "./PerfilPage.module.css";
 
-type Secao = "dados" | "seguranca" | "aparelhos" | "acesso";
+type Secao = "dados" | "seguranca" | "aparelhos" | "acesso" | "backup";
 
 const SECOES: { chave: Secao; rotulo: string; icone: ReactNode }[] = [
   { chave: "dados", rotulo: "Dados pessoais", icone: <UserRound aria-hidden /> },
   { chave: "seguranca", rotulo: "Senha e 2FA", icone: <KeyRound aria-hidden /> },
   { chave: "aparelhos", rotulo: "Aparelhos", icone: <MonitorSmartphone aria-hidden /> },
   { chave: "acesso", rotulo: "O que eu acesso", icone: <ShieldCheck aria-hidden /> },
+  { chave: "backup", rotulo: "Backup", icone: <DatabaseBackup aria-hidden /> },
 ];
 
 /** "Maria Eduarda" → "ME". */
@@ -158,6 +161,14 @@ export function PerfilPage() {
           </Painel>
         )}
         {secao === "acesso" && <Acesso usuario={usuario} />}
+        {secao === "backup" && (
+          <Painel
+            titulo="Backup dos seus dados"
+            descricao="Uma cópia de tudo o que é seu, para guardar ou levar para outro servidor."
+          >
+            <Backup />
+          </Painel>
+        )}
       </div>
     </div>
   );

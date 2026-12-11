@@ -355,6 +355,35 @@
   margin-top: 16px;
 }
 
+.backup {
+  display: grid;
+  gap: 12px;
+}
+
+.backup section {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.backup section > svg {
+  width: 28px;
+  height: 28px;
+  color: #10b981;
+}
+
+.backup p {
+  margin: 2px 0 0;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
 @media (max-width: 960px) {
   .pagina {
     grid-template-columns: 1fr;
@@ -384,6 +413,14 @@
 }
 
 @media (max-width: 560px) {
+  .backup section {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .backup section button {
+    grid-column: 1 / -1;
+  }
+
   .grade,
   .acessos {
     grid-template-columns: 1fr;

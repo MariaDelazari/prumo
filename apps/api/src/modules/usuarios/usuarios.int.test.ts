@@ -339,6 +339,69 @@ describe("histórico de alterações", () => {
   });
 });
 
+describe("backup", () => {
+  /** Baixa o backup como arquivo (o corpo vem como texto JSON). */
+  const baixar = async (api: Cliente) => {
+    const res = await api
+      .get("/api/backup")
+      .buffer(true)
+      .parse((r, cb) => {
+        let dados = "";
+        r.on("data", (parte: Buffer) => (dados += parte.toString()));
+        r.on("end", () => cb(null, dados));
+      });
+    expect(res.headers["content-disposition"]).toMatch(/attachment; filename="prumo-backup-/);
+    return res.body as string;
+  };
+  const restaurar = (api: Cliente, conteudo: string) =>
+    api
+      .post("/api/backup/restaurar")
+      .set("Content-Type", "application/octet-stream")
+      .send(conteudo);
+
+  it("baixa tudo e restaura numa conta vazia, com ids novos", async () => {
+    await novaConta(maria, "Nubank");
+    const categoria = await categoriaDe(maria);
+    await enviar(maria, "/api/lancamentos", despesa(categoria)).expect(201);
+    const meta = await maria
+      .post("/api/metas")
+      .send({ nome: "Viagem", valorAlvo: 100000, prazo: null, ativa: true });
+    await maria
+      .post(`/api/metas/${meta.body.id}/movimentos`)
+      .send({ tipo: "aporte", valor: 5000, data: "2026-12-01", observacao: null })
+      .expect(201);
+
+    const arquivo = await baixar(maria);
+    const restaurado = await restaurar(bia, arquivo);
+    expect(restaurado.status).toBe(200);
+    expect(restaurado.body).toMatchObject({ contas: 1, lancamentos: 1, parcelas: 1, metas: 1 });
+
+    // A Bia agora tem os mesmos dados, com ids dela; os da Maria continuam lá.
+    const contasBia = (await bia.get("/api/contas")).body;
+    const contasMaria = (await maria.get("/api/contas")).body;
+    expect(contasBia.map((c: { nome: string }) => c.nome)).toEqual(["Nubank"]);
+    expect(contasBia[0].id).not.toBe(contasMaria[0].id);
+    expect((await bia.get("/api/lancamentos/parcelas")).body).toHaveLength(1);
+    expect((await bia.get("/api/metas")).body[0]).toMatchObject({ nome: "Viagem", guardado: 5000 });
+    expect((await maria.get("/api/lancamentos/parcelas")).body).toHaveLength(1);
+
+    // De novo, não: a conta já não está vazia.
+    expect((await restaurar(bia, arquivo)).status).toBe(422);
+  });
+
+  it("recusa arquivo que não é backup ou que aponta para fora dele", async () => {
+    expect((await restaurar(bia, "isto não é json")).status).toBe(422);
+    const alterado = JSON.stringify({
+      versao: 1,
+      tabelas: { contas: [{ id: "a", nome: "X", tipo: "carteira", instituicaoId: randomUUID() }] },
+    });
+    const res = await restaurar(bia, alterado);
+    expect(res.status).toBe(422);
+    expect(res.body.mensagem).toMatch(/ligação/);
+    expect((await bia.get("/api/contas")).body).toEqual([]);
+  });
+});
+
 describe("aparelhos conectados", () => {
   it("lista os aparelhos e encerra outro, mas não o atual nem o de outra pessoa", async () => {
     const celular = await login("bia@exemplo.com", SENHA_BIA);
