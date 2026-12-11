@@ -11,7 +11,18 @@ import {
   NOMES_NATUREZA_LANCAMENTO,
   pagamentoSai,
 } from "@prumo/shared";
-import { Alert, App, Button, Form, Input, InputNumber, Segmented, Select, Switch } from "antd";
+import {
+  Alert,
+  App,
+  Button,
+  Form,
+  Grid,
+  Input,
+  InputNumber,
+  Segmented,
+  Select,
+  Switch,
+} from "antd";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
@@ -103,6 +114,11 @@ interface ValoresNovo {
   cartaoId?: string;
 }
 
+const opcoesNatureza = NATUREZAS_LANCAMENTO.map((n) => ({
+  value: n,
+  label: NOMES_NATUREZA_LANCAMENTO[n],
+}));
+
 function FormularioNovo(props: {
   natureza: NaturezaLancamento;
   jaPago: boolean;
@@ -111,6 +127,7 @@ function FormularioNovo(props: {
   aoSalvar: () => void;
 }) {
   const [form] = Form.useForm<ValoresNovo>();
+  const celular = !Grid.useBreakpoint().sm;
   // Criada quando o formulário abre: clicar duas vezes em Salvar não duplica o lançamento.
   const [chave] = useState(() => crypto.randomUUID());
   const criar = useCriarLancamento();
@@ -240,14 +257,12 @@ function FormularioNovo(props: {
         }
       >
         <Form.Item name="natureza">
-          <Segmented
-            block
-            size="large"
-            options={NATUREZAS_LANCAMENTO.map((n) => ({
-              value: n,
-              label: NOMES_NATUREZA_LANCAMENTO[n],
-            }))}
-          />
+          {/* No celular os 4 nomes não cabem lado a lado: vira uma lista. */}
+          {celular ? (
+            <Select size="large" options={opcoesNatureza} />
+          ) : (
+            <Segmented block size="large" options={opcoesNatureza} />
+          )}
         </Form.Item>
         <div className={estilos.linha}>
           <Form.Item label="Descrição" name="descricao">
