@@ -13,6 +13,7 @@ import { formasPagamentoRoutes } from "./modules/formas-pagamento/formas-pagamen
 import { instituicoesRoutes } from "./modules/instituicoes/instituicoes.routes.ts";
 import { lancamentosRoutes } from "./modules/lancamentos/lancamentos.routes.ts";
 import { pessoasRoutes } from "./modules/pessoas/pessoas.routes.ts";
+import { relatoriosRoutes } from "./modules/relatorios/relatorios.routes.ts";
 import { recorrenciasRoutes } from "./modules/recorrencias/recorrencias.routes.ts";
 import { transferenciasRoutes } from "./modules/transferencias/transferencias.routes.ts";
 import { errorHandler, rotaNaoEncontrada } from "./shared/http/error-handler.ts";
@@ -68,6 +69,7 @@ export function criarApp() {
   api.use("/recorrencias", recorrenciasRoutes());
   api.use("/cartoes", cartoesRoutes());
   api.use("/faturas", faturasRoutes());
+  api.use("/relatorios", relatoriosRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

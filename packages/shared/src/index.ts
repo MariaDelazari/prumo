@@ -12,3 +12,4 @@ export * from "./transferencias.ts";
 export * from "./ajustes.ts";
 export * from "./recorrencias.ts";
 export * from "./cartoes.ts";
+export * from "./relatorios.ts";

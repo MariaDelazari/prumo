@@ -635,3 +635,51 @@ export async function itensDaFatura(manager: EntityManager, faturaId: string) {
     };
   });
 }
+
+/**
+ * Receitas e despesas por mês de vencimento. De empréstimo, só a parte de juros de cada
+ * parcela: o que você recebe de juros é receita; o que paga, despesa.
+ */
+export async function resumoPorMes(de: string, ate: string) {
+  const linhas = await dataSource
+    .createQueryBuilder(Parcela, "p")
+    .innerJoin("p.lancamento", "l")
+    .select("to_char(p.vencimento, 'YYYY-MM')", "mes")
+    .addSelect(
+      `SUM(CASE WHEN l.natureza = 'receita' THEN p.valor
+        WHEN l.natureza = 'emprestimo_concedido' THEN p.valor * (l.valor_total - l.valor_emprestado) / l.valor_total
+        ELSE 0 END)::bigint`,
+      "receitas",
+    )
+    .addSelect(
+      `SUM(CASE WHEN l.natureza = 'despesa' THEN p.valor
+        WHEN l.natureza = 'emprestimo_tomado' THEN p.valor * (l.valor_total - l.valor_emprestado) / l.valor_total
+        ELSE 0 END)::bigint`,
+      "despesas",
+    )
+    .where("p.vencimento BETWEEN :de AND :ate AND p.cancelada_em IS NULL", { de, ate })
+    .groupBy("mes")
+    .orderBy("mes")
+    .getRawMany<{ mes: string; receitas: string; despesas: string }>();
+  return linhas.map((l) => ({
+    mes: l.mes,
+    receitas: Number(l.receitas),
+    despesas: Number(l.despesas),
+  }));
+}
+
+/** Despesas por categoria principal (subcategoria soma na mãe), pelo vencimento das parcelas. */
+export async function despesasPorCategoria(de: string, ate: string) {
+  const linhas = await dataSource
+    .createQueryBuilder(Parcela, "p")
+    .innerJoin("p.lancamento", "l")
+    .innerJoin("l.categoria", "c")
+    .select("COALESCE(c.pai_id, c.id)", "categoriaId")
+    .addSelect("SUM(p.valor)::bigint", "total")
+    .where("l.natureza = 'despesa' AND p.cancelada_em IS NULL")
+    .andWhere("p.vencimento BETWEEN :de AND :ate", { de, ate })
+    .groupBy('"categoriaId"')
+    .orderBy("total", "DESC")
+    .getRawMany<{ categoriaId: string; total: string }>();
+  return linhas.map((l) => ({ categoriaId: l.categoriaId, total: Number(l.total) }));
+}
