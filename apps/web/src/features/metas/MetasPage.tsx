@@ -7,8 +7,8 @@ import {
   type TipoMovimentoMeta,
 } from "@prumo/shared";
 import { PlusOutlined } from "@ant-design/icons";
-import { App, Button, Empty, Form, Input, Modal, Skeleton, Switch } from "antd";
-import { Target, Trash2 } from "lucide-react";
+import { App, Button, Drawer, Empty, Form, Input, Modal, Skeleton, Switch } from "antd";
+import { ChevronRight, Target, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
@@ -35,12 +35,13 @@ function porMes(meta: Meta): string | null {
 
 export function MetasPage() {
   const { data: metas, isPending } = useMetas();
-  const excluirMovimento = useExcluirMovimentoMeta();
-  const { message } = App.useApp();
   const [editando, setEditando] = useState<Meta | "nova" | null>(null);
   const [movimentando, setMovimentando] = useState<{ meta: Meta; tipo: TipoMovimentoMeta } | null>(
     null,
   );
+  const [abertaId, setAbertaId] = useState<string | null>(null);
+  // Guarda só o id: depois de guardar ou retirar, a caixinha aberta mostra os dados novos.
+  const aberta = metas?.find((m) => m.id === abertaId) ?? null;
 
   return (
     <>
@@ -61,83 +62,146 @@ export function MetasPage() {
         <Empty description="Nenhuma meta ainda. Que tal uma reserva de emergência?" />
       ) : (
         <div className={estilos.grade}>
-          {metas.map((meta) => {
-            const parte = Math.min(100, (meta.guardado / meta.valorAlvo) * 100);
-            const dica = porMes(meta);
-            return (
-              <section
-                key={meta.id}
-                className={`${estilos.cartao} ${meta.ativa ? "" : estilos.inativa}`}
-              >
-                <header className={estilos.topo}>
-                  <h2>{meta.nome}</h2>
-                  <Button size="small" type="text" onClick={() => setEditando(meta)}>
-                    Editar
-                  </Button>
-                </header>
-                <div className={estilos.valores}>
-                  <strong>{formatarReais(meta.guardado)}</strong>
-                  <span>de {formatarReais(meta.valorAlvo)}</span>
-                </div>
-                <div className={estilos.trilho}>
-                  <span style={{ width: `${parte}%` }} />
-                </div>
-                <p className={estilos.dica}>
-                  {meta.guardado >= meta.valorAlvo
-                    ? "Meta alcançada!"
-                    : `${parte.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% · ${dica ?? `Faltam ${formatarReais(meta.valorAlvo - meta.guardado)}.`}`}
-                </p>
-                <div className={estilos.botoes}>
-                  <Button type="primary" onClick={() => setMovimentando({ meta, tipo: "aporte" })}>
-                    Guardar
-                  </Button>
-                  <Button
-                    disabled={meta.guardado <= 0}
-                    onClick={() => setMovimentando({ meta, tipo: "retirada" })}
-                  >
-                    Retirar
-                  </Button>
-                </div>
-                {meta.movimentos.length > 0 && (
-                  <ul className={estilos.movimentos}>
-                    {meta.movimentos.slice(0, 4).map((m) => (
-                      <li key={m.id}>
-                        <span>
-                          {formatarData(m.data)} ·{" "}
-                          {m.observacao ?? (m.tipo === "aporte" ? "Guardado" : "Retirado")}
-                        </span>
-                        <strong className={m.tipo === "aporte" ? estilos.entrada : estilos.saida}>
-                          {m.tipo === "aporte" ? "+ " : "− "}
-                          {formatarReais(m.valor)}
-                        </strong>
-                        <Button
-                          size="small"
-                          type="text"
-                          aria-label="Apagar movimento"
-                          icon={<Trash2 className={estilos.icone} />}
-                          onClick={() =>
-                            excluirMovimento.mutate(m.id, {
-                              onError: (erro) => message.error(erro.message),
-                            })
-                          }
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })}
+          {metas.map((meta) => (
+            <button
+              key={meta.id}
+              type="button"
+              className={`${estilos.cartao} ${meta.ativa ? "" : estilos.inativa}`}
+              onClick={() => setAbertaId(meta.id)}
+            >
+              <header className={estilos.topo}>
+                <h2>{meta.nome}</h2>
+                <ChevronRight className={estilos.seta} />
+              </header>
+              <Progresso meta={meta} />
+            </button>
+          ))}
         </div>
       )}
 
-      <JanelaMeta meta={editando} aoFechar={() => setEditando(null)} />
+      <Caixinha
+        meta={aberta}
+        aoFechar={() => setAbertaId(null)}
+        aoEditar={setEditando}
+        aoMovimentar={(tipo) => aberta && setMovimentando({ meta: aberta, tipo })}
+      />
+      <JanelaMeta
+        meta={editando}
+        aoFechar={() => setEditando(null)}
+        aoExcluir={() => setAbertaId(null)}
+      />
       <JanelaMovimento alvo={movimentando} aoFechar={() => setMovimentando(null)} />
     </>
   );
 }
 
-function JanelaMeta({ meta, aoFechar }: { meta: Meta | "nova" | null; aoFechar: () => void }) {
+function Progresso({ meta }: { meta: Meta }) {
+  const parte = Math.min(100, (meta.guardado / meta.valorAlvo) * 100);
+  const dica = porMes(meta);
+  return (
+    <>
+      <div className={estilos.valores}>
+        <strong>{formatarReais(meta.guardado)}</strong>
+        <span>de {formatarReais(meta.valorAlvo)}</span>
+      </div>
+      <div className={estilos.trilho}>
+        <span style={{ width: `${parte}%` }} />
+      </div>
+      <p className={estilos.dica}>
+        {meta.guardado >= meta.valorAlvo
+          ? "Meta alcançada!"
+          : `${parte.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% · ${dica ?? `Faltam ${formatarReais(meta.valorAlvo - meta.guardado)}.`}`}
+      </p>
+    </>
+  );
+}
+
+/** A meta aberta, como a caixinha do banco: saldo, guardar/retirar e o histórico dela. */
+function Caixinha(props: {
+  meta: Meta | null;
+  aoFechar: () => void;
+  aoEditar: (meta: Meta) => void;
+  aoMovimentar: (tipo: TipoMovimentoMeta) => void;
+}) {
+  const { meta, aoFechar, aoEditar, aoMovimentar } = props;
+  const excluirMovimento = useExcluirMovimentoMeta();
+  const { message, modal } = App.useApp();
+
+  return (
+    <Drawer
+      open={!!meta}
+      onClose={aoFechar}
+      title={meta?.nome}
+      size={420}
+      extra={
+        meta && (
+          <Button type="text" onClick={() => aoEditar(meta)}>
+            Editar
+          </Button>
+        )
+      }
+    >
+      {meta && (
+        <div className={estilos.caixinha}>
+          <Progresso meta={meta} />
+          <div className={estilos.botoes}>
+            <Button type="primary" onClick={() => aoMovimentar("aporte")}>
+              Guardar
+            </Button>
+            <Button disabled={meta.guardado <= 0} onClick={() => aoMovimentar("retirada")}>
+              Retirar
+            </Button>
+          </div>
+          <h3 className={estilos.subtitulo}>Histórico</h3>
+          {meta.movimentos.length === 0 ? (
+            <p className={estilos.dica}>Nada guardado ainda.</p>
+          ) : (
+            <ul className={estilos.movimentos}>
+              {meta.movimentos.map((m) => (
+                <li key={m.id}>
+                  <span>
+                    {formatarData(m.data)} ·{" "}
+                    {m.observacao ?? (m.tipo === "aporte" ? "Guardado" : "Retirado")}
+                  </span>
+                  <strong className={m.tipo === "aporte" ? estilos.entrada : estilos.saida}>
+                    {m.tipo === "aporte" ? "+ " : "− "}
+                    {formatarReais(m.valor)}
+                  </strong>
+                  <Button
+                    size="small"
+                    type="text"
+                    aria-label="Apagar movimento"
+                    icon={<Trash2 className={estilos.icone} />}
+                    onClick={() =>
+                      modal.confirm({
+                        title: "Apagar este registro?",
+                        content: "Só some da meta. As contas não mudam.",
+                        okText: "Apagar",
+                        okButtonProps: { danger: true },
+                        cancelText: "Cancelar",
+                        onOk: () =>
+                          excluirMovimento
+                            .mutateAsync(m.id)
+                            .catch((erro: Error) => message.error(erro.message)),
+                      })
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
+function JanelaMeta(props: {
+  meta: Meta | "nova" | null;
+  aoFechar: () => void;
+  aoExcluir: () => void;
+}) {
+  const { meta, aoFechar, aoExcluir } = props;
   const [form] = Form.useForm<MetaInput>();
   const salvar = useSalvarMeta();
   const excluir = useExcluirMeta();
@@ -183,7 +247,11 @@ function JanelaMeta({ meta, aoFechar }: { meta: Meta | "nova" | null; aoFechar: 
                 okText: "Excluir",
                 okButtonProps: { danger: true },
                 cancelText: "Cancelar",
-                onOk: () => excluir.mutateAsync(existente.id).then(aoFechar),
+                onOk: () =>
+                  excluir.mutateAsync(existente.id).then(() => {
+                    aoFechar();
+                    aoExcluir();
+                  }),
               })
             }
           >
