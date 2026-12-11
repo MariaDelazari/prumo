@@ -12,7 +12,8 @@ export function areaDoCaminho(caminho: string): Area | null {
   if (raiz === "pessoas") return "pessoas";
   if (raiz === "orcamento" || raiz === "metas") return "planejamento";
   if (raiz === "relatorios") return "relatorios";
-  if (raiz === "configuracoes" && aba && aba !== "seguranca") {
+  // Histórico: cada um vê o que fez, então é livre.
+  if (raiz === "configuracoes" && aba && aba !== "seguranca" && aba !== "historico") {
     return aba === "usuarios" ? "usuarios" : "cadastros";
   }
   return null;

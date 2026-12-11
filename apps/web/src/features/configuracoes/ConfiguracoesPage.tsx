@@ -1,5 +1,14 @@
 import { Tabs } from "antd";
-import { CreditCard, Landmark, ListTree, Settings, Tags, Users, Wallet } from "lucide-react";
+import {
+  CreditCard,
+  History,
+  Landmark,
+  ListTree,
+  Settings,
+  Tags,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { areaDoCaminho, useAcesso } from "../auth/permissoes.ts";
@@ -8,6 +17,7 @@ import { SubcategoriasLista } from "../categorias/SubcategoriasLista.tsx";
 import { ContasLista } from "../contas/ContasLista.tsx";
 import { FormasPagamentoLista } from "../formas-pagamento/FormasPagamentoLista.tsx";
 import { InstituicoesLista } from "../instituicoes/InstituicoesLista.tsx";
+import { HistoricoAba } from "../historico/HistoricoAba.tsx";
 import { UsuariosAba } from "../usuarios/UsuariosAba.tsx";
 import estilos from "./ConfiguracoesPage.module.css";
 
@@ -34,13 +44,14 @@ const ABAS = [
     lista: <InstituicoesLista />,
   },
   { key: "usuarios", rotulo: "Usuários", icone: <Users />, lista: <UsuariosAba /> },
+  { key: "historico", rotulo: "Histórico", icone: <History />, lista: <HistoricoAba /> },
 ];
 
 export function ConfiguracoesPage() {
   const { aba } = useParams();
   const navigate = useNavigate();
   const pode = useAcesso();
-  // Só as abas que o grupo libera. Senha e 2FA ficam no Perfil.
+  // Só as abas que o grupo libera (Histórico é de todos). Senha e 2FA ficam no Perfil.
   const abas = ABAS.filter((a) => pode(areaDoCaminho(`/configuracoes/${a.key}`)));
   const atual = abas.find((a) => a.key === aba);
   if (!atual)

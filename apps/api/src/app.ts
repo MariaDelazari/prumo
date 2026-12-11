@@ -9,6 +9,7 @@ import { avisosRoutes } from "./modules/avisos/avisos.routes.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
 import { exigir } from "./modules/auth/permissoes.ts";
+import { historicoRoutes } from "./modules/historico/historico.routes.ts";
 import { usuariosRoutes } from "./modules/usuarios/usuarios.routes.ts";
 import { definirDono } from "./shared/dono.ts";
 import { cartoesRoutes, faturasRoutes } from "./modules/cartoes/cartoes.routes.ts";
@@ -90,6 +91,8 @@ export function criarApp() {
   api.use("/orcamentos", exigir("planejamento"), orcamentosRoutes());
   api.use("/metas", exigir("planejamento"), metasRoutes());
   api.use("/usuarios", exigir("usuarios"), usuariosRoutes());
+  // Cada um vê o que fez: sem área própria.
+  api.use("/historico", historicoRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

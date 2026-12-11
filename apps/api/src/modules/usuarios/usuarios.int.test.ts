@@ -307,6 +307,38 @@ describe("trocar a senha", () => {
   });
 });
 
+describe("histórico de alterações", () => {
+  it("cada um vê o que fez; quem gerencia usuários vê também os usuários", async () => {
+    const lancamento = await enviar(maria, "/api/lancamentos", despesa(await categoriaDe(maria)));
+    await enviar(bia, "/api/lancamentos", despesa(await categoriaDe(bia))).expect(201);
+
+    const daMaria = (await maria.get("/api/historico")).body;
+    expect(daMaria.itens.map((i: { entidade: string }) => i.entidade)).toEqual(
+      expect.arrayContaining(["lancamento", "usuario", "grupo_permissao"]),
+    );
+    const lancamentosDaMaria = daMaria.itens.filter(
+      (i: { entidade: string }) => i.entidade === "lancamento",
+    );
+    expect(lancamentosDaMaria).toHaveLength(1);
+    expect(lancamentosDaMaria[0]).toMatchObject({
+      acao: "criar",
+      link: `/lancamentos/${lancamento.body.id}`,
+    });
+    // O formato de moeda usa espaço não separável depois do "R$".
+    expect(lancamentosDaMaria[0].resumo.replace(/\s/g, " ")).toBe("Mercado · R$ 30,00");
+
+    const daBia = (await bia.get("/api/historico")).body;
+    expect(daBia.itens).toHaveLength(1);
+    expect(daBia.itens[0].quem.nome).toBe("Bia");
+
+    // Filtrado por um registro (a tela do lançamento usa assim).
+    const doLancamento = await maria.get(
+      `/api/historico?entidade=lancamento&entidadeId=${lancamento.body.id}`,
+    );
+    expect(doLancamento.body.itens).toHaveLength(1);
+  });
+});
+
 describe("aparelhos conectados", () => {
   it("lista os aparelhos e encerra outro, mas não o atual nem o de outra pessoa", async () => {
     const celular = await login("bia@exemplo.com", SENHA_BIA);

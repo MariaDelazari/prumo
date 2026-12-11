@@ -114,8 +114,6 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
   const pode = useAcesso();
   const nome = usuario?.nome || usuario?.email || "";
   const menu = ITENS_MENU.filter((item) => pode(areaDoCaminho(item.key)));
-  // Configurações só aparece se houver alguma aba liberada (cadastros ou usuários).
-  const rodape = pode("cadastros") || pode("usuarios") ? ITENS_RODAPE : [];
 
   return (
     <div className={estilos.lateral}>
@@ -129,7 +127,7 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
         )}
       </div>
 
-      {[menu, rodape].map((itens, i) => (
+      {[menu, ITENS_RODAPE].map((itens, i) => (
         <Menu
           key={i}
           theme="dark"

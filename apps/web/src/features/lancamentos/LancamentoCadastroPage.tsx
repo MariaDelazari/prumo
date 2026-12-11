@@ -40,6 +40,7 @@ import {
   useLancamento,
 } from "./api.ts";
 import { Anexos } from "../anexos/Anexos.tsx";
+import { HistoricoLista } from "../historico/HistoricoLista.tsx";
 import { useCartoes } from "../cartoes/api.ts";
 import { tituloFatura } from "../cartoes/situacao.tsx";
 import { CamposCabecalho } from "./CamposCabecalho.tsx";
@@ -706,6 +707,10 @@ function FormularioEdicao({
           descricao="Foto do recibo, PDF do boleto ou da nota. Até 10 MB cada."
         >
           <Anexos lancamentoId={lancamento.id} />
+        </SecaoFormulario>
+
+        <SecaoFormulario titulo="Histórico" descricao="O que foi feito neste lançamento, e quando.">
+          <HistoricoLista entidade="lancamento" entidadeId={lancamento.id} />
         </SecaoFormulario>
 
         {podePerder && (
