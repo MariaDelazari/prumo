@@ -5,13 +5,17 @@ import {
   CreateDateColumn,
   Entity,
   Index,
+  JoinColumn,
+  ManyToOne,
   PrimaryColumn,
   UpdateDateColumn,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 
 const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(", ");
 
 @Entity("pessoas")
+@Index("uq_pessoas_documento", ["usuarioId", "documento"], { unique: true })
 @Check("ck_pessoas_tipo", `"tipo" IN (${emSql(TIPOS_PESSOA)})`)
 @Check(
   "ck_pessoas_relacionamentos",
@@ -21,14 +25,22 @@ export class Pessoa {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
 
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
+
   @Column({ type: "varchar", length: 10 })
   tipo: TipoPessoa;
 
   @Column({ type: "varchar", length: 150 })
   nome: string;
 
-  /** CPF ou CNPJ, só números. Um mesmo documento não se repete (evita cadastro duplicado). */
-  @Index("uq_pessoas_documento", { unique: true })
+  /** CPF ou CNPJ, só números. Para o mesmo usuário, não se repete (evita cadastro duplicado). */
   @Column({ type: "varchar", length: 14, nullable: true })
   documento: string | null;
 

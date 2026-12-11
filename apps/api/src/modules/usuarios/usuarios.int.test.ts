@@ -1,0 +1,368 @@
+import { randomUUID } from "node:crypto";
+import { hojeNoBrasil } from "@prumo/shared";
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { criarApp } from "../../app.ts";
+import { usarBancoDeTeste } from "../../test/banco.ts";
+import { entrar } from "../../test/sessao.ts";
+import { gerarTodas } from "../recorrencias/recorrencias.service.ts";
+
+usarBancoDeTeste();
+
+type Cliente = Awaited<ReturnType<typeof entrar>>;
+
+const SENHA_BIA = "Cachoeira-Verde-Estrela";
+let app: ReturnType<typeof criarApp>;
+let maria: Cliente;
+let bia: Cliente;
+let biaId: string;
+let grupoFamiliaId: string;
+
+async function login(email: string, senha: string) {
+  const agente = request.agent(app);
+  await agente.post("/api/auth/login").send({ email, senha }).expect(200);
+  return agente;
+}
+
+const novaConta = (api: Cliente, nome = "Carteira") =>
+  api.post("/api/contas").send({
+    nome,
+    tipo: "carteira",
+    instituicaoId: null,
+    saldoInicial: 10000,
+    dataSaldoInicial: "2026-12-01",
+    ativa: true,
+  });
+
+/** A Bia já nasce com as categorias padrão; a Maria (criada pelo teste) não, então cria uma. */
+async function categoriaDe(api: Cliente) {
+  const existentes = (await api.get("/api/categorias")).body as {
+    id: string;
+    tipo: string;
+    paiId: string | null;
+  }[];
+  const despesa = existentes.find((c) => c.tipo === "despesa" && !c.paiId);
+  if (despesa) return despesa.id;
+  const nova = await api.post("/api/categorias").send({
+    nome: "Mercado",
+    tipo: "despesa",
+    paiId: null,
+    icone: "refeicao",
+    cor: "laranja",
+    ativa: true,
+  });
+  return nova.body.id as string;
+}
+
+const despesa = (categoriaId: string) => ({
+  natureza: "despesa",
+  descricao: "Mercado",
+  data: "2026-12-05",
+  categoriaId,
+  pessoaId: null,
+  classificacao: "variavel",
+  observacao: "",
+  parcelas: [{ vencimento: "2026-12-10", valor: 3000 }],
+  pagamento: null,
+});
+
+const enviar = (api: Cliente, caminho: string, corpo: object) =>
+  api.post(caminho).set("Idempotency-Key", randomUUID()).send(corpo);
+
+beforeEach(async () => {
+  app = criarApp();
+  maria = await entrar(app);
+  // Família: lança e planeja, vê os cadastros, sem relatórios e sem usuários.
+  const grupo = await maria.post("/api/usuarios/grupos").send({
+    nome: "Família",
+    permissoes: { lancamentos: "editar", cadastros: "ver", planejamento: "editar" },
+  });
+  expect(grupo.status).toBe(201);
+  grupoFamiliaId = grupo.body.id;
+  const criada = await maria.post("/api/usuarios").send({
+    nome: "Bia",
+    email: "bia@exemplo.com",
+    senha: SENHA_BIA,
+    grupoId: grupoFamiliaId,
+    ativo: true,
+  });
+  expect(criada.status).toBe(201);
+  biaId = criada.body.id;
+  bia = await login("bia@exemplo.com", SENHA_BIA);
+});
+
+describe("cada usuário só vê os próprios dados", () => {
+  it("listas, detalhes e vínculos com dados de outro usuário", async () => {
+    const conta = await novaConta(maria);
+    const categoriaMaria = await categoriaDe(maria);
+    const lancamento = await enviar(maria, "/api/lancamentos", despesa(categoriaMaria));
+    expect(lancamento.status).toBe(201);
+
+    // A Bia começa com as próprias categorias padrão e nada mais.
+    expect((await bia.get("/api/contas")).body).toEqual([]);
+    expect((await bia.get("/api/categorias")).body.length).toBeGreaterThan(0);
+    expect((await bia.get("/api/categorias")).body.map((c: { id: string }) => c.id)).not.toContain(
+      categoriaMaria,
+    );
+    expect((await bia.get("/api/lancamentos/parcelas")).body).toEqual([]);
+    expect((await bia.get(`/api/lancamentos/${lancamento.body.id}`)).status).toBe(404);
+    expect((await bia.get(`/api/contas`)).body).toEqual([]);
+
+    // Não dá para usar a categoria de outra pessoa.
+    const comCategoriaAlheia = await enviar(bia, "/api/lancamentos", despesa(categoriaMaria));
+    expect(comCategoriaAlheia.status).toBe(422);
+
+    // Nem pagar ou cancelar o que é dela.
+    const parcelaId = lancamento.body.parcelas[0].id;
+    const baixa = await enviar(bia, `/api/lancamentos/parcelas/${parcelaId}/baixas`, {
+      contaId: conta.body.id,
+      formaPagamentoId: null,
+      data: "2026-12-10",
+      valor: 3000,
+    });
+    expect(baixa.status).toBe(404);
+
+    // O lançamento da Bia fica só com ela; o relatório da Maria não muda.
+    const daBia = await enviar(bia, "/api/lancamentos", despesa(await categoriaDe(bia)));
+    expect(daBia.status).toBe(201);
+    expect((await maria.get("/api/lancamentos/parcelas")).body).toHaveLength(1);
+    const resumo = await maria.get("/api/relatorios/mensal?de=2026-12-01&ate=2026-12-31");
+    expect(resumo.body).toEqual([{ mes: "2026-12", receitas: 0, despesas: 3000 }]);
+  });
+
+  it("nomes iguais em usuários diferentes não conflitam", async () => {
+    expect((await novaConta(maria, "Nubank")).status).toBe(201);
+    // A Bia só vê cadastros; a Maria dá permissão de editar para o teste.
+    await maria.put(`/api/usuarios/grupos/${grupoFamiliaId}`).send({
+      nome: "Família",
+      permissoes: { lancamentos: "editar", cadastros: "editar" },
+    });
+    expect((await novaConta(bia, "Nubank")).status).toBe(201);
+  });
+
+  it("recorrências geram os lançamentos de cada dono", async () => {
+    const regra = (categoriaId: string) => ({
+      natureza: "despesa",
+      descricao: "Academia",
+      categoriaId,
+      pessoaId: null,
+      classificacao: "fixa",
+      observacao: null,
+      valor: 9900,
+      frequencia: "mensal",
+      dia: 28,
+      mes: null,
+      inicio: `${hojeNoBrasil().slice(0, 7)}-01`,
+      fim: null,
+    });
+    expect((await enviar(maria, "/api/recorrencias", regra(await categoriaDe(maria)))).status).toBe(
+      201,
+    );
+    expect((await enviar(bia, "/api/recorrencias", regra(await categoriaDe(bia)))).status).toBe(
+      201,
+    );
+    await gerarTodas();
+    const daMaria = (await maria.get("/api/lancamentos/parcelas")).body;
+    const daBia = (await bia.get("/api/lancamentos/parcelas")).body;
+    expect(daMaria.length).toBeGreaterThan(0);
+    expect(daMaria.length).toBe(daBia.length);
+    expect((await bia.get("/api/recorrencias")).body).toHaveLength(1);
+  });
+});
+
+describe("permissões por área", () => {
+  it("ver não deixa alterar; sem a área, nem ver", async () => {
+    expect((await bia.get("/api/contas")).status).toBe(200);
+    expect((await novaConta(bia)).status).toBe(403);
+    expect((await bia.get("/api/relatorios/mensal?de=2026-12-01&ate=2026-12-31")).status).toBe(403);
+    expect((await bia.get("/api/usuarios")).status).toBe(403);
+    expect((await bia.get("/api/usuarios/grupos")).status).toBe(403);
+    // Listas usadas pelas outras telas ficam livres para ler (só os dados dela).
+    expect((await bia.get("/api/pessoas")).status).toBe(200);
+  });
+
+  it("a sessão traz as permissões do grupo", async () => {
+    const { body } = await bia.get("/api/auth/sessao");
+    expect(body.usuario).toMatchObject({
+      nome: "Bia",
+      administrador: false,
+      permissoes: { lancamentos: "editar", cadastros: "ver", planejamento: "editar" },
+    });
+  });
+
+  it("mudar o grupo vale na hora", async () => {
+    await maria
+      .put(`/api/usuarios/grupos/${grupoFamiliaId}`)
+      .send({ nome: "Família", permissoes: { relatorios: "ver" } })
+      .expect(200);
+    expect((await bia.get("/api/lancamentos/parcelas")).status).toBe(403);
+    expect((await bia.get("/api/relatorios/mensal?de=2026-12-01&ate=2026-12-31")).status).toBe(200);
+  });
+});
+
+describe("gestão de usuários", () => {
+  const dadosBia = (extra: object = {}) => ({
+    nome: "Bia",
+    email: "bia@exemplo.com",
+    senha: null,
+    grupoId: grupoFamiliaId,
+    ativo: true,
+    ...extra,
+  });
+
+  it("desativar derruba as sessões e impede o login", async () => {
+    await maria
+      .put(`/api/usuarios/${biaId}`)
+      .send(dadosBia({ ativo: false }))
+      .expect(200);
+    expect((await bia.get("/api/auth/sessao")).status).toBe(401);
+    const tentativa = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "bia@exemplo.com", senha: SENHA_BIA });
+    expect(tentativa.status).toBe(401);
+  });
+
+  it("e-mail repetido é recusado", async () => {
+    const res = await maria.post("/api/usuarios").send({
+      nome: "Outra",
+      email: "BIA@exemplo.com",
+      senha: "Outra-Palmeira-Ventania",
+      grupoId: grupoFamiliaId,
+      ativo: true,
+    });
+    expect(res.status).toBe(409);
+  });
+
+  it("o administrador não se desativa nem perde o acesso total sozinho", async () => {
+    const eu = (await maria.get("/api/auth/sessao")).body.usuario;
+    const grupos = (await maria.get("/api/usuarios/grupos")).body as {
+      id: string;
+      administrador: boolean;
+    }[];
+    const admin = grupos.find((g) => g.administrador)!;
+    const meus = { nome: "Maria", email: eu.email, senha: null, grupoId: admin.id };
+    expect((await maria.put(`/api/usuarios/${eu.id}`).send({ ...meus, ativo: false })).status).toBe(
+      422,
+    );
+    expect(
+      (
+        await maria
+          .put(`/api/usuarios/${eu.id}`)
+          .send({ ...meus, grupoId: grupoFamiliaId, ativo: true })
+      ).status,
+    ).toBe(422);
+  });
+
+  it("o grupo Administrador não muda, e grupo com gente não sai", async () => {
+    const grupos = (await maria.get("/api/usuarios/grupos")).body as {
+      id: string;
+      administrador: boolean;
+      usuarios: number;
+    }[];
+    const admin = grupos.find((g) => g.administrador)!;
+    expect(admin.usuarios).toBe(1);
+    const editar = await maria
+      .put(`/api/usuarios/grupos/${admin.id}`)
+      .send({ nome: "Administrador", permissoes: {} });
+    expect(editar.status).toBe(422);
+    expect((await maria.delete(`/api/usuarios/grupos/${grupoFamiliaId}`)).status).toBe(422);
+  });
+
+  it("quem gerencia usuários sem ser administrador não dá acesso total", async () => {
+    await maria
+      .put(`/api/usuarios/grupos/${grupoFamiliaId}`)
+      .send({ nome: "Família", permissoes: { usuarios: "editar" } })
+      .expect(200);
+    const grupos = (await bia.get("/api/usuarios/grupos")).body as {
+      id: string;
+      administrador: boolean;
+    }[];
+    const admin = grupos.find((g) => g.administrador)!;
+    const res = await bia.post("/api/usuarios").send({
+      nome: "Carla",
+      email: "carla@exemplo.com",
+      senha: "Mangue-Palmeira-Ventania",
+      grupoId: admin.id,
+      ativo: true,
+    });
+    expect(res.status).toBe(403);
+  });
+});
+
+describe("trocar a senha", () => {
+  it("exige a senha atual, mantém esta sessão e derruba as outras", async () => {
+    const outroAparelho = await login("bia@exemplo.com", SENHA_BIA);
+    const errada = await bia
+      .post("/api/auth/senha")
+      .send({ atual: "errada", nova: "Rio-Doce-Lua-Cheia-77" });
+    expect(errada.status).toBe(400);
+
+    await bia
+      .post("/api/auth/senha")
+      .send({ atual: SENHA_BIA, nova: "Rio-Doce-Lua-Cheia-77" })
+      .expect(204);
+    expect((await bia.get("/api/auth/sessao")).status).toBe(200);
+    expect((await outroAparelho.get("/api/auth/sessao")).status).toBe(401);
+    await login("bia@exemplo.com", "Rio-Doce-Lua-Cheia-77");
+  });
+});
+
+describe("caixinha compartilhada", () => {
+  const novaMeta = () =>
+    maria.post("/api/metas").send({ nome: "Viagem", valorAlvo: 100000, prazo: null, ativa: true });
+  const guardar = (api: Cliente, id: string, valor: number) =>
+    api
+      .post(`/api/metas/${id}/movimentos`)
+      .send({ tipo: "aporte", valor, data: "2026-12-05", observacao: null });
+
+  it("sem compartilhar, a outra pessoa não vê", async () => {
+    const meta = await novaMeta();
+    expect((await bia.get("/api/metas")).body).toEqual([]);
+    expect((await guardar(bia, meta.body.id, 100)).status).toBe(404);
+  });
+
+  it("quem participa vê e guarda, mas não edita; cada um aparece como autor", async () => {
+    const meta = await novaMeta();
+    const pessoas = (await maria.get("/api/metas/usuarios")).body;
+    expect(pessoas).toEqual([{ id: biaId, nome: "Bia" }]);
+    await maria
+      .put(`/api/metas/${meta.body.id}/participantes`)
+      .send({ usuarioIds: [biaId] })
+      .expect(200);
+
+    await guardar(maria, meta.body.id, 3000).expect(201);
+    const guardou = await guardar(bia, meta.body.id, 2000);
+    expect(guardou.status).toBe(201);
+    expect(guardou.body).toMatchObject({ guardado: 5000, souDono: false, dono: { nome: "maria" } });
+    expect(
+      guardou.body.movimentos.map((m: { autor: { nome: string } }) => m.autor.nome).sort(),
+    ).toEqual(["Bia", "maria"]);
+
+    const editar = await bia
+      .put(`/api/metas/${meta.body.id}`)
+      .send({ nome: "Minha", valorAlvo: 1, prazo: null, ativa: true });
+    expect(editar.status).toBe(403);
+    expect((await bia.delete(`/api/metas/${meta.body.id}`)).status).toBe(403);
+
+    // Ela desfaz o que guardou, mas não o que a Maria guardou.
+    const daMaria = guardou.body.movimentos.find(
+      (m: { autor: { id: string } }) => m.autor.id !== biaId,
+    );
+    expect((await bia.delete(`/api/metas/movimentos/${daMaria.id}`)).status).toBe(403);
+
+    // Parar de compartilhar tira o acesso.
+    await maria
+      .put(`/api/metas/${meta.body.id}/participantes`)
+      .send({ usuarioIds: [] })
+      .expect(200);
+    expect((await bia.get("/api/metas")).body).toEqual([]);
+  });
+
+  it("só compartilha com usuários ativos de verdade", async () => {
+    const meta = await novaMeta();
+    const res = await maria
+      .put(`/api/metas/${meta.body.id}/participantes`)
+      .send({ usuarioIds: [randomUUID()] });
+    expect(res.status).toBe(422);
+  });
+});

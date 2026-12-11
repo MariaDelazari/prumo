@@ -1,6 +1,7 @@
 import type { Instituicao as InstituicaoResposta, InstituicaoInput } from "@prumo/shared";
 import { Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Instituicao } from "./instituicao.entity.ts";
 
@@ -13,6 +14,7 @@ function paraResposta({ id, nome, ispb, ativa }: Instituicao): InstituicaoRespos
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
 async function garantirNomeLivre(nome: string, ignorarId?: string): Promise<void> {
   const existe = await repositorio().existsBy({
+    usuarioId: dono(),
     nome: Raw((coluna) => `lower(${coluna}) = lower(:nome)`, { nome }),
     ...(ignorarId && { id: Not(ignorarId) }),
   });
@@ -20,19 +22,22 @@ async function garantirNomeLivre(nome: string, ignorarId?: string): Promise<void
 }
 
 async function buscar(id: string): Promise<Instituicao> {
-  const instituicao = await repositorio().findOneBy({ id });
+  const instituicao = await repositorio().findOneBy({ usuarioId: dono(), id });
   if (!instituicao) throw new AppError("Instituição não encontrada.", 404);
   return instituicao;
 }
 
 /** Usado por outros módulos (ex.: contas) antes de vincular algo a uma instituição. */
 export async function garantirAtiva(id: string): Promise<void> {
-  const ativa = await repositorio().existsBy({ id, ativa: true });
+  const ativa = await repositorio().existsBy({ usuarioId: dono(), id, ativa: true });
   if (!ativa) throw new AppError("Selecione uma instituição ativa.", 422);
 }
 
 export async function listar(): Promise<InstituicaoResposta[]> {
-  const instituicoes = await repositorio().find({ order: { nome: "ASC" } });
+  const instituicoes = await repositorio().find({
+    where: { usuarioId: dono() },
+    order: { nome: "ASC" },
+  });
   return instituicoes.map(paraResposta);
 }
 

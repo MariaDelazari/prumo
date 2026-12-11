@@ -8,6 +8,9 @@ import { anexosDoLancamentoRoutes, anexosRoutes } from "./modules/anexos/anexos.
 import { avisosRoutes } from "./modules/avisos/avisos.routes.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
+import { exigir } from "./modules/auth/permissoes.ts";
+import { usuariosRoutes } from "./modules/usuarios/usuarios.routes.ts";
+import { definirDono } from "./shared/dono.ts";
 import { cartoesRoutes, faturasRoutes } from "./modules/cartoes/cartoes.routes.ts";
 import { categoriasRoutes } from "./modules/categorias/categorias.routes.ts";
 import { contasRoutes } from "./modules/contas/contas.routes.ts";
@@ -62,27 +65,31 @@ export function criarApp() {
 
   api.use("/auth", authRoutes(limitadores.login));
 
-  // Daqui para baixo, toda rota exige sessão válida.
-  api.use(autenticar);
-  api.use("/instituicoes", instituicoesRoutes());
-  api.use("/contas", contasRoutes());
-  api.use("/formas-pagamento", formasPagamentoRoutes());
-  api.use("/categorias", categoriasRoutes());
-  api.use("/pessoas", pessoasRoutes());
-  api.use("/lancamentos/:id/anexos", anexosDoLancamentoRoutes());
-  api.use("/lancamentos", lancamentosRoutes());
-  api.use("/anexos", anexosRoutes());
-  api.use("/transferencias", transferenciasRoutes());
-  api.use("/ajustes", ajustesRoutes());
-  api.use("/recorrencias", recorrenciasRoutes());
-  api.use("/cartoes", cartoesRoutes());
-  api.use("/faturas", faturasRoutes());
-  api.use("/relatorios", relatoriosRoutes());
-  api.use("/orcamentos", orcamentosRoutes());
-  api.use("/metas", metasRoutes());
-  api.use("/exportacao", exportacaoRoutes());
-  api.use("/importacao", importacaoRoutes());
-  api.use("/avisos", avisosRoutes());
+  // Daqui para baixo, toda rota exige sessão válida e roda como o usuário logado:
+  // cada um só enxerga os próprios dados. A área de cada rota segue o grupo de permissões.
+  api.use(autenticar, definirDono);
+  const cadastros = exigir("cadastros", { listasLivres: true });
+  const lancamentos = exigir("lancamentos");
+  api.use("/instituicoes", cadastros, instituicoesRoutes());
+  api.use("/contas", cadastros, contasRoutes());
+  api.use("/formas-pagamento", cadastros, formasPagamentoRoutes());
+  api.use("/categorias", cadastros, categoriasRoutes());
+  api.use("/cartoes", cadastros, cartoesRoutes());
+  api.use("/pessoas", exigir("pessoas", { listasLivres: true }), pessoasRoutes());
+  api.use("/lancamentos/:id/anexos", lancamentos, anexosDoLancamentoRoutes());
+  api.use("/lancamentos", lancamentos, lancamentosRoutes());
+  api.use("/anexos", lancamentos, anexosRoutes());
+  api.use("/transferencias", lancamentos, transferenciasRoutes());
+  api.use("/ajustes", lancamentos, ajustesRoutes());
+  api.use("/recorrencias", lancamentos, recorrenciasRoutes());
+  api.use("/faturas", lancamentos, faturasRoutes());
+  api.use("/importacao", lancamentos, importacaoRoutes());
+  api.use("/avisos", lancamentos, avisosRoutes());
+  api.use("/relatorios", exigir("relatorios"), relatoriosRoutes());
+  api.use("/exportacao", exigir("relatorios"), exportacaoRoutes());
+  api.use("/orcamentos", exigir("planejamento"), orcamentosRoutes());
+  api.use("/metas", exigir("planejamento"), metasRoutes());
+  api.use("/usuarios", exigir("usuarios"), usuariosRoutes());
 
   api.use(rotaNaoEncontrada);
   app.use("/api", api);

@@ -1,3 +1,4 @@
+import { TODAS_AS_PERMISSOES } from "@prumo/shared";
 import type { Express } from "express";
 import request, { type Response } from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -46,7 +47,10 @@ describe("login", () => {
     const res = await entrar();
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ usuario: { id: expect.any(String), email: EMAIL } });
+    expect(res.body.usuario).toMatchObject({ id: expect.any(String), email: EMAIL, nome: "maria" });
+    // O primeiro usuário é o administrador: tem todas as áreas.
+    expect(res.body.usuario).toMatchObject({ administrador: true });
+    expect(res.body.usuario.permissoes).toEqual(TODAS_AS_PERMISSOES);
     const cookie = (res.headers["set-cookie"] as unknown as string[])[0];
     expect(cookie).toMatch(/^prumo_sessao=/);
     expect(cookie).toContain("HttpOnly");

@@ -1,4 +1,5 @@
 import { centavosSchema, dataSchema } from "./dinheiro.ts";
+import type { UsuarioResumo } from "./usuarios.ts";
 import { z } from "./zod.ts";
 
 /**
@@ -34,12 +35,19 @@ export const movimentoMetaSchema = z
 export type MetaInput = z.infer<typeof metaSchema>;
 export type MovimentoMetaInput = z.input<typeof movimentoMetaSchema>;
 
+/** Com quem a caixinha é compartilhada (substitui a lista inteira). */
+export const compartilharMetaSchema = z
+  .object({ usuarioIds: z.array(z.uuid("Selecione um usuário.")).max(20) })
+  .strict();
+
 export interface MovimentoMeta {
   id: string;
   tipo: TipoMovimentoMeta;
   valor: number;
   data: string;
   observacao: string | null;
+  /** Quem guardou ou retirou. */
+  autor: UsuarioResumo;
 }
 
 export interface Meta extends MetaInput {
@@ -47,4 +55,99 @@ export interface Meta extends MetaInput {
   /** Aportes menos retiradas. */
   guardado: number;
   movimentos: MovimentoMeta[];
+  dono: UsuarioResumo;
+  /** Só o dono edita, exclui e compartilha; quem participa vê, guarda e retira. */
+  souDono: boolean;
+  participantes: UsuarioResumo[];
+}
+
+/** Marcos do caminho até o alvo, para comemorar cada um. */
+export const MARCOS_META = [25, 50, 75, 100] as const;
+
+/** "AAAA-MM" como número de meses, para somar e comparar. */
+const indice = (mes: string) => Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5, 7)) - 1;
+
+/** "AAAA-MM" somado de `n` meses. */
+function mesMais(mes: string, n: number): string {
+  const total = indice(mes) + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+const mesesEntre = (de: string, ate: string) => indice(ate) - indice(de);
+
+const liquido = (m: Pick<MovimentoMeta, "tipo" | "valor">) =>
+  m.tipo === "aporte" ? m.valor : -m.valor;
+
+export interface ProgressoMeta {
+  /** 0 a 100. */
+  percentual: number;
+  falta: number;
+  /** Último marco alcançado (25, 50, 75 ou 100), ou null. */
+  marco: (typeof MARCOS_META)[number] | null;
+  guardadoNoMes: number;
+  /** Meses seguidos guardando (o mês atual só conta depois de guardar nele). */
+  sequencia: number;
+  /** Média guardada por mês nos últimos 3 meses (contando o atual). */
+  ritmo: number;
+  /** No ritmo atual, quando chega lá ("AAAA-MM"); null se já chegou ou se não está guardando. */
+  previsao: string | null;
+  /** Com prazo: quanto guardar por mês, a partir deste, para chegar a tempo. */
+  necessarioPorMes: number | null;
+  /** Quanto cada pessoa guardou (líquido), do maior para o menor. */
+  porPessoa: { pessoa: UsuarioResumo; total: number }[];
+}
+
+/** O que incentiva a guardar: marcos, sequência de meses, ritmo e previsão de chegada. */
+export function progressoMeta(
+  meta: Pick<Meta, "valorAlvo" | "prazo" | "guardado" | "movimentos">,
+  hoje: string,
+): ProgressoMeta {
+  const mesAtual = hoje.slice(0, 7);
+  const falta = Math.max(0, meta.valorAlvo - meta.guardado);
+  const percentual = Math.min(100, Math.floor((meta.guardado / meta.valorAlvo) * 100));
+  const marco = [...MARCOS_META].reverse().find((m) => percentual >= m) ?? null;
+
+  const porMes = new Map<string, number>();
+  for (const m of meta.movimentos) {
+    const mes = m.data.slice(0, 7);
+    porMes.set(mes, (porMes.get(mes) ?? 0) + liquido(m));
+  }
+  const guardadoNoMes = porMes.get(mesAtual) ?? 0;
+
+  // O mês atual ainda pode receber; a sequência só quebra num mês já fechado sem guardar.
+  let sequencia = 0;
+  let mes = guardadoNoMes > 0 ? mesAtual : mesMais(mesAtual, -1);
+  while ((porMes.get(mes) ?? 0) > 0) {
+    sequencia++;
+    mes = mesMais(mes, -1);
+  }
+
+  const ultimos3 = [0, -1, -2].reduce((s, n) => s + (porMes.get(mesMais(mesAtual, n)) ?? 0), 0);
+  const ritmo = Math.max(0, Math.round(ultimos3 / 3));
+  const previsao = falta > 0 && ritmo > 0 ? mesMais(mesAtual, Math.ceil(falta / ritmo)) : null;
+
+  const necessarioPorMes =
+    meta.prazo && falta > 0
+      ? Math.ceil(falta / Math.max(1, mesesEntre(mesAtual, meta.prazo.slice(0, 7)) + 1))
+      : null;
+
+  const pessoas = new Map<string, { pessoa: UsuarioResumo; total: number }>();
+  for (const m of meta.movimentos) {
+    const atual = pessoas.get(m.autor.id) ?? { pessoa: m.autor, total: 0 };
+    atual.total += liquido(m);
+    pessoas.set(m.autor.id, atual);
+  }
+  const porPessoa = [...pessoas.values()].sort((a, b) => b.total - a.total);
+
+  return {
+    percentual,
+    falta,
+    marco,
+    guardadoNoMes,
+    sequencia,
+    ritmo,
+    previsao,
+    necessarioPorMes,
+    porPessoa,
+  };
 }

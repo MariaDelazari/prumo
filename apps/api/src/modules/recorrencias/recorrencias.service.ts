@@ -8,6 +8,7 @@ import {
 } from "@prumo/shared";
 import type { EntityManager } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { comoUsuario, dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
@@ -55,6 +56,7 @@ async function proximas(manager: EntityManager, ids?: string[]): Promise<Map<str
     .where("l.recorrencia_id IS NOT NULL AND p.cancelada_em IS NULL AND p.valor_pago < p.valor")
     .groupBy("l.recorrencia_id");
   if (ids) consulta.andWhere("l.recorrencia_id IN (:...ids)", { ids });
+  else consulta.andWhere("l.usuario_id = :dono", { dono: dono() });
   const linhas = await consulta.getRawMany<{ recorrenciaId: string; proxima: string }>();
   return new Map(linhas.map((l) => [l.recorrenciaId, l.proxima]));
 }
@@ -81,13 +83,16 @@ async function gerar(manager: EntityManager, regra: Recorrencia): Promise<string
 }
 
 export async function listar(): Promise<RecorrenciaResposta[]> {
-  const regras = await dataSource.manager.find(Recorrencia, { order: { descricao: "ASC" } });
+  const regras = await dataSource.manager.find(Recorrencia, {
+    where: { usuarioId: dono() },
+    order: { descricao: "ASC" },
+  });
   const proxima = await proximas(dataSource.manager);
   return regras.map((r) => paraResposta(r, proxima.get(r.id) ?? null));
 }
 
 export async function detalhar(id: string): Promise<RecorrenciaResposta> {
-  const regra = await dataSource.manager.findOneBy(Recorrencia, { id });
+  const regra = await dataSource.manager.findOneBy(Recorrencia, { id, usuarioId: dono() });
   if (!regra) throw new AppError("Recorrência não encontrada.", 404);
   return montar(dataSource.manager, regra);
 }
@@ -127,7 +132,7 @@ export async function atualizar(
 ): Promise<RecorrenciaResposta> {
   return dataSource.transaction(async (manager) => {
     const regra = await manager.findOne(Recorrencia, {
-      where: { id },
+      where: { id, usuarioId: dono() },
       lock: { mode: "pessimistic_write" },
     });
     if (!regra) throw new AppError("Recorrência não encontrada.", 404);
@@ -177,7 +182,8 @@ export async function gerarTodas(): Promise<number | null> {
     if (!livre) return null;
     let total = 0;
     for (const regra of await manager.findBy(Recorrencia, { ativa: true })) {
-      total += (await gerar(manager, regra)).length;
+      // Cada regra gera como o dono dela: os lançamentos ficam com ele.
+      total += (await comoUsuario(regra.usuarioId, () => gerar(manager, regra))).length;
     }
     return total;
   });

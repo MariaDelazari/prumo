@@ -9,6 +9,7 @@ import {
 } from "@prumo/shared";
 import type { EntityManager } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
@@ -43,7 +44,7 @@ function paraPagamento(m: Movimentacao): PagamentoFatura {
  */
 async function calcular(manager: EntityManager, cartaoId: string): Promise<FaturaResposta[]> {
   const faturas = await manager.find(Fatura, {
-    where: { cartaoId },
+    where: { cartaoId, usuarioId: dono() },
     order: { competencia: "ASC" },
   });
   const ids = faturas.map((f) => f.id);
@@ -119,7 +120,7 @@ export async function pagar(
 ): Promise<FaturaDetalhe> {
   // Trava a fatura: dois pagamentos ao mesmo tempo não passam do total.
   const fatura = await manager.findOne(Fatura, {
-    where: { id: faturaId },
+    where: { id: faturaId, usuarioId: dono() },
     lock: { mode: "pessimistic_write" },
   });
   if (!fatura) throw new AppError("Fatura não encontrada.", 404);
@@ -167,7 +168,7 @@ export async function estornarPagamento(
 
 /** Fatura com compras e pagamentos; dentro de uma transação, já vê o que ela mudou. */
 async function detalharCom(manager: EntityManager, id: string): Promise<FaturaDetalhe> {
-  const fatura = await manager.findOneBy(Fatura, { id });
+  const fatura = await manager.findOneBy(Fatura, { id, usuarioId: dono() });
   if (!fatura) throw new AppError("Fatura não encontrada.", 404);
   const calculada = (await calcular(manager, fatura.cartaoId)).find((f) => f.id === id);
   if (!calculada) throw new AppError("Fatura não encontrada.", 404);

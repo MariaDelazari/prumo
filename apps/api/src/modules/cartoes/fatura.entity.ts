@@ -9,6 +9,7 @@ import {
   PrimaryColumn,
   Unique,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
 
 /**
@@ -21,6 +22,15 @@ import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
 export class Fatura {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   /** O cartão: uma forma de pagamento do tipo crédito. */
   @ManyToOne(() => FormaPagamento, { onDelete: "RESTRICT" })

@@ -1,4 +1,4 @@
-import { metaSchema, movimentoMetaSchema } from "@prumo/shared";
+import { compartilharMetaSchema, metaSchema, movimentoMetaSchema } from "@prumo/shared";
 import { Router } from "express";
 import { idDaRota } from "../../shared/http/params.ts";
 import * as metas from "./metas.service.ts";
@@ -8,6 +8,10 @@ export function metasRoutes(): Router {
 
   router.get("/", async (_req, res) => {
     res.json(await metas.listar());
+  });
+
+  router.get("/usuarios", async (_req, res) => {
+    res.json(await metas.pessoasParaCompartilhar());
   });
 
   router.post("/", async (req, res) => {
@@ -21,6 +25,11 @@ export function metasRoutes(): Router {
   router.delete("/:id", async (req, res) => {
     await metas.excluir(idDaRota(req));
     res.status(204).end();
+  });
+
+  router.put("/:id/participantes", async (req, res) => {
+    const { usuarioIds } = compartilharMetaSchema.parse(req.body);
+    res.json(await metas.compartilhar(idDaRota(req), usuarioIds));
   });
 
   router.post("/:id/movimentos", async (req, res) => {

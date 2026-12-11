@@ -12,6 +12,7 @@ import {
 } from "@prumo/shared";
 import { type EntityManager, In, IsNull, MoreThan, MoreThanOrEqual } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
@@ -54,7 +55,7 @@ function paraParcela(p: Parcela) {
 
 /** Lançamento completo, com as parcelas e as baixas (inclusive as estornadas) de cada uma. */
 async function montar(manager: EntityManager, id: string): Promise<LancamentoResposta> {
-  const lancamento = await manager.findOneBy(Lancamento, { id });
+  const lancamento = await manager.findOneBy(Lancamento, { id, usuarioId: dono() });
   if (!lancamento) throw new AppError("Lançamento não encontrado.", 404);
   const parcelas = await manager.find(Parcela, {
     where: { lancamentoId: id },
@@ -108,7 +109,7 @@ async function montar(manager: EntityManager, id: string): Promise<LancamentoRes
 /** Trava o lançamento (e depois as parcelas, sempre nessa ordem, para não haver impasse). */
 async function travar(manager: EntityManager, id: string): Promise<Lancamento> {
   const lancamento = await manager.findOne(Lancamento, {
-    where: { id },
+    where: { id, usuarioId: dono() },
     lock: { mode: "pessimistic_write" },
   });
   if (!lancamento) throw new AppError("Lançamento não encontrado.", 404);
@@ -117,7 +118,7 @@ async function travar(manager: EntityManager, id: string): Promise<Lancamento> {
 
 async function travarParcela(manager: EntityManager, id: string): Promise<Parcela> {
   const parcela = await manager.findOne(Parcela, {
-    where: { id },
+    where: { id, usuarioId: dono() },
     lock: { mode: "pessimistic_write" },
   });
   if (!parcela) throw new AppError("Parcela não encontrada.", 404);
@@ -203,7 +204,7 @@ export async function listarEmprestimos(filtro: { de?: string; ate?: string }) {
   const consulta = dataSource
     .createQueryBuilder(Movimentacao, "m")
     .innerJoinAndMapOne("m.lancamento", Lancamento, "l", "l.id = m.lancamento_id")
-    .where("m.origem = 'emprestimo'")
+    .where("m.origem = 'emprestimo' AND m.usuario_id = :dono", { dono: dono() })
     .orderBy("m.data", "ASC")
     .limit(2000);
   if (filtro.de) consulta.andWhere("m.data >= :de", { de: filtro.de });
@@ -227,6 +228,7 @@ export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLis
     .getRepository(Parcela)
     .createQueryBuilder("p")
     .innerJoinAndSelect("p.lancamento", "l")
+    .where("p.usuario_id = :dono", { dono: dono() })
     .orderBy("p.vencimento", "ASC")
     .addOrderBy("l.descricao", "ASC")
     .limit(2000);
@@ -545,7 +547,7 @@ export async function baixar(
   parcelaId: string,
   baixa: BaixaInput,
 ): Promise<LancamentoResposta> {
-  const semTrava = await manager.findOneBy(Parcela, { id: parcelaId });
+  const semTrava = await manager.findOneBy(Parcela, { id: parcelaId, usuarioId: dono() });
   if (!semTrava) throw new AppError("Parcela não encontrada.", 404);
   if (semTrava.faturaId) {
     throw new AppError("Compra no cartão é paga junto com a fatura.", 422);
@@ -780,7 +782,7 @@ export async function resumoPorMes(de: string, ate: string) {
         ELSE 0 END)::bigint`,
       "despesas",
     )
-    .where("p.vencimento BETWEEN :de AND :ate", { de, ate })
+    .where("p.vencimento BETWEEN :de AND :ate AND p.usuario_id = :dono", { de, ate, dono: dono() })
     // Encerrada pela perda de um empréstimo, a parcela ainda conta o que foi recebido.
     .andWhere("(p.cancelada_em IS NULL OR (l.perdido_em IS NOT NULL AND p.valor_pago > 0))")
     .groupBy("mes")
@@ -790,7 +792,7 @@ export async function resumoPorMes(de: string, ate: string) {
     .createQueryBuilder(Lancamento, "l")
     .select("to_char(l.perdido_em, 'YYYY-MM')", "mes")
     .addSelect("SUM(l.valor_perdido)::bigint", "total")
-    .where("l.perdido_em BETWEEN :de AND :ate", { de, ate })
+    .where("l.perdido_em BETWEEN :de AND :ate AND l.usuario_id = :dono", { de, ate, dono: dono() })
     .groupBy("mes")
     .getRawMany<{ mes: string; total: string }>();
 
@@ -816,7 +818,9 @@ export async function despesasPorCategoria(de: string, ate: string) {
     .innerJoin("l.categoria", "c")
     .select("COALESCE(c.pai_id, c.id)", "categoriaId")
     .addSelect("SUM(p.valor)::bigint", "total")
-    .where("l.natureza = 'despesa' AND p.cancelada_em IS NULL")
+    .where("l.natureza = 'despesa' AND p.cancelada_em IS NULL AND p.usuario_id = :dono", {
+      dono: dono(),
+    })
     .andWhere("p.vencimento BETWEEN :de AND :ate", { de, ate })
     .groupBy('"categoriaId"')
     .orderBy("total", "DESC")

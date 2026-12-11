@@ -8,6 +8,7 @@ import {
   ManyToOne,
   PrimaryColumn,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import { Conta } from "../contas/conta.entity.ts";
 
 /**
@@ -21,6 +22,15 @@ import { Conta } from "../contas/conta.entity.ts";
 export class Transferencia {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @ManyToOne(() => Conta, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "conta_origem_id" })

@@ -8,6 +8,7 @@ import {
   PrimaryColumn,
   Unique,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import { Fatura } from "../cartoes/fatura.entity.ts";
 import { Lancamento } from "./lancamento.entity.ts";
 
@@ -20,6 +21,15 @@ import { Lancamento } from "./lancamento.entity.ts";
 export class Parcela {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @ManyToOne(() => Lancamento, (lancamento) => lancamento.parcelas, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "lancamento_id" })

@@ -1,6 +1,7 @@
 import type { Pessoa as PessoaResposta, PessoaDados } from "@prumo/shared";
 import { Not } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Pessoa } from "./pessoa.entity.ts";
 
@@ -15,6 +16,7 @@ function paraResposta(pessoa: Pessoa): PessoaResposta {
 async function garantirDocumentoLivre(dados: PessoaDados, ignorarId?: string): Promise<void> {
   if (!dados.documento) return;
   const existe = await repositorio().existsBy({
+    usuarioId: dono(),
     documento: dados.documento,
     ...(ignorarId && { id: Not(ignorarId) }),
   });
@@ -25,19 +27,22 @@ async function garantirDocumentoLivre(dados: PessoaDados, ignorarId?: string): P
 }
 
 async function buscar(id: string): Promise<Pessoa> {
-  const pessoa = await repositorio().findOneBy({ id });
+  const pessoa = await repositorio().findOneBy({ usuarioId: dono(), id });
   if (!pessoa) throw new AppError("Pessoa não encontrada.", 404);
   return pessoa;
 }
 
 /** Para outros módulos: só se vincula algo novo a uma pessoa ativa. */
 export async function garantirAtiva(id: string): Promise<void> {
-  const ativa = await repositorio().existsBy({ id, ativa: true });
+  const ativa = await repositorio().existsBy({ usuarioId: dono(), id, ativa: true });
   if (!ativa) throw new AppError("Selecione uma pessoa ativa.", 422);
 }
 
 export async function listar(): Promise<PessoaResposta[]> {
-  const pessoas = await repositorio().find({ order: { nome: "ASC" } });
+  const pessoas = await repositorio().find({
+    where: { usuarioId: dono() },
+    order: { nome: "ASC" },
+  });
   return pessoas.map(paraResposta);
 }
 

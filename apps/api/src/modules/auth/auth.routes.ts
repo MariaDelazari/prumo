@@ -4,6 +4,7 @@ import {
   esqueciSenhaSchema,
   loginSchema,
   recuperarSenhaSchema,
+  trocarSenhaSchema,
 } from "@prumo/shared";
 import { type RequestHandler, Router } from "express";
 import * as authService from "./auth.service.ts";
@@ -57,6 +58,12 @@ export function authRoutes(limitadorLogin: RequestHandler): Router {
 
   router.get("/sessao", autenticar, (req, res) => {
     res.json({ usuario: usuarioAtual(req) });
+  });
+
+  router.post("/senha", autenticar, limitadorLogin, async (req, res) => {
+    const { atual, nova } = trocarSenhaSchema.parse(req.body);
+    await authService.trocarSenha(usuarioAtual(req).id, req.sessaoId ?? "", atual, nova);
+    res.status(204).end();
   });
 
   router.get("/2fa", autenticar, async (req, res) => {

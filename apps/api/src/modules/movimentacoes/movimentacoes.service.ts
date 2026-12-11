@@ -1,6 +1,7 @@
 import { type EntityManager, In, IsNull } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { lerBigint } from "../../database/tipos-pg.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import { type Direcao, Movimentacao } from "./movimentacao.entity.ts";
 
@@ -57,7 +58,7 @@ export async function registrarAjuste(
 
 export async function buscarAjuste(manager: EntityManager, id: string, travar = false) {
   const ajuste = await manager.findOne(Movimentacao, {
-    where: { id, origem: "ajuste" },
+    where: { id, origem: "ajuste", usuarioId: dono() },
     ...(travar && { lock: { mode: "pessimistic_write" as const } }),
   });
   if (!ajuste) throw new AppError("Ajuste não encontrado.", 404);
@@ -67,7 +68,7 @@ export async function buscarAjuste(manager: EntityManager, id: string, travar = 
 export async function listarAjustes(filtro: { de?: string; ate?: string }) {
   const consulta = dataSource
     .createQueryBuilder(Movimentacao, "m")
-    .where("m.origem = 'ajuste'")
+    .where("m.origem = 'ajuste' AND m.usuario_id = :dono", { dono: dono() })
     .orderBy("m.data", "ASC")
     .addOrderBy("m.criada_em", "ASC")
     .limit(2000);
@@ -141,14 +142,18 @@ export async function pagamentosDeFaturas(manager: EntityManager, faturaIds: str
 }
 
 export async function buscarPagamentoFatura(manager: EntityManager, id: string) {
-  const pagamento = await manager.findOneBy(Movimentacao, { id, origem: "fatura" });
+  const pagamento = await manager.findOneBy(Movimentacao, {
+    id,
+    origem: "fatura",
+    usuarioId: dono(),
+  });
   if (!pagamento) throw new AppError("Pagamento não encontrado.", 404);
   return pagamento;
 }
 
 /** Para o lançamento saber de qual parcela é a baixa antes de travar as linhas certas. */
 export async function buscar(manager: EntityManager, id: string): Promise<Movimentacao> {
-  const movimentacao = await manager.findOneBy(Movimentacao, { id });
+  const movimentacao = await manager.findOneBy(Movimentacao, { id, usuarioId: dono() });
   if (!movimentacao) throw new AppError("Pagamento não encontrado.", 404);
   return movimentacao;
 }
@@ -156,7 +161,7 @@ export async function buscar(manager: EntityManager, id: string): Promise<Movime
 /** Estorno: não apaga, marca como anulada (sai dos saldos e continua no histórico). */
 export async function anular(manager: EntityManager, id: string, motivo: string) {
   const movimentacao = await manager.findOne(Movimentacao, {
-    where: { id },
+    where: { id, usuarioId: dono() },
     lock: { mode: "pessimistic_write" },
   });
   if (!movimentacao) throw new AppError("Pagamento não encontrado.", 404);
@@ -190,7 +195,7 @@ export async function saldosPorConta(): Promise<Map<string, number>> {
     .createQueryBuilder(Movimentacao, "m")
     .select("m.conta_id", "contaId")
     .addSelect("SUM(CASE WHEN m.direcao = 'entrada' THEN m.valor ELSE -m.valor END)", "saldo")
-    .where({ anuladaEm: IsNull() })
+    .where({ anuladaEm: IsNull(), usuarioId: dono() })
     .groupBy("m.conta_id")
     .getRawMany<{ contaId: string; saldo: string }>();
   return new Map(linhas.map((l) => [l.contaId, lerBigint(l.saldo)]));

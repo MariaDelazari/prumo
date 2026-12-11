@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { LoginInput, UsuarioSessao } from "@prumo/shared";
-import { LessThan } from "typeorm";
+import { type LoginInput, TODAS_AS_PERMISSOES, type UsuarioSessao } from "@prumo/shared";
+import { type EntityManager, LessThan, Not } from "typeorm";
 import { env } from "../../config/env.ts";
 import { dataSource } from "../../database/data-source.ts";
 import { emailConfigurado, enviarEmail } from "../../shared/email.ts";
@@ -9,6 +9,8 @@ import { logger } from "../../shared/logger.ts";
 import * as doisFatores from "./dois-fatores.ts";
 import { hashSenha, obterHashFicticio, validarPoliticaSenha, verificarSenha } from "./senha.ts";
 import { Sessao } from "./sessao.entity.ts";
+import { criarCategoriasPadrao } from "../categorias/padrao.ts";
+import { GrupoPermissao } from "../usuarios/grupo.entity.ts";
 import { Usuario } from "./usuario.entity.ts";
 
 const MINUTO = 60_000;
@@ -43,8 +45,16 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
-  return { id: usuario.id, email: usuario.email };
+/** O usuário vem sempre com o grupo carregado: as permissões saem dele. */
+export function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
+  const administrador = !!usuario.grupo?.administrador;
+  return {
+    id: usuario.id,
+    email: usuario.email,
+    nome: usuario.nome,
+    administrador,
+    permissoes: administrador ? TODAS_AS_PERMISSOES : (usuario.grupo?.permissoes ?? {}),
+  };
 }
 
 /** Tempo de bloqueio que dobra a cada falha extra: 1, 2, 4… até 60 minutos. */
@@ -78,7 +88,9 @@ export async function login(
   dados: LoginInput,
   contexto: ContextoRequisicao,
 ): Promise<ResultadoLogin> {
-  const usuario = await dataSource.getRepository(Usuario).findOneBy({ email: dados.email });
+  const usuario = await dataSource
+    .getRepository(Usuario)
+    .findOne({ where: { email: dados.email }, relations: { grupo: true } });
 
   if (usuario?.bloqueadoAte && usuario.bloqueadoAte > new Date()) {
     throw new AppError(MENSAGEM_BLOQUEIO, 429);
@@ -136,7 +148,7 @@ export async function validarSessao(token: string): Promise<SessaoAtiva | null> 
   const repositorio = dataSource.getRepository(Sessao);
   const sessao = await repositorio.findOne({
     where: { tokenHash: hashToken(token) },
-    relations: { usuario: true },
+    relations: { usuario: { grupo: true } },
   });
   if (!sessao) return null;
 
@@ -170,8 +182,26 @@ function exigirSenhaValida(senha: string, email: string): void {
   if (problemas.length > 0) throw new AppError(problemas.join(" "), 400);
 }
 
-/** Usado pelo comando de instalação. O Prumo tem um único usuário. */
-export async function criarUsuario(email: string, senha: string): Promise<UsuarioSessao> {
+/** O grupo que tem tudo. Existe desde a migração; num banco recém-limpo, é recriado. */
+export async function grupoAdministrador(manager: EntityManager): Promise<GrupoPermissao> {
+  const existente = await manager.findOneBy(GrupoPermissao, { administrador: true });
+  return (
+    existente ??
+    (await manager.save(
+      manager.create(GrupoPermissao, { nome: "Administrador", administrador: true }),
+    ))
+  );
+}
+
+/**
+ * Usado pelo comando de instalação: cria o primeiro usuário, no grupo Administrador.
+ * Os outros usuários são cadastrados pela tela, em Configurações › Usuários.
+ */
+export async function criarUsuario(
+  email: string,
+  senha: string,
+  opcoes: { categoriasPadrao?: boolean } = {},
+): Promise<UsuarioSessao> {
   exigirSenhaValida(senha, email);
   const senhaHash = await hashSenha(senha);
 
@@ -181,9 +211,16 @@ export async function criarUsuario(email: string, senha: string): Promise<Usuari
     if ((await manager.count(Usuario)) > 0) {
       throw new AppError("Já existe um usuário cadastrado. Use o comando redefinir-senha.", 409);
     }
-    const usuario = manager.create(Usuario, { email, senhaHash });
+    const grupo = await grupoAdministrador(manager);
+    const usuario = manager.create(Usuario, {
+      email,
+      senhaHash,
+      nome: email.split("@")[0] ?? email,
+      grupoId: grupo.id,
+    });
     await manager.save(usuario);
-    return paraUsuarioSessao(usuario);
+    if (opcoes.categoriasPadrao) await criarCategoriasPadrao(manager, usuario.id);
+    return paraUsuarioSessao({ ...usuario, grupo });
   });
 }
 
@@ -272,3 +309,31 @@ export async function recuperarSenha(token: string, novaSenha: string): Promise<
     await manager.delete(Sessao, { usuarioId: usuario.id });
   });
 }
+
+/** Troca a própria senha (pede a atual). As outras sessões caem; a de agora continua. */
+export async function trocarSenha(
+  usuarioId: string,
+  sessaoId: string,
+  atual: string,
+  nova: string,
+): Promise<void> {
+  const usuario = await dataSource.getRepository(Usuario).findOneByOrFail({ id: usuarioId });
+  if (!(await verificarSenha(usuario.senhaHash, atual))) {
+    throw new AppError("A senha atual não confere.", 400);
+  }
+  exigirSenhaValida(nova, usuario.email);
+  await dataSource.transaction(async (manager) => {
+    await manager.update(Usuario, usuarioId, {
+      senhaHash: await hashSenha(nova),
+      senhaAlteradaEm: new Date(),
+    });
+    await manager.delete(Sessao, { usuarioId, id: Not(sessaoId) });
+  });
+}
+
+/** Encerra todas as sessões do usuário (desativado ou com a senha redefinida). */
+export async function derrubarSessoes(manager: EntityManager, usuarioId: string) {
+  await manager.delete(Sessao, { usuarioId });
+}
+
+export { exigirSenhaValida };

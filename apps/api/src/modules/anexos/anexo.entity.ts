@@ -7,6 +7,7 @@ import {
   ManyToOne,
   PrimaryColumn,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import { Lancamento } from "../lancamentos/lancamento.entity.ts";
 
 /** Arquivo ligado a um lançamento (foto do recibo, PDF do boleto). O conteúdo fica no disco. */
@@ -14,6 +15,15 @@ import { Lancamento } from "../lancamentos/lancamento.entity.ts";
 export class Anexo {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @ManyToOne(() => Lancamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "lancamento_id" })

@@ -1,4 +1,14 @@
-import { Check, Column, Entity, JoinColumn, ManyToOne, PrimaryColumn, Unique } from "typeorm";
+import {
+  Check,
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+  Unique,
+} from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
 
 /** Limite de gasto de uma categoria principal de despesa num mês. */
@@ -8,6 +18,15 @@ import { Categoria } from "../categorias/categoria.entity.ts";
 export class Orcamento {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @ManyToOne(() => Categoria, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "categoria_id" })

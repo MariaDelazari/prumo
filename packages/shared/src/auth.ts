@@ -1,3 +1,4 @@
+import type { Permissoes } from "./usuarios.ts";
 import { z } from "./zod.ts";
 
 export const SENHA_TAMANHO_MAXIMO = 128;
@@ -48,4 +49,8 @@ export interface Inicio2fa {
 export interface UsuarioSessao {
   id: string;
   email: string;
+  nome: string;
+  /** Do grupo do usuário; no Administrador, todas. */
+  permissoes: Permissoes;
+  administrador: boolean;
 }

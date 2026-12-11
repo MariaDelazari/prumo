@@ -1,6 +1,7 @@
 import type { Categoria as CategoriaResposta, CategoriaInput } from "@prumo/shared";
 import { IsNull, Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Categoria } from "./categoria.entity.ts";
 
@@ -14,6 +15,7 @@ function paraResposta(categoria: Categoria): CategoriaResposta {
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
 async function garantirNomeLivre(dados: CategoriaInput, ignorarId?: string): Promise<void> {
   const existe = await repositorio().existsBy({
+    usuarioId: dono(),
     nome: Raw((coluna) => `lower(${coluna}) = lower(:nome)`, { nome: dados.nome }),
     tipo: dados.tipo,
     paiId: dados.paiId ?? IsNull(),
@@ -23,7 +25,7 @@ async function garantirNomeLivre(dados: CategoriaInput, ignorarId?: string): Pro
 }
 
 async function buscar(id: string): Promise<Categoria> {
-  const categoria = await repositorio().findOneBy({ id });
+  const categoria = await repositorio().findOneBy({ usuarioId: dono(), id });
   if (!categoria) throw new AppError("Categoria não encontrada.", 404);
   return categoria;
 }
@@ -31,7 +33,7 @@ async function buscar(id: string): Promise<Categoria> {
 /** Só dois níveis, e a subcategoria segue o tipo da mãe. */
 async function garantirPaiValido(dados: CategoriaInput, paiAtual?: string | null): Promise<void> {
   if (!dados.paiId) return;
-  const pai = await repositorio().findOneBy({ id: dados.paiId });
+  const pai = await repositorio().findOneBy({ usuarioId: dono(), id: dados.paiId });
   // Ativa só é exigida ao escolher a mãe: uma subcategoria antiga pode continuar onde está.
   if (!pai || (dados.paiId !== paiAtual && !pai.ativa)) {
     throw new AppError("Selecione uma categoria ativa.", 422);
@@ -51,7 +53,7 @@ export async function garantirParaLancamento(
   tipo: CategoriaInput["tipo"],
   atual?: string,
 ): Promise<void> {
-  const categoria = await repositorio().findOneBy({ id });
+  const categoria = await repositorio().findOneBy({ usuarioId: dono(), id });
   if (!categoria || (id !== atual && !categoria.ativa)) {
     throw new AppError("Selecione uma categoria ativa.", 422);
   }
@@ -62,7 +64,10 @@ export async function garantirParaLancamento(
 }
 
 export async function listar(): Promise<CategoriaResposta[]> {
-  const categorias = await repositorio().find({ order: { nome: "ASC" } });
+  const categorias = await repositorio().find({
+    where: { usuarioId: dono() },
+    order: { nome: "ASC" },
+  });
   return categorias.map(paraResposta);
 }
 
@@ -78,7 +83,7 @@ export async function atualizar(id: string, dados: CategoriaInput): Promise<Cate
     throw new AppError("Uma categoria não pode ficar dentro dela mesma.", 422);
   await garantirPaiValido(dados, categoria.paiId);
 
-  const temFilhas = await repositorio().existsBy({ paiId: id });
+  const temFilhas = await repositorio().existsBy({ usuarioId: dono(), paiId: id });
   if (temFilhas && dados.paiId) {
     throw new AppError("Uma categoria com subcategorias não pode virar subcategoria.", 422);
   }

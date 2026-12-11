@@ -6,6 +6,8 @@ import { env } from "../config/env.ts";
 import { Anexo } from "../modules/anexos/anexo.entity.ts";
 import { Auditoria } from "../modules/auditoria/auditoria.entity.ts";
 import { Sessao } from "../modules/auth/sessao.entity.ts";
+import { DonoSubscriber } from "./dono.subscriber.ts";
+import { GrupoPermissao } from "../modules/usuarios/grupo.entity.ts";
 import { Usuario } from "../modules/auth/usuario.entity.ts";
 import { Fatura } from "../modules/cartoes/fatura.entity.ts";
 import { Categoria } from "../modules/categorias/categoria.entity.ts";
@@ -16,7 +18,7 @@ import { Instituicao } from "../modules/instituicoes/instituicao.entity.ts";
 import { Lancamento } from "../modules/lancamentos/lancamento.entity.ts";
 import { Parcela } from "../modules/lancamentos/parcela.entity.ts";
 import { Movimentacao } from "../modules/movimentacoes/movimentacao.entity.ts";
-import { Meta, MovimentoMeta } from "../modules/metas/meta.entity.ts";
+import { Meta, MetaParticipante, MovimentoMeta } from "../modules/metas/meta.entity.ts";
 import { Orcamento } from "../modules/orcamentos/orcamento.entity.ts";
 import { Pessoa } from "../modules/pessoas/pessoa.entity.ts";
 import { Recorrencia } from "../modules/recorrencias/recorrencia.entity.ts";
@@ -49,10 +51,13 @@ export const dataSource = new DataSource({
     Orcamento,
     Meta,
     MovimentoMeta,
+    MetaParticipante,
+    GrupoPermissao,
     Anexo,
     Auditoria,
     Idempotencia,
   ],
+  subscribers: [DonoSubscriber],
   migrations: [path.join(import.meta.dirname, "migrations/*.{ts,js}")],
   // O schema só muda por migrations revisadas, aplicadas pelo comando de deploy.
   synchronize: false,

@@ -1,4 +1,5 @@
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { Parcela } from "../lancamentos/parcela.entity.ts";
 import { Movimentacao } from "../movimentacoes/movimentacao.entity.ts";
 
@@ -58,7 +59,7 @@ export async function parcelas(de: string, ate: string): Promise<string> {
       "p.valor_pago AS pago",
       "p.cancelada_em AS cancelada",
     ])
-    .where("p.vencimento BETWEEN :de AND :ate", { de, ate })
+    .where("p.vencimento BETWEEN :de AND :ate AND p.usuario_id = :dono", { de, ate, dono: dono() })
     .orderBy("p.vencimento")
     .getRawMany<Record<string, string | null>>();
   return csv(
@@ -123,7 +124,7 @@ export async function extrato(de: string, ate: string): Promise<string> {
       "m.valor AS valor",
       "m.motivo_anulacao AS estorno",
     ])
-    .where("m.data BETWEEN :de AND :ate", { de, ate })
+    .where("m.data BETWEEN :de AND :ate AND m.usuario_id = :dono", { de, ate, dono: dono() })
     .orderBy("m.data")
     .addOrderBy("m.criada_em")
     .getRawMany<Record<string, string | null>>();

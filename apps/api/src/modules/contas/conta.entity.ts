@@ -10,6 +10,7 @@ import {
   PrimaryColumn,
   UpdateDateColumn,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import { Instituicao } from "../instituicoes/instituicao.entity.ts";
 
 const TIPOS_SQL = TIPOS_CONTA.map((tipo) => `'${tipo}'`).join(", ");
@@ -22,6 +23,15 @@ const TIPOS_SQL = TIPOS_CONTA.map((tipo) => `'${tipo}'`).join(", ");
 export class Conta {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @Column({ type: "varchar", length: 100 })
   nome: string;

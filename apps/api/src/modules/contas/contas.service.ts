@@ -1,6 +1,7 @@
 import type { Conta as ContaResposta, ContaInput } from "@prumo/shared";
 import { type EntityManager, Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import * as instituicoes from "../instituicoes/instituicoes.service.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
@@ -26,6 +27,7 @@ function paraResposta(conta: Conta, movimentado = 0): ContaResposta {
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
 async function garantirNomeLivre(nome: string, ignorarId?: string): Promise<void> {
   const existe = await repositorio().existsBy({
+    usuarioId: dono(),
     nome: Raw((coluna) => `lower(${coluna}) = lower(:nome)`, { nome }),
     ...(ignorarId && { id: Not(ignorarId) }),
   });
@@ -33,14 +35,14 @@ async function garantirNomeLivre(nome: string, ignorarId?: string): Promise<void
 }
 
 async function buscar(id: string): Promise<Conta> {
-  const conta = await repositorio().findOneBy({ id });
+  const conta = await repositorio().findOneBy({ usuarioId: dono(), id });
   if (!conta) throw new AppError("Conta não encontrada.", 404);
   return conta;
 }
 
 /** Para outros módulos: só se vincula algo novo a uma conta ativa. */
 export async function garantirAtiva(id: string): Promise<{ dataSaldoInicial: string }> {
-  const conta = await repositorio().findOneBy({ id, ativa: true });
+  const conta = await repositorio().findOneBy({ usuarioId: dono(), id, ativa: true });
   if (!conta) throw new AppError("Selecione uma conta ativa.", 422);
   return { dataSaldoInicial: conta.dataSaldoInicial };
 }
@@ -56,7 +58,7 @@ export async function saldoEm(
   travar = false,
 ): Promise<number> {
   const conta = await manager.findOne(Conta, {
-    where: { id },
+    where: { id, usuarioId: dono() },
     ...(travar && { lock: { mode: "pessimistic_write" as const } }),
   });
   if (!conta) throw new AppError("Conta não encontrada.", 404);
@@ -68,7 +70,7 @@ export async function saldoEm(
 
 export async function listar(): Promise<ContaResposta[]> {
   const [contas, saldos] = await Promise.all([
-    repositorio().find({ order: { nome: "ASC" } }),
+    repositorio().find({ where: { usuarioId: dono() }, order: { nome: "ASC" } }),
     movimentacoes.saldosPorConta(),
   ]);
   return contas.map((conta) => paraResposta(conta, saldos.get(conta.id)));

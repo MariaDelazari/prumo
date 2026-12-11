@@ -1,0 +1,109 @@
+import { SENHA_TAMANHO_MAXIMO } from "./auth.ts";
+import { z } from "./zod.ts";
+
+/** Partes do sistema que um grupo de permissões libera. */
+export const AREAS = [
+  "lancamentos",
+  "pessoas",
+  "planejamento",
+  "relatorios",
+  "cadastros",
+  "usuarios",
+] as const;
+export type Area = (typeof AREAS)[number];
+
+export const NOMES_AREA: Record<Area, { nome: string; descricao: string }> = {
+  lancamentos: {
+    nome: "Lançamentos",
+    descricao: "Contas a pagar e receber, transferências, ajustes, faturas e extratos.",
+  },
+  pessoas: { nome: "Pessoas", descricao: "Fornecedores, quem paga e quem deve." },
+  planejamento: { nome: "Orçamento e metas", descricao: "Limites do mês e caixinhas." },
+  relatorios: { nome: "Relatórios", descricao: "Gráficos, previsão e exportação." },
+  cadastros: {
+    nome: "Cadastros",
+    descricao: "Contas, formas de pagamento, categorias e instituições.",
+  },
+  usuarios: {
+    nome: "Usuários e permissões",
+    descricao: "Cadastrar usuários e grupos de permissões.",
+  },
+};
+
+/** "ver" só consulta; "editar" também cria, altera e exclui. Sem nível: sem acesso. */
+export const NIVEIS = ["ver", "editar"] as const;
+export type Nivel = (typeof NIVEIS)[number];
+export type Permissoes = Partial<Record<Area, Nivel>>;
+
+export const NOMES_NIVEL: Record<Nivel, string> = { ver: "Ver", editar: "Editar" };
+
+/** Editar inclui ver. */
+export function pode(permissoes: Permissoes, area: Area, nivel: Nivel = "ver"): boolean {
+  const tem = permissoes[area];
+  return nivel === "ver" ? !!tem : tem === "editar";
+}
+
+/** O grupo Administrador tem tudo e não muda. */
+export const TODAS_AS_PERMISSOES: Permissoes = Object.fromEntries(
+  AREAS.map((a) => [a, "editar"]),
+) as Permissoes;
+
+const nome = (max: number) => z.string().trim().min(1, "Informe o nome.").max(max);
+const email = z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido.").max(254));
+const senha = z.string().min(1, "Informe a senha.").max(SENHA_TAMANHO_MAXIMO);
+
+export const grupoSchema = z
+  .object({
+    nome: nome(60),
+    permissoes: z.partialRecord(z.enum(AREAS), z.enum(NIVEIS)),
+  })
+  .strict();
+export type GrupoInput = z.infer<typeof grupoSchema>;
+
+export const usuarioSchema = z
+  .object({
+    nome: nome(100),
+    email,
+    /** Senha inicial; a pessoa troca depois em Configurações › Segurança. */
+    senha,
+    grupoId: z.uuid("Selecione o grupo de permissões."),
+    ativo: z.boolean(),
+  })
+  .strict();
+export type UsuarioInput = z.infer<typeof usuarioSchema>;
+
+/** Na edição a senha é opcional: preenchida, redefine a senha da pessoa. */
+export const usuarioEdicaoSchema = usuarioSchema
+  .extend({ senha: senha.nullable().default(null) })
+  .strict();
+export type UsuarioEdicaoInput = z.input<typeof usuarioEdicaoSchema>;
+
+export const trocarSenhaSchema = z
+  .object({
+    atual: senha,
+    nova: z.string().min(1, "Informe a nova senha.").max(SENHA_TAMANHO_MAXIMO),
+  })
+  .strict();
+
+export interface Grupo {
+  id: string;
+  nome: string;
+  administrador: boolean;
+  permissoes: Permissoes;
+  usuarios: number;
+}
+
+export interface Usuario {
+  id: string;
+  nome: string;
+  email: string;
+  grupoId: string;
+  ativo: boolean;
+  doisFatores: boolean;
+}
+
+/** Para escolher com quem compartilhar: só nome, nunca e-mail. */
+export interface UsuarioResumo {
+  id: string;
+  nome: string;
+}

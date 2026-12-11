@@ -5,6 +5,7 @@ import type {
 } from "@prumo/shared";
 import type { EntityManager } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
@@ -30,7 +31,7 @@ function paraResposta(t: Transferencia): TransferenciaResposta {
 
 async function travar(manager: EntityManager, id: string): Promise<Transferencia> {
   const transferencia = await manager.findOne(Transferencia, {
-    where: { id },
+    where: { id, usuarioId: dono() },
     lock: { mode: "pessimistic_write" },
   });
   if (!transferencia) throw new AppError("Transferência não encontrada.", 404);
@@ -41,6 +42,7 @@ export async function listar(filtro: FiltroTransferencias): Promise<Transferenci
   const consulta = dataSource
     .getRepository(Transferencia)
     .createQueryBuilder("t")
+    .where("t.usuario_id = :dono", { dono: dono() })
     .orderBy("t.data", "ASC")
     .addOrderBy("t.criada_em", "ASC")
     .limit(2000);
@@ -50,7 +52,10 @@ export async function listar(filtro: FiltroTransferencias): Promise<Transferenci
 }
 
 export async function detalhar(id: string): Promise<TransferenciaResposta> {
-  const transferencia = await dataSource.manager.findOneBy(Transferencia, { id });
+  const transferencia = await dataSource.manager.findOneBy(Transferencia, {
+    id,
+    usuarioId: dono(),
+  });
   if (!transferencia) throw new AppError("Transferência não encontrada.", 404);
   return paraResposta(transferencia);
 }

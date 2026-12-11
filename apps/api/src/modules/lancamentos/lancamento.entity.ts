@@ -17,6 +17,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
 import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
 import { Pessoa } from "../pessoas/pessoa.entity.ts";
@@ -53,6 +54,15 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
 export class Lancamento {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @Column({ type: "varchar", length: 20 })
   natureza: NaturezaLancamento;

@@ -9,6 +9,7 @@ import {
   OneToMany,
   PrimaryColumn,
 } from "typeorm";
+import { Usuario } from "../auth/usuario.entity.ts";
 import type { TipoMovimentoMeta } from "@prumo/shared";
 
 /** Reserva virtual: o progresso vem dos movimentos; nenhum dinheiro sai das contas. */
@@ -17,6 +18,15 @@ import type { TipoMovimentoMeta } from "@prumo/shared";
 export class Meta {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Dono do registro: cada usuário só enxerga os próprios dados. */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @Column({ type: "varchar", length: 80 })
   nome: string;
@@ -34,6 +44,9 @@ export class Meta {
   @OneToMany(() => MovimentoMeta, (m) => m.meta)
   movimentos?: MovimentoMeta[];
 
+  @OneToMany(() => MetaParticipante, (p) => p.meta)
+  participantes?: MetaParticipante[];
+
   @CreateDateColumn({ type: "timestamptz" })
   criadaEm: Date;
 }
@@ -45,6 +58,15 @@ export class Meta {
 export class MovimentoMeta {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
+
+  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Quem guardou ou retirou (numa caixinha compartilhada, pode ser outra pessoa). */
+  @Index()
+  @Column({ type: "uuid" })
+  usuarioId: string;
 
   @ManyToOne(() => Meta, (m) => m.movimentos, { onDelete: "CASCADE" })
   @JoinColumn({ name: "meta_id" })
@@ -69,4 +91,22 @@ export class MovimentoMeta {
 
   @CreateDateColumn({ type: "timestamptz" })
   criadoEm: Date;
+}
+
+/** Com quem a caixinha é compartilhada: a pessoa vê, guarda e retira, mas não edita a meta. */
+@Entity("meta_participantes")
+export class MetaParticipante {
+  @PrimaryColumn({ type: "uuid" })
+  metaId: string;
+
+  @PrimaryColumn({ type: "uuid" })
+  usuarioId: string;
+
+  @ManyToOne(() => Meta, (m) => m.participantes, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "meta_id" })
+  meta?: Meta;
+
+  @ManyToOne(() => Usuario, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
 }

@@ -5,6 +5,7 @@ import type {
 } from "@prumo/shared";
 import { Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import * as contas from "../contas/contas.service.ts";
 import { FormaPagamento } from "./forma-pagamento.entity.ts";
@@ -20,6 +21,7 @@ function paraResposta(forma: FormaPagamento): FormaPagamentoResposta {
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */
 async function garantirNomeLivre(nome: string, ignorarId?: string): Promise<void> {
   const existe = await repositorio().existsBy({
+    usuarioId: dono(),
     nome: Raw((coluna) => `lower(${coluna}) = lower(:nome)`, { nome }),
     ...(ignorarId && { id: Not(ignorarId) }),
   });
@@ -27,7 +29,7 @@ async function garantirNomeLivre(nome: string, ignorarId?: string): Promise<void
 }
 
 async function buscar(id: string): Promise<FormaPagamento> {
-  const forma = await repositorio().findOneBy({ id });
+  const forma = await repositorio().findOneBy({ usuarioId: dono(), id });
   if (!forma) throw new AppError("Forma de pagamento não encontrada.", 404);
   return forma;
 }
@@ -37,7 +39,7 @@ export async function garantirParaBaixa(
   id: string,
   natureza: "despesa" | "receita",
 ): Promise<void> {
-  const forma = await repositorio().findOneBy({ id, ativa: true });
+  const forma = await repositorio().findOneBy({ usuarioId: dono(), id, ativa: true });
   if (!forma) throw new AppError("Selecione uma forma de pagamento ativa.", 422);
   // No cartão de crédito, a compra vai para a fatura (opção "Cartão de crédito" do lançamento).
   if (forma.tipo === "credito") {
@@ -71,19 +73,27 @@ function paraCartao(forma: FormaPagamento): DadosCartao {
 
 /** Os cartões de crédito (formas do tipo crédito), ativos ou não. */
 export async function cartoes(): Promise<DadosCartao[]> {
-  const formas = await repositorio().find({ where: { tipo: "credito" }, order: { nome: "ASC" } });
+  const formas = await repositorio().find({
+    where: { usuarioId: dono(), tipo: "credito" },
+    order: { nome: "ASC" },
+  });
   return formas.map(paraCartao);
 }
 
 /** Para lançar compras: só em cartão de crédito ativo. */
 export async function garantirCartaoAtivo(id: string): Promise<DadosCartao> {
-  const forma = await repositorio().findOneBy({ id, tipo: "credito", ativa: true });
+  const forma = await repositorio().findOneBy({
+    usuarioId: dono(),
+    id,
+    tipo: "credito",
+    ativa: true,
+  });
   if (!forma) throw new AppError("Selecione um cartão de crédito ativo.", 422);
   return paraCartao(forma);
 }
 
 export async function listar(): Promise<FormaPagamentoResposta[]> {
-  const formas = await repositorio().find({ order: { nome: "ASC" } });
+  const formas = await repositorio().find({ where: { usuarioId: dono() }, order: { nome: "ASC" } });
   return formas.map(paraResposta);
 }
 

@@ -71,7 +71,7 @@ async function main() {
     }
     const senha = await lerNovaSenha();
     if (comando === "criar") {
-      await criarUsuario(email.data, senha);
+      await criarUsuario(email.data, senha, { categoriasPadrao: true });
       console.log(`Usuário ${email.data} criado.`);
     } else {
       await redefinirSenha(email.data, senha);

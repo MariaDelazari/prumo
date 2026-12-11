@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Anexo as AnexoResposta, TipoAnexo } from "@prumo/shared";
 import { env } from "../../config/env.ts";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
@@ -49,7 +50,7 @@ function nomeSeguro(nome: string): string {
 
 export async function doLancamento(lancamentoId: string): Promise<AnexoResposta[]> {
   const anexos = await dataSource.manager.find(Anexo, {
-    where: { lancamentoId },
+    where: { lancamentoId, usuarioId: dono() },
     order: { criadoEm: "ASC" },
   });
   return anexos.map(paraResposta);
@@ -84,7 +85,7 @@ export async function enviar(
 }
 
 export async function abrir(id: string): Promise<{ anexo: AnexoResposta; dados: Buffer }> {
-  const anexo = await dataSource.manager.findOneBy(Anexo, { id });
+  const anexo = await dataSource.manager.findOneBy(Anexo, { id, usuarioId: dono() });
   if (!anexo) throw new AppError("Anexo não encontrado.", 404);
   try {
     return { anexo: paraResposta(anexo), dados: await readFile(caminho(id)) };
@@ -95,7 +96,7 @@ export async function abrir(id: string): Promise<{ anexo: AnexoResposta; dados: 
 
 export async function excluir(contexto: Contexto, id: string): Promise<void> {
   await dataSource.transaction(async (manager) => {
-    const anexo = await manager.findOneBy(Anexo, { id });
+    const anexo = await manager.findOneBy(Anexo, { id, usuarioId: dono() });
     if (!anexo) throw new AppError("Anexo não encontrado.", 404);
     await manager.remove(anexo);
     await auditoria.registrar(manager, contexto, {

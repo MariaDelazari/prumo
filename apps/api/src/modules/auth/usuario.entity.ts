@@ -1,4 +1,13 @@
-import { Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+  UpdateDateColumn,
+} from "typeorm";
+import { GrupoPermissao } from "../usuarios/grupo.entity.ts";
 
 @Entity("usuarios")
 export class Usuario {
@@ -9,8 +18,18 @@ export class Usuario {
   @Column({ type: "varchar", length: 254, unique: true })
   email: string;
 
+  @Column({ type: "varchar", length: 100 })
+  nome: string;
+
   @Column({ type: "text" })
   senhaHash: string;
+
+  @ManyToOne(() => GrupoPermissao, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "grupo_id" })
+  grupo?: GrupoPermissao;
+
+  @Column({ type: "uuid" })
+  grupoId: string;
 
   @Column({ type: "boolean", default: true })
   ativo: boolean;

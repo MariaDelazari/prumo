@@ -1,13 +1,14 @@
 import type { ItemOrcamento, OrcamentoInput } from "@prumo/shared";
 import { In, IsNull } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
+import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
 import { Orcamento } from "./orcamento.entity.ts";
 
 export async function doMes(mes: string): Promise<ItemOrcamento[]> {
   const linhas = await dataSource.manager.find(Orcamento, {
-    where: { competencia: `${mes}-01` },
+    where: { competencia: `${mes}-01`, usuarioId: dono() },
   });
   return linhas.map(({ categoriaId, limite }) => ({ categoriaId, limite }));
 }
@@ -22,6 +23,7 @@ export async function salvar(mes: string, dados: OrcamentoInput): Promise<ItemOr
     if (ids.length) {
       const validas = await manager.countBy(Categoria, {
         id: In(ids),
+        usuarioId: dono(),
         tipo: "despesa",
         paiId: IsNull(),
       });
@@ -30,7 +32,7 @@ export async function salvar(mes: string, dados: OrcamentoInput): Promise<ItemOr
       }
     }
     const competencia = `${mes}-01`;
-    await manager.delete(Orcamento, { competencia });
+    await manager.delete(Orcamento, { competencia, usuarioId: dono() });
     if (dados.itens.length) {
       await manager.insert(
         Orcamento,
