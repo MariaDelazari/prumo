@@ -15,6 +15,7 @@ import { Instituicao } from "../modules/instituicoes/instituicao.entity.ts";
 import { Lancamento } from "../modules/lancamentos/lancamento.entity.ts";
 import { Parcela } from "../modules/lancamentos/parcela.entity.ts";
 import { Movimentacao } from "../modules/movimentacoes/movimentacao.entity.ts";
+import { Meta, MovimentoMeta } from "../modules/metas/meta.entity.ts";
 import { Orcamento } from "../modules/orcamentos/orcamento.entity.ts";
 import { Pessoa } from "../modules/pessoas/pessoa.entity.ts";
 import { Recorrencia } from "../modules/recorrencias/recorrencia.entity.ts";
@@ -45,6 +46,8 @@ export const dataSource = new DataSource({
     Recorrencia,
     Fatura,
     Orcamento,
+    Meta,
+    MovimentoMeta,
     Auditoria,
     Idempotencia,
   ],
