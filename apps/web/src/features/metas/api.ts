@@ -1,0 +1,50 @@
+import type { Meta, MetaInput, MovimentoMetaInput } from "@prumo/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../lib/http.ts";
+
+const CHAVE = ["metas"];
+
+export function useMetas() {
+  return useQuery({ queryKey: CHAVE, queryFn: () => api<Meta[]>("/metas") });
+}
+
+function useAtualizar() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: CHAVE });
+}
+
+export function useSalvarMeta() {
+  const onSuccess = useAtualizar();
+  return useMutation({
+    mutationFn: ({ id, dados }: { id?: string; dados: MetaInput }) =>
+      id
+        ? api<Meta>(`/metas/${id}`, { method: "PUT", corpo: dados })
+        : api<Meta>("/metas", { method: "POST", corpo: dados }),
+    onSuccess,
+  });
+}
+
+export function useExcluirMeta() {
+  const onSuccess = useAtualizar();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/metas/${id}`, { method: "DELETE" }),
+    onSuccess,
+  });
+}
+
+export function useMovimentarMeta() {
+  const onSuccess = useAtualizar();
+  return useMutation({
+    mutationFn: ({ id, dados }: { id: string; dados: MovimentoMetaInput }) =>
+      api<Meta>(`/metas/${id}/movimentos`, { method: "POST", corpo: dados }),
+    onSuccess,
+  });
+}
+
+export function useExcluirMovimentoMeta() {
+  const onSuccess = useAtualizar();
+  return useMutation({
+    mutationFn: (id: string) => api<Meta>(`/metas/movimentos/${id}`, { method: "DELETE" }),
+    onSuccess,
+  });
+}

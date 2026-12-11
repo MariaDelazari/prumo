@@ -4,6 +4,7 @@ import {
   DashboardOutlined,
   LogoutOutlined,
   MenuOutlined,
+  AimOutlined,
   SettingOutlined,
   SwapOutlined,
   TeamOutlined,
@@ -22,6 +23,7 @@ const ITENS_MENU = [
   { key: "/lancamentos", icon: <SwapOutlined />, label: "Lançamentos" },
   { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
   { key: "/orcamento", icon: <CalculatorOutlined />, label: "Orçamento" },
+  { key: "/metas", icon: <AimOutlined />, label: "Metas" },
   { key: "/relatorios", icon: <BarChartOutlined />, label: "Relatórios" },
 ];
 

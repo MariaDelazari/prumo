@@ -17,6 +17,7 @@ import { TransferenciaCadastroPage } from "../features/transferencias/Transferen
 import { InstituicaoCadastroPage } from "../features/instituicoes/InstituicaoCadastroPage.tsx";
 import { PessoaCadastroPage } from "../features/pessoas/PessoaCadastroPage.tsx";
 import { RelatoriosPage } from "../features/relatorios/RelatoriosPage.tsx";
+import { MetasPage } from "../features/metas/MetasPage.tsx";
 import { OrcamentoPage } from "../features/orcamentos/OrcamentoPage.tsx";
 import { PessoasPage } from "../features/pessoas/PessoasPage.tsx";
 import { Layout } from "./Layout.tsx";
@@ -61,6 +62,7 @@ export function Rotas() {
           <Route path="pessoas" element={<PessoasPage />} />
           <Route path="relatorios" element={<RelatoriosPage />} />
           <Route path="orcamento" element={<OrcamentoPage />} />
+          <Route path="metas" element={<MetasPage />} />
           <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
           <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />
           <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
