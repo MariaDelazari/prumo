@@ -1,10 +1,12 @@
-import { somarMeses } from "@prumo/shared";
+import { faltaNaFatura, pagamentoSai, somarMeses } from "@prumo/shared";
 import { Button, Dropdown, Empty, Segmented, Skeleton } from "antd";
 import { ChartColumn, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.ts";
+import { useFaturas } from "../cartoes/api.ts";
 import { useCategorias } from "../categorias/api.ts";
+import { useParcelas } from "../lancamentos/api.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import { useRelatorioCategorias, useRelatorioMensal } from "./api.ts";
 import estilos from "./RelatoriosPage.module.css";
@@ -177,6 +179,69 @@ function PorCategoria({ ano }: { ano: number }) {
   );
 }
 
+const MESES_PREVISAO = 6;
+
+/**
+ * O que ainda vai sair e entrar nos próximos meses: parcelas em aberto (sem as compras no
+ * cartão, que vêm dentro das faturas) e o que falta pagar das faturas.
+ */
+function Previsao() {
+  const inicio = `${hoje().slice(0, 7)}-01`;
+  const fim = periodoDoMes(somarMeses(inicio, MESES_PREVISAO - 1).slice(0, 7)).ate;
+  const filtro = { de: inicio, ate: fim, pendentes: "true" } as const;
+  const { data: parcelas } = useParcelas(filtro);
+  const { data: faturas } = useFaturas(filtro);
+
+  const meses = Array.from({ length: MESES_PREVISAO }, (_, i) => {
+    const mes = somarMeses(inicio, i).slice(0, 7);
+    const doMes = (parcelas ?? []).filter((p) => !p.cartaoId && p.vencimento.startsWith(mes));
+    const falta = (p: { valor: number; valorPago: number }) => p.valor - p.valorPago;
+    const pagar =
+      doMes.filter((p) => pagamentoSai(p.natureza)).reduce((s, p) => s + falta(p), 0) +
+      (faturas ?? [])
+        .filter((f) => f.vencimento.startsWith(mes))
+        .reduce((s, f) => s + faltaNaFatura(f), 0);
+    const receber = doMes
+      .filter((p) => !pagamentoSai(p.natureza))
+      .reduce((s, p) => s + falta(p), 0);
+    return { mes, pagar, receber };
+  });
+
+  return (
+    <Cartao titulo={`Próximos ${MESES_PREVISAO} meses`}>
+      {!parcelas || !faturas ? (
+        <Skeleton active />
+      ) : (
+        <table className={estilos.previsao}>
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th>A receber</th>
+              <th>A pagar</th>
+              <th>Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {meses.map((m) => (
+              <tr key={m.mes}>
+                <td>{nomeMes(m.mes)}</td>
+                <td className={estilos.entrada}>{formatarReais(m.receber)}</td>
+                <td className={estilos.saida}>{formatarReais(m.pagar)}</td>
+                <td className={m.receber - m.pagar < 0 ? estilos.saida : estilos.entrada}>
+                  <strong>{formatarReais(m.receber - m.pagar)}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className={estilos.legenda}>
+        Só o que ainda está em aberto: contas, parcelas, recorrências já criadas e faturas.
+      </p>
+    </Cartao>
+  );
+}
+
 export function RelatoriosPage() {
   const [ano, setAno] = useState(Number(hoje().slice(0, 4)));
 
@@ -218,6 +283,7 @@ export function RelatoriosPage() {
           <MesAMes ano={ano} />
         </Cartao>
         <PorCategoria ano={ano} />
+        <Previsao />
       </div>
     </>
   );
