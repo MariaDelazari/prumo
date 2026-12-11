@@ -1,3 +1,4 @@
+import { chavePixSchema } from "./formas-pagamento.ts";
 import { z } from "./zod.ts";
 
 export const TIPOS_PESSOA = ["fisica", "juridica"] as const;
@@ -72,6 +73,11 @@ export const pessoaSchema = z
     ),
     email: z.email("E-mail inválido.").max(254).nullable(),
     observacao: z.string().trim().max(1000).nullable(),
+    /** Chave PIX para pagar ou cobrar a pessoa; sem chave, fica null. */
+    pix: chavePixSchema
+      .nullable()
+      .default(null)
+      .transform((pix) => (pix?.chave ? pix : null)),
     ativa: z.boolean(),
   })
   .strict()

@@ -3,9 +3,11 @@ import {
   type FormaPagamento,
   type FormaPagamentoInput,
   formaPagamentoSchema,
+  EXEMPLO_CHAVE_PIX,
   NOMES_TIPO_CHAVE_PIX,
   NOMES_TIPO_FORMA_PAGAMENTO,
   TIPOS_CHAVE_PIX,
+  type TipoChavePix,
   type TipoFormaPagamento,
   faturaDaCompra,
 } from "@prumo/shared";
@@ -42,14 +44,6 @@ const USOS = [
   { valor: "recebimentos", rotulo: "Receber", icone: <ArrowDownLeft /> },
   { valor: "ambos", rotulo: "Pagar e receber", icone: <ArrowLeftRight /> },
 ] as const;
-
-const PLACEHOLDER_CHAVE: Record<string, string> = {
-  cpf: "Só números, 11 dígitos",
-  cnpj: "Só números, 14 dígitos",
-  email: "voce@exemplo.com",
-  telefone: "+5551999998888",
-  aleatoria: "Chave de 36 caracteres",
-};
 
 export function FormaPagamentoCadastroPage() {
   const { id } = useParams();
@@ -269,7 +263,10 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
               />
             </Form.Item>
             <Form.Item label="Chave" name={["detalhes", "chave"]}>
-              <Input maxLength={77} placeholder={PLACEHOLDER_CHAVE[tipoChave] ?? "Sua chave PIX"} />
+              <Input
+                maxLength={77}
+                placeholder={EXEMPLO_CHAVE_PIX[tipoChave as TipoChavePix] ?? "Sua chave PIX"}
+              />
             </Form.Item>
           </div>
         </SecaoFormulario>

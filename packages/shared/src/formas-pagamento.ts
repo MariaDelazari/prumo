@@ -45,6 +45,15 @@ export const NOMES_TIPO_CHAVE_PIX: Record<TipoChavePix, string> = {
   aleatoria: "Chave aleatória",
 };
 
+/** Exemplo do formato de cada tipo de chave, para mostrar no campo. */
+export const EXEMPLO_CHAVE_PIX: Record<TipoChavePix, string> = {
+  cpf: "Só números, 11 dígitos",
+  cnpj: "Só números, 14 dígitos",
+  email: "voce@exemplo.com",
+  telefone: "+5551999998888",
+  aleatoria: "Chave de 36 caracteres",
+};
+
 /** Formato de cada tipo de chave, como o Banco Central define. */
 const FORMATO_CHAVE_PIX: Record<TipoChavePix, RegExp> = {
   cpf: /^\d{11}$/,
@@ -68,7 +77,7 @@ const percentual = z.int().min(0).max(10000, "Use no máximo 100%.").nullable();
  * Dados para receber por PIX. Usados para mostrar a chave e, numa integração futura,
  * gerar cobranças. As credenciais da integração nunca ficam aqui: só em variáveis de ambiente.
  */
-const detalhesPix = z
+export const chavePixSchema = z
   .object({
     tipoChave: z.enum(TIPOS_CHAVE_PIX, "Selecione o tipo da chave.").nullable(),
     chave: z.string().trim().max(77).nullable(),
@@ -142,7 +151,7 @@ const OUTROS_TIPOS = TIPOS_FORMA_PAGAMENTO.filter(
 
 export const formaPagamentoSchema = z
   .discriminatedUnion("tipo", [
-    z.object({ ...base, tipo: z.literal("pix"), detalhes: detalhesPix }).strict(),
+    z.object({ ...base, tipo: z.literal("pix"), detalhes: chavePixSchema }).strict(),
     z.object({ ...base, tipo: z.literal("boleto"), detalhes: detalhesBoleto }).strict(),
     z.object({ ...base, tipo: z.literal("credito"), detalhes: detalhesCredito }).strict(),
     z.object({ ...base, tipo: z.enum(OUTROS_TIPOS), detalhes: z.object({}).strict() }).strict(),
@@ -153,7 +162,7 @@ export const formaPagamentoSchema = z
   });
 
 export type FormaPagamentoInput = z.infer<typeof formaPagamentoSchema>;
-export type DetalhesPix = z.infer<typeof detalhesPix>;
+export type DetalhesPix = z.infer<typeof chavePixSchema>;
 export type DetalhesBoleto = z.infer<typeof detalhesBoleto>;
 export type DetalhesCredito = z.output<typeof detalhesCredito>;
 

@@ -1,4 +1,10 @@
-import { RELACIONAMENTOS, type Relacionamento, TIPOS_PESSOA, type TipoPessoa } from "@prumo/shared";
+import {
+  type DetalhesPix,
+  RELACIONAMENTOS,
+  type Relacionamento,
+  TIPOS_PESSOA,
+  type TipoPessoa,
+} from "@prumo/shared";
 import {
   Check,
   Column,
@@ -55,6 +61,10 @@ export class Pessoa {
 
   @Column({ type: "varchar", length: 1000, nullable: true })
   observacao: string | null;
+
+  /** Chave PIX da pessoa (tipo e chave), para pagar ou cobrar. */
+  @Column({ type: "jsonb", nullable: true })
+  pix: DetalhesPix | null;
 
   @Column({ type: "boolean", default: true })
   ativa: boolean;

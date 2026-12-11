@@ -1,11 +1,15 @@
 import {
+  EXEMPLO_CHAVE_PIX,
+  NOMES_TIPO_CHAVE_PIX,
   NOMES_TIPO_PESSOA,
   type Pessoa,
   type PessoaInput,
   pessoaSchema,
+  TIPOS_CHAVE_PIX,
   TIPOS_PESSOA,
+  type TipoChavePix,
 } from "@prumo/shared";
-import { App, Form, Input, Segmented, Switch } from "antd";
+import { App, Form, Input, Segmented, Select, Switch } from "antd";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { formatarDocumento, formatarTelefone } from "../../lib/formatos.ts";
@@ -24,6 +28,7 @@ const NOVA: PessoaInput = {
   telefone: null,
   email: null,
   observacao: null,
+  pix: null,
   ativa: true,
 };
 
@@ -87,6 +92,7 @@ interface FormularioProps {
 function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
   const [form] = Form.useForm<PessoaInput>();
   const tipo = Form.useWatch("tipo", form);
+  const tipoChave: TipoChavePix | null | undefined = Form.useWatch(["pix", "tipoChave"], form);
   const salvar = useSalvarPessoa();
   const { message } = App.useApp();
   const empresa = tipo === "juridica";
@@ -99,6 +105,9 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
       telefone: valores.telefone || null,
       email: valores.email || null,
       observacao: valores.observacao || null,
+      pix: valores.pix?.chave
+        ? { tipoChave: valores.pix.tipoChave ?? null, chave: valores.pix.chave }
+        : null,
       ativa: valores.ativa ?? true,
     });
     if (!dados) return;
@@ -195,6 +204,27 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
             placeholder="Ex.: fornece o sistema de gestão; contrato renova em março."
           />
         </Form.Item>
+      </SecaoFormulario>
+
+      <SecaoFormulario
+        titulo="PIX"
+        descricao="Opcional. A chave para pagar a pessoa (ou para lembrar a quem cobrar). Aparece no relatório de quem deve."
+      >
+        <div className={estilos.linha}>
+          <Form.Item label="Tipo da chave" name={["pix", "tipoChave"]}>
+            <Select
+              allowClear
+              placeholder="Selecione"
+              options={TIPOS_CHAVE_PIX.map((t) => ({ value: t, label: NOMES_TIPO_CHAVE_PIX[t] }))}
+            />
+          </Form.Item>
+          <Form.Item label="Chave" name={["pix", "chave"]}>
+            <Input
+              maxLength={77}
+              placeholder={tipoChave ? EXEMPLO_CHAVE_PIX[tipoChave] : "Chave PIX da pessoa"}
+            />
+          </Form.Item>
+        </div>
       </SecaoFormulario>
 
       {/* Todo cadastro novo nasce ativo; desativar só faz sentido depois. */}

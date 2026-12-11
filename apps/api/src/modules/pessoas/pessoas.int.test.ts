@@ -69,3 +69,26 @@ describe("pessoas", () => {
     expect((await criar({ email: "sem-arroba" })).status).toBe(400);
   });
 });
+
+describe("chave PIX da pessoa", () => {
+  it("guarda a chave válida e recusa formato errado", async () => {
+    const certa = await criar({ pix: { tipoChave: "email", chave: "financeiro@omega.com.br" } });
+    expect(certa.status).toBe(201);
+    expect(certa.body.pix).toEqual({ tipoChave: "email", chave: "financeiro@omega.com.br" });
+
+    const errada = await criar({
+      nome: "Outra",
+      documento: null,
+      pix: { tipoChave: "cpf", chave: "123" },
+    });
+    expect(errada.status).toBe(400);
+
+    // Sem chave, não guarda nada.
+    const vazia = await criar({
+      nome: "Sem PIX",
+      documento: null,
+      pix: { tipoChave: "cpf", chave: null },
+    });
+    expect(vazia.body.pix).toBeNull();
+  });
+});
