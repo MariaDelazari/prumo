@@ -1,4 +1,10 @@
-import { faltaNaFatura, pagamentoSai, somarMeses } from "@prumo/shared";
+import {
+  faltaNaFatura,
+  limiteDeGeracao,
+  ocorrencias,
+  pagamentoSai,
+  somarMeses,
+} from "@prumo/shared";
 import { Button, Dropdown, Empty, Segmented, Skeleton } from "antd";
 import { ChartColumn, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -9,6 +15,7 @@ import { useCategorias } from "../categorias/api.ts";
 import { useContas } from "../contas/api.ts";
 import { somar } from "../contas/grupos.ts";
 import { useParcelas } from "../lancamentos/api.ts";
+import { useRecorrencias } from "../recorrencias/api.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import { useRelatorioCategorias, useRelatorioMensal } from "./api.ts";
 import estilos from "./RelatoriosPage.module.css";
@@ -195,6 +202,16 @@ function Previsao() {
   const { data: parcelas } = useParcelas(filtro);
   const { data: faturas } = useFaturas(filtro);
   const { data: contas } = useContas();
+  const { data: recorrencias } = useRecorrencias();
+  // Recorrências só viram lançamento até o mês atual + 2; depois disso, entram pela regra.
+  const gerado = limiteDeGeracao(hoje());
+  const futuras = (recorrencias ?? [])
+    .filter((r) => r.ativa)
+    .flatMap((r) =>
+      ocorrencias(r, fim)
+        .filter((data) => data > gerado)
+        .map((data) => ({ data, valor: r.valor, sai: pagamentoSai(r.natureza) })),
+    );
   const doMes = (vencimento: string, mes: string, primeiro: boolean) =>
     vencimento.startsWith(mes) || (primeiro && vencimento < inicio);
 
@@ -209,10 +226,13 @@ function Previsao() {
       (faturas ?? [])
         .filter((f) => doMes(f.vencimento, mes, i === 0))
         .reduce((s, f) => s + faltaNaFatura(f), 0);
-    const receber = abertas
-      .filter((p) => !pagamentoSai(p.natureza))
-      .reduce((s, p) => s + falta(p), 0);
-    return { mes, pagar, receber };
+    const daRegra = futuras.filter((o) => o.data.startsWith(mes));
+    const somaRegra = (sai: boolean) =>
+      daRegra.filter((o) => o.sai === sai).reduce((s, o) => s + o.valor, 0);
+    const receber =
+      abertas.filter((p) => !pagamentoSai(p.natureza)).reduce((s, p) => s + falta(p), 0) +
+      somaRegra(false);
+    return { mes, pagar: pagar + somaRegra(true), receber };
   });
   // Saldo no fim de cada mês: o de hoje mais o resultado acumulado até ele.
   const saldoHoje = somar((contas ?? []).filter((c) => c.ativa));
@@ -223,7 +243,7 @@ function Previsao() {
 
   return (
     <Cartao titulo={`Próximos ${MESES_PREVISAO} meses`}>
-      {!parcelas || !faturas || !contas ? (
+      {!parcelas || !faturas || !contas || !recorrencias ? (
         <Skeleton active />
       ) : (
         <table className={estilos.previsao}>
@@ -251,7 +271,7 @@ function Previsao() {
       )}
       <p className={estilos.legenda}>
         Saldo das contas hoje, mais o que falta receber, menos o que falta pagar (contas, parcelas,
-        recorrências já criadas e faturas). O que já venceu entra no mês atual.
+        faturas e contas recorrentes). O que já venceu entra no mês atual.
       </p>
     </Cartao>
   );
