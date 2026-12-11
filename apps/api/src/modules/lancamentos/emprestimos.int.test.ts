@@ -146,4 +146,48 @@ describe("empréstimos", () => {
     });
     expect(res.status).toBe(400);
   });
+
+  it("dar como perdido: encerra o que falta, a parte emprestada vira despesa e dá para desfazer", async () => {
+    const criado = (await emprestimo()).body;
+    const [primeira, segunda] = criado.parcelas;
+    await receber(primeira.id, 55000);
+    const versao = (await api.get(`/api/lancamentos/${criado.id}`)).body.versao;
+    const hoje = new Date().toLocaleDateString("sv-SE");
+
+    const perdido = await enviar(`/api/lancamentos/${criado.id}/perder`, {
+      motivo: "Não vai pagar",
+      versao,
+    });
+    expect(perdido.status).toBe(200);
+    // Voltaram 55.000, que se dividem em 50.000 do emprestado e 5.000 de juros.
+    expect(perdido.body.perda).toEqual({ data: hoje, valor: 50000, motivo: "Não vai pagar" });
+    expect(perdido.body.parcelas.map((p: { situacao: string }) => p.situacao)).toEqual([
+      "paga",
+      "cancelada",
+    ]);
+    expect((await receber(segunda.id, 1000)).status).toBe(422);
+
+    const mensal = await api.get(`/api/relatorios/mensal?de=${hoje.slice(0, 7)}-01&ate=2027-01-31`);
+    const mes = (m: string) => mensal.body.find((l: { mes: string }) => l.mes === m);
+    expect(mes(hoje.slice(0, 7)).despesas).toBe(50000);
+    expect(mes("2027-01").receitas).toBe(5000);
+
+    const desfeito = await enviar(`/api/lancamentos/${criado.id}/desfazer-perda`, {
+      versao: perdido.body.versao,
+    });
+    expect(desfeito.status).toBe(200);
+    expect(desfeito.body.perda).toBeNull();
+    expect(desfeito.body.parcelas[1].situacao).toBe("pendente");
+  });
+
+  it("só o empréstimo que você fez pode ser dado como perdido", async () => {
+    const criado = await emprestimo({ natureza: "emprestimo_tomado" });
+    expect(criado.status).toBe(201);
+    const tomado = criado.body;
+    const res = await enviar(`/api/lancamentos/${tomado.id}/perder`, {
+      motivo: "Teste",
+      versao: tomado.versao,
+    });
+    expect(res.status).toBe(422);
+  });
 });

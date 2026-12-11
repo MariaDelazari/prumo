@@ -37,6 +37,11 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
   "ck_lancamentos_tipo",
   `("natureza" IN ('despesa', 'receita') AND "categoria_id" IS NOT NULL AND "classificacao" IS NOT NULL AND "valor_emprestado" IS NULL) OR ("natureza" IN ('emprestimo_concedido', 'emprestimo_tomado') AND "categoria_id" IS NULL AND "classificacao" IS NULL AND "pessoa_id" IS NOT NULL AND "valor_emprestado" > 0 AND "valor_emprestado" <= "valor_total")`,
 )
+// Só o empréstimo que você concedeu pode ser dado como perdido (a pessoa não vai pagar).
+@Check(
+  "ck_lancamentos_perda",
+  `("perdido_em" IS NULL AND "valor_perdido" IS NULL AND "motivo_perda" IS NULL) OR ("perdido_em" IS NOT NULL AND "valor_perdido" >= 0 AND "motivo_perda" IS NOT NULL AND "natureza" = 'emprestimo_concedido')`,
+)
 // No cartão de crédito, só despesa.
 @Check("ck_lancamentos_cartao", `"cartao_id" IS NULL OR "natureza" = 'despesa'`)
 @Check(
@@ -95,6 +100,16 @@ export class Lancamento {
 
   @Column({ type: "varchar", length: 500, nullable: true })
   motivoCancelamento: string | null;
+
+  /** Empréstimo dado como perdido: o dia, quanto do emprestado não volta e por quê. */
+  @Column({ type: "date", nullable: true })
+  perdidoEm: string | null;
+
+  @Column({ type: "bigint", nullable: true })
+  valorPerdido: number | null;
+
+  @Column({ type: "varchar", length: 500, nullable: true })
+  motivoPerda: string | null;
 
   @ManyToOne(() => Recorrencia, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "recorrencia_id" })

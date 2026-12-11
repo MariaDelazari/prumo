@@ -5,6 +5,7 @@ import {
   lancamentoEdicaoSchema,
   lancamentoSchema,
   motivoSchema,
+  versaoSchema,
 } from "@prumo/shared";
 import { Router } from "express";
 import { contextoDa } from "../../shared/http/contexto.ts";
@@ -45,6 +46,28 @@ export function lancamentosRoutes(): Router {
     const r = await umaVez(req, contexto, async (m) => ({
       status: 200,
       corpo: await lancamentos.cancelar(m, contexto, id, dados),
+    }));
+    res.status(r.status).json(r.corpo);
+  });
+
+  router.post("/:id/perder", async (req, res) => {
+    const id = idDaRota(req);
+    const dados = cancelamentoSchema.parse(req.body);
+    const contexto = contextoDa(req);
+    const r = await umaVez(req, contexto, async (m) => ({
+      status: 200,
+      corpo: await lancamentos.darComoPerdido(m, contexto, id, dados),
+    }));
+    res.status(r.status).json(r.corpo);
+  });
+
+  router.post("/:id/desfazer-perda", async (req, res) => {
+    const id = idDaRota(req);
+    const dados = versaoSchema.parse(req.body);
+    const contexto = contextoDa(req);
+    const r = await umaVez(req, contexto, async (m) => ({
+      status: 200,
+      corpo: await lancamentos.desfazerPerda(m, contexto, id, dados),
     }));
     res.status(r.status).json(r.corpo);
   });

@@ -182,6 +182,9 @@ export const motivoSchema = z.object({ motivo: texto(500).min(3, "Explique o mot
 
 export const cancelamentoSchema = motivoSchema.extend({ versao: z.int().min(1) }).strict();
 
+/** Desfazer uma ação que só confere a versão (ex.: desfazer a perda de um empréstimo). */
+export const versaoSchema = z.object({ versao: z.int().min(1) }).strict();
+
 /** Período e filtros da listagem de parcelas. */
 export const filtroParcelasSchema = z
   .object({
@@ -236,6 +239,8 @@ export interface Lancamento {
   desembolso: Pick<Baixa, "contaId" | "data" | "valor" | "anuladaEm"> | null;
   canceladoEm: string | null;
   motivoCancelamento: string | null;
+  /** Empréstimo concedido que não vai voltar: o valor é o que faltava do emprestado. */
+  perda: { data: string; valor: number; motivo: string } | null;
   versao: number;
   /** Preenchido quando foi gerado por uma recorrência. */
   recorrenciaId: string | null;

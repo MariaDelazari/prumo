@@ -87,6 +87,13 @@ async function montar(manager: EntityManager, id: string): Promise<LancamentoRes
     },
     canceladoEm: lancamento.canceladoEm?.toISOString() ?? null,
     motivoCancelamento: lancamento.motivoCancelamento,
+    perda: lancamento.perdidoEm
+      ? {
+          data: lancamento.perdidoEm,
+          valor: Number(lancamento.valorPerdido),
+          motivo: lancamento.motivoPerda ?? "",
+        }
+      : null,
     versao: lancamento.versao,
     recorrenciaId: lancamento.recorrenciaId,
     cartaoId: lancamento.cartaoId,
@@ -169,6 +176,9 @@ async function aplicarBaixa(
   parcela: Parcela,
   baixa: BaixaInput,
 ): Promise<Movimentacao> {
+  if (lancamento.perdidoEm) {
+    throw new AppError("Este empréstimo foi dado como perdido. Desfaça a perda para receber.", 422);
+  }
   if (lancamento.canceladoEm || parcela.canceladaEm) {
     throw new AppError("Este lançamento está cancelado.", 422);
   }
@@ -315,6 +325,7 @@ export async function atualizar(
     if (lancamento.canceladoEm) {
       throw new AppError("Um lançamento cancelado não pode ser editado.", 422);
     }
+    garantirSemPerda(lancamento);
     await validarVinculos(dados, lancamento.natureza, lancamento);
 
     const antes = await montar(manager, id);
@@ -382,6 +393,7 @@ export async function cancelar(
   const lancamento = await travar(manager, id);
   if (lancamento.versao !== dados.versao) throw new AppError(VERSAO_DESATUALIZADA, 409);
   if (lancamento.canceladoEm) throw new AppError("Este lançamento já está cancelado.", 422);
+  garantirSemPerda(lancamento);
   const parcelas = await manager.find(Parcela, {
     where: { lancamentoId: id },
     lock: { mode: "pessimistic_write" },
@@ -420,6 +432,90 @@ export async function cancelar(
   return resposta;
 }
 
+function garantirSemPerda(lancamento: Lancamento) {
+  if (lancamento.perdidoEm) {
+    throw new AppError("Este empréstimo foi dado como perdido. Desfaça a perda antes.", 422);
+  }
+}
+
+const hoje = () => new Date().toLocaleDateString("sv-SE");
+
+/**
+ * Empréstimo concedido que não vai voltar. As parcelas em aberto são encerradas (o que já
+ * foi recebido fica) e a parte do emprestado que faltava vira prejuízo, como despesa no mês.
+ * Os juros que não vieram não contam: nunca foram ganhos.
+ */
+export async function darComoPerdido(
+  manager: EntityManager,
+  contexto: Contexto,
+  id: string,
+  dados: { motivo: string; versao: number },
+): Promise<LancamentoResposta> {
+  const lancamento = await travar(manager, id);
+  if (lancamento.versao !== dados.versao) throw new AppError(VERSAO_DESATUALIZADA, 409);
+  if (lancamento.natureza !== "emprestimo_concedido") {
+    throw new AppError("Só um empréstimo que você fez pode ser dado como perdido.", 422);
+  }
+  if (lancamento.canceladoEm) throw new AppError("Este lançamento está cancelado.", 422);
+  garantirSemPerda(lancamento);
+  const parcelas = await manager.find(Parcela, {
+    where: { lancamentoId: id },
+    lock: { mode: "pessimistic_write" },
+  });
+  const abertas = parcelas.filter((p) => p.valorPago < p.valor);
+  if (!abertas.length) throw new AppError("Este empréstimo já foi todo recebido.", 422);
+
+  // O que voltou se divide entre emprestado e juros na mesma proporção das parcelas.
+  const total = Number(lancamento.valorTotal);
+  const emprestado = Number(lancamento.valorEmprestado);
+  const recebido = parcelas.reduce((s, p) => s + Number(p.valorPago), 0);
+  const valorPerdido = Math.max(0, emprestado - Math.round((recebido * emprestado) / total));
+
+  await manager.update(Parcela, { id: In(abertas.map((p) => p.id)) }, { canceladaEm: new Date() });
+  await manager.update(
+    Lancamento,
+    { id },
+    {
+      perdidoEm: hoje(),
+      valorPerdido,
+      motivoPerda: dados.motivo,
+      versao: lancamento.versao + 1,
+    },
+  );
+  await auditoria.registrar(manager, contexto, {
+    entidade: ENTIDADE,
+    entidadeId: id,
+    acao: "dar_como_perdido",
+    depois: { motivo: dados.motivo, valorPerdido },
+  });
+  return montar(manager, id);
+}
+
+/** Volta o empréstimo a ser cobrado: as parcelas encerradas pela perda reabrem. */
+export async function desfazerPerda(
+  manager: EntityManager,
+  contexto: Contexto,
+  id: string,
+  dados: { versao: number },
+): Promise<LancamentoResposta> {
+  const lancamento = await travar(manager, id);
+  if (lancamento.versao !== dados.versao) throw new AppError(VERSAO_DESATUALIZADA, 409);
+  if (!lancamento.perdidoEm) throw new AppError("Este empréstimo não está dado como perdido.", 422);
+  // Parcela de empréstimo só é encerrada pela perda (cancelar encerra o lançamento todo).
+  await manager.update(Parcela, { lancamentoId: id }, { canceladaEm: null });
+  await manager.update(
+    Lancamento,
+    { id },
+    { perdidoEm: null, valorPerdido: null, motivoPerda: null, versao: lancamento.versao + 1 },
+  );
+  await auditoria.registrar(manager, contexto, {
+    entidade: ENTIDADE,
+    entidadeId: id,
+    acao: "desfazer_perda",
+  });
+  return montar(manager, id);
+}
+
 export async function baixar(
   manager: EntityManager,
   contexto: Contexto,
@@ -432,6 +528,7 @@ export async function baixar(
     throw new AppError("Compra no cartão é paga junto com a fatura.", 422);
   }
   const lancamento = await travar(manager, semTrava.lancamentoId);
+  garantirSemPerda(lancamento);
   const parcela = await travarParcela(manager, parcelaId);
   await validarConta(baixa, pagamentoSai(lancamento.natureza));
 
@@ -640,6 +737,9 @@ export async function itensDaFatura(manager: EntityManager, faturaId: string) {
  * Receitas e despesas por mês de vencimento. De empréstimo, só a parte de juros de cada
  * parcela: o que você recebe de juros é receita; o que paga, despesa.
  */
+/** Parcela encerrada pela perda vale o que foi recebido; as outras, o valor cheio. */
+const VALOR_VALIDO = "(CASE WHEN p.cancelada_em IS NULL THEN p.valor ELSE p.valor_pago END)";
+
 export async function resumoPorMes(de: string, ate: string) {
   const linhas = await dataSource
     .createQueryBuilder(Parcela, "p")
@@ -647,7 +747,7 @@ export async function resumoPorMes(de: string, ate: string) {
     .select("to_char(p.vencimento, 'YYYY-MM')", "mes")
     .addSelect(
       `SUM(CASE WHEN l.natureza = 'receita' THEN p.valor
-        WHEN l.natureza = 'emprestimo_concedido' THEN p.valor * (l.valor_total - l.valor_emprestado) / l.valor_total
+        WHEN l.natureza = 'emprestimo_concedido' THEN ${VALOR_VALIDO} * (l.valor_total - l.valor_emprestado) / l.valor_total
         ELSE 0 END)::bigint`,
       "receitas",
     )
@@ -657,15 +757,32 @@ export async function resumoPorMes(de: string, ate: string) {
         ELSE 0 END)::bigint`,
       "despesas",
     )
-    .where("p.vencimento BETWEEN :de AND :ate AND p.cancelada_em IS NULL", { de, ate })
+    .where("p.vencimento BETWEEN :de AND :ate", { de, ate })
+    // Encerrada pela perda de um empréstimo, a parcela ainda conta o que foi recebido.
+    .andWhere("(p.cancelada_em IS NULL OR (l.perdido_em IS NOT NULL AND p.valor_pago > 0))")
     .groupBy("mes")
     .orderBy("mes")
     .getRawMany<{ mes: string; receitas: string; despesas: string }>();
-  return linhas.map((l) => ({
-    mes: l.mes,
-    receitas: Number(l.receitas),
-    despesas: Number(l.despesas),
-  }));
+  const perdas = await dataSource
+    .createQueryBuilder(Lancamento, "l")
+    .select("to_char(l.perdido_em, 'YYYY-MM')", "mes")
+    .addSelect("SUM(l.valor_perdido)::bigint", "total")
+    .where("l.perdido_em BETWEEN :de AND :ate", { de, ate })
+    .groupBy("mes")
+    .getRawMany<{ mes: string; total: string }>();
+
+  const meses = new Map(
+    linhas.map((l) => [
+      l.mes,
+      { mes: l.mes, receitas: Number(l.receitas), despesas: Number(l.despesas) },
+    ]),
+  );
+  for (const perda of perdas) {
+    const mes = meses.get(perda.mes) ?? { mes: perda.mes, receitas: 0, despesas: 0 };
+    mes.despesas += Number(perda.total);
+    meses.set(perda.mes, mes);
+  }
+  return [...meses.values()].sort((a, b) => a.mes.localeCompare(b.mes));
 }
 
 /** Despesas por categoria principal (subcategoria soma na mãe), pelo vencimento das parcelas. */
