@@ -9,12 +9,13 @@ import {
   SwapOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Drawer, Grid, Menu, Spin, Tooltip, Typography } from "antd";
+import { Avatar, Button, Drawer, Grid, Menu, Result, Spin, Tooltip, Typography } from "antd";
 import { Suspense, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { BotaoTema } from "../components/BotaoTema.tsx";
 import { Marca } from "../components/Marca.tsx";
 import { useLogout, useSessao } from "../features/auth/api.ts";
+import { areaDoCaminho, useAcesso } from "../features/auth/permissoes.ts";
 import { SinoAvisos } from "../features/avisos/SinoAvisos.tsx";
 import estilos from "./Layout.module.css";
 
@@ -59,7 +60,7 @@ export function Layout() {
             <Marca tamanho={26} />
             <span className={estilos.nome}>Prumo</span>
             <span className={estilos.sino}>
-              <SinoAvisos />
+              <SinoComAcesso />
             </span>
           </header>
           <Drawer
@@ -78,10 +79,28 @@ export function Layout() {
       <main className={estilos.conteudo}>
         {/* Enquanto a tela carrega, o menu continua no lugar. */}
         <Suspense fallback={<Spin className={estilos.carregando} aria-label="Carregando" />}>
-          <Outlet />
+          <ConteudoLiberado />
         </Suspense>
       </main>
     </div>
+  );
+}
+
+/** O sino mostra avisos de lançamentos: só para quem vê essa área. */
+function SinoComAcesso() {
+  return useAcesso()("lancamentos") ? <SinoAvisos /> : null;
+}
+
+/** Telas de áreas que o grupo do usuário não libera ficam fechadas (a API recusa também). */
+function ConteudoLiberado() {
+  const { pathname } = useLocation();
+  if (useAcesso()(areaDoCaminho(pathname))) return <Outlet />;
+  return (
+    <Result
+      status="403"
+      title="Sem acesso a esta área"
+      subTitle="O seu grupo de permissões não libera esta tela. Fale com quem administra o Prumo."
+    />
   );
 }
 
@@ -90,7 +109,9 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
   const logout = useLogout();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const email = usuario?.email ?? "";
+  const pode = useAcesso();
+  const nome = usuario?.nome || usuario?.email || "";
+  const menu = ITENS_MENU.filter((item) => pode(areaDoCaminho(item.key)));
 
   return (
     <div className={estilos.lateral}>
@@ -99,12 +120,12 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
         <span className={estilos.nome}>Prumo</span>
         {comSino && (
           <span className={estilos.sino}>
-            <SinoAvisos />
+            <SinoComAcesso />
           </span>
         )}
       </div>
 
-      {[ITENS_MENU, ITENS_RODAPE].map((itens, i) => (
+      {[menu, ITENS_RODAPE].map((itens, i) => (
         <Menu
           key={i}
           theme="dark"
@@ -120,9 +141,9 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
       ))}
 
       <div className={estilos.conta}>
-        <Avatar className={estilos.avatar}>{email.charAt(0).toUpperCase()}</Avatar>
-        <Typography.Text ellipsis={{ tooltip: email }} className={estilos.email}>
-          {email}
+        <Avatar className={estilos.avatar}>{nome.charAt(0).toUpperCase()}</Avatar>
+        <Typography.Text ellipsis={{ tooltip: usuario?.email }} className={estilos.email}>
+          {nome}
         </Typography.Text>
         <div className={estilos.acoesConta}>
           <BotaoTema />

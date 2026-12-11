@@ -3,6 +3,7 @@ import { Button, Result, Skeleton } from "antd";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { usePodeEditarAqui } from "../features/auth/permissoes.ts";
 import estilos from "./PaginaCadastro.module.css";
 
 interface Props {
@@ -22,6 +23,8 @@ export function PaginaCadastro(props: Props) {
   const { voltar, titulo, formulario, aoExcluir, estado, children } = props;
   // Enquanto algo é gravado ou excluído, o Salvar fica ocupado (evita envio duplo).
   const salvando = useIsMutating() > 0;
+  // Quem só pode ver a área abre o cadastro para consultar, sem salvar nem excluir.
+  const editavel = usePodeEditarAqui();
 
   return (
     <div>
@@ -51,24 +54,26 @@ export function PaginaCadastro(props: Props) {
           <div className={estilos.corpo}>{children}</div>
           {/* Ações presas ao pé do cartão (e da tela, em formulários longos). */}
           <footer className={estilos.rodape}>
-            {aoExcluir && (
+            {editavel && aoExcluir && (
               <Button danger size="large" icon={<Trash2 />} onClick={aoExcluir}>
                 Excluir
               </Button>
             )}
             <div className={estilos.principais}>
               <Link to={voltar.para}>
-                <Button size="large">Cancelar</Button>
+                <Button size="large">{editavel ? "Cancelar" : "Voltar"}</Button>
               </Link>
-              <Button
-                type="primary"
-                size="large"
-                htmlType="submit"
-                form={formulario}
-                loading={salvando}
-              >
-                Salvar
-              </Button>
+              {editavel && (
+                <Button
+                  type="primary"
+                  size="large"
+                  htmlType="submit"
+                  form={formulario}
+                  loading={salvando}
+                >
+                  Salvar
+                </Button>
+              )}
             </div>
           </footer>
         </div>

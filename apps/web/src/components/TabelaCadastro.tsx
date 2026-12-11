@@ -2,6 +2,7 @@ import { PlusOutlined } from "@ant-design/icons";
 import { App, Button, Empty, Input, Result, Switch, Table, type TableColumnsType } from "antd";
 import { Pencil, Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { usePodeEditarAqui } from "../features/auth/permissoes.ts";
 import estilos from "./TabelaCadastro.module.css";
 
 interface Filtro {
@@ -37,6 +38,9 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
   const { filtros, extra, busca, acoes, novo, colunas, dados, erro, vazio, aoAbrir, rodape } =
     props;
   const [singular, plural] = props.contagem ?? ["cadastro", "cadastros"];
+  // Quem só pode ver a área consulta a lista, sem cadastrar nem ativar/inativar.
+  const editavel = usePodeEditarAqui();
+  const visiveis = editavel ? colunas : colunas.filter((c) => c.key !== "ativa");
   const trilho = useRef<HTMLElement>(null);
   // Quando os filtros não cabem (celular), as bordas esmaecem do lado em que há mais.
   const [mais, setMais] = useState({ antes: false, depois: false });
@@ -96,10 +100,12 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
             value={busca.valor}
             onChange={(e) => busca.aoMudar(e.target.value)}
           />
-          {acoes}
-          <Button type="primary" icon={<PlusOutlined />} onClick={novo.aoClicar}>
-            {novo.rotulo}
-          </Button>
+          {editavel && acoes}
+          {editavel && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={novo.aoClicar}>
+              {novo.rotulo}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -117,7 +123,7 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
           // Rolagem lateral só com linhas; vazia, a tabela cabe na tela.
           scroll={dados?.length ? { x: "max-content" } : undefined}
           loading={!dados}
-          columns={colunas}
+          columns={visiveis}
           dataSource={dados}
           rowClassName={(item) => (item.ativa === false ? (estilos.inativa ?? "") : "")}
           onRow={(item) => ({ onClick: () => aoAbrir(item) })}

@@ -133,7 +133,7 @@ export function Rotas() {
             <Route path="orcamento" element={<OrcamentoPage />} />
             <Route path="metas" element={<MetasPage />} />
             <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
-            <Route path="configuracoes" element={<Navigate to="/configuracoes/contas" replace />} />
+            <Route path="configuracoes" element={<ConfiguracoesPage />} />
             <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
             <Route path="configuracoes/contas/:id" element={<ContaCadastroPage />} />
             <Route

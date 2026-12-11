@@ -2,6 +2,7 @@ import { somarMeses } from "@prumo/shared";
 import { Empty, Skeleton } from "antd";
 import { Link } from "react-router";
 import { formatarReais, hoje, periodoDoMes } from "../../lib/formatos.ts";
+import { useAcesso } from "../auth/permissoes.ts";
 import { useCartoes } from "../cartoes/api.ts";
 import { useCategorias } from "../categorias/api.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
@@ -17,7 +18,7 @@ export function GastosDoMes() {
   const mes = hoje().slice(0, 7);
   const { data, isPending } = useRelatorioCategorias(periodoDoMes(mes));
   const { data: categorias } = useCategorias();
-  const { data: orcamento } = useOrcamento(mes);
+  const { data: orcamento } = useOrcamento(mes, useAcesso()("planejamento"));
   const maior = Math.max(1, ...(data ?? []).map((c) => c.total));
 
   return (

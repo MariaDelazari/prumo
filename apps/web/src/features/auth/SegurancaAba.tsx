@@ -3,6 +3,7 @@ import {
   desativar2faSchema,
   type Inicio2fa,
   type Situacao2fa,
+  trocarSenhaSchema,
 } from "@prumo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button, Form, Input, Skeleton } from "antd";
@@ -62,6 +63,7 @@ export function SegurancaAba() {
 
   return (
     <div className={estilos.cartao}>
+      <TrocarSenha />
       <SecaoFormulario
         titulo="Verificação em duas etapas (2FA)"
         descricao="Além da senha, o login pede o código do aplicativo autenticador do celular (Google Authenticator, Authy, 1Password...)."
@@ -155,5 +157,49 @@ export function SegurancaAba() {
         )}
       </SecaoFormulario>
     </div>
+  );
+}
+
+/** Pede a senha atual; os outros aparelhos saem da conta, este continua. */
+function TrocarSenha() {
+  const [form] = Form.useForm<{ atual: string; nova: string }>();
+  const { message } = App.useApp();
+  const trocar = useMutation({
+    mutationFn: (dados: { atual: string; nova: string }) =>
+      api<void>("/auth/senha", { method: "POST", corpo: dados }),
+    onSuccess: () => {
+      message.success("Senha trocada. Os outros aparelhos saíram da conta.");
+      form.resetFields();
+    },
+    onError: (erro) => message.error(erro.message),
+  });
+
+  return (
+    <SecaoFormulario
+      titulo="Senha"
+      descricao="Prefira uma frase longa e fácil de lembrar. Ao trocar, os outros aparelhos saem da conta."
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        requiredMark={false}
+        onFinish={(valores) => {
+          const dados = validarFormulario(form, trocarSenhaSchema, valores);
+          if (dados) trocar.mutate(dados);
+        }}
+      >
+        <div className={estilos.linha}>
+          <Form.Item label="Senha atual" name="atual">
+            <Input.Password autoComplete="current-password" />
+          </Form.Item>
+          <Form.Item label="Nova senha" name="nova">
+            <Input.Password autoComplete="new-password" />
+          </Form.Item>
+        </div>
+        <Button type="primary" htmlType="submit" loading={trocar.isPending}>
+          Trocar senha
+        </Button>
+      </Form>
+    </SecaoFormulario>
   );
 }

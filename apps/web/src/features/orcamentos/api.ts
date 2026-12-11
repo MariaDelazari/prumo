@@ -2,10 +2,12 @@ import type { ItemOrcamento, OrcamentoInput } from "@prumo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/http.ts";
 
-export function useOrcamento(mes: string) {
+/** `ativo: false` não busca (ex.: no Dashboard de quem não tem acesso ao planejamento). */
+export function useOrcamento(mes: string, ativo = true) {
   return useQuery({
     queryKey: ["orcamentos", mes],
     queryFn: () => api<ItemOrcamento[]>(`/orcamentos/${mes}`),
+    enabled: ativo,
   });
 }
 

@@ -5,12 +5,12 @@
 .aba {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
+  gap: 6px;
+  font-size: 14px;
   font-weight: 500;
 }
 
 .aba svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
