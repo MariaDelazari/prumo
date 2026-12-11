@@ -1,7 +1,8 @@
 import { Tabs } from "antd";
-import { CreditCard, Landmark, ListTree, Settings, Tags, Wallet } from "lucide-react";
+import { CreditCard, Landmark, ListTree, Settings, ShieldCheck, Tags, Wallet } from "lucide-react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
+import { SegurancaAba } from "../auth/SegurancaAba.tsx";
 import { CategoriasLista } from "../categorias/CategoriasLista.tsx";
 import { SubcategoriasLista } from "../categorias/SubcategoriasLista.tsx";
 import { ContasLista } from "../contas/ContasLista.tsx";
@@ -31,6 +32,7 @@ const ABAS = [
     icone: <Landmark />,
     lista: <InstituicoesLista />,
   },
+  { key: "seguranca", rotulo: "Segurança", icone: <ShieldCheck />, lista: <SegurancaAba /> },
 ];
 
 export function ConfiguracoesPage() {

@@ -1,6 +1,7 @@
-import { ArrowRightOutlined, LockOutlined, MailOutlined } from "@ant-design/icons";
+import { ArrowRightOutlined, LockOutlined, MailOutlined, SafetyOutlined } from "@ant-design/icons";
 import { type LoginInput, loginSchema } from "@prumo/shared";
 import { Alert, Button, ConfigProvider, Form, Input, type ThemeConfig, Typography } from "antd";
+import { useState } from "react";
 import { BotaoTema } from "../../components/BotaoTema.tsx";
 import { Marca } from "../../components/Marca.tsx";
 import { validarFormulario } from "../../lib/formulario.ts";
@@ -14,10 +15,17 @@ const TEMA_FORMULARIO: ThemeConfig = {
 export function LoginPage() {
   const [form] = Form.useForm<LoginInput>();
   const login = useLogin();
+  // Senha certa com 2FA ativo: o mesmo formulário passa a pedir o código (e continua pedindo).
+  const [pedeCodigo, setPedeCodigo] = useState(false);
 
   function entrar(valores: LoginInput) {
-    const dados = validarFormulario(form, loginSchema, valores);
-    if (dados) login.mutate(dados);
+    const dados = validarFormulario(form, loginSchema, {
+      ...valores,
+      codigo: valores.codigo || undefined,
+    });
+    if (dados) {
+      login.mutate(dados, { onSuccess: (r) => r.precisaCodigo && setPedeCodigo(true) });
+    }
   }
 
   return (
@@ -90,6 +98,23 @@ export function LoginPage() {
                   prefix={<LockOutlined className={estilos.prefixo} />}
                 />
               </Form.Item>
+              {pedeCodigo && (
+                <Form.Item
+                  label="Código do aplicativo"
+                  name="codigo"
+                  extra="Os 6 números do autenticador. Sem o celular? Use um código de recuperação."
+                >
+                  <Input
+                    autoFocus
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    size="large"
+                    variant="filled"
+                    placeholder="000000"
+                    prefix={<SafetyOutlined className={estilos.prefixo} />}
+                  />
+                </Form.Item>
+              )}
               <Button
                 type="primary"
                 htmlType="submit"

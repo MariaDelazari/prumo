@@ -25,9 +25,15 @@ export function useSessao() {
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Com 2FA ativo e sem código, a API responde só { precisaCodigo: true } (ainda sem sessão).
     mutationFn: (dados: LoginInput) =>
-      api<{ usuario: UsuarioSessao }>("/auth/login", { method: "POST", corpo: dados }),
-    onSuccess: ({ usuario }) => queryClient.setQueryData(CHAVE_SESSAO, usuario),
+      api<{ usuario?: UsuarioSessao; precisaCodigo?: true }>("/auth/login", {
+        method: "POST",
+        corpo: dados,
+      }),
+    onSuccess: ({ usuario }) => {
+      if (usuario) queryClient.setQueryData(CHAVE_SESSAO, usuario);
+    },
   });
 }
 
