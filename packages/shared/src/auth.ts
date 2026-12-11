@@ -13,6 +13,15 @@ export const loginSchema = z
 
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const esqueciSenhaSchema = loginSchema.pick({ email: true }).strict();
+
+export const recuperarSenhaSchema = z
+  .object({
+    token: z.string().min(20).max(100),
+    senha: z.string().min(1, "Informe a nova senha.").max(SENHA_TAMANHO_MAXIMO),
+  })
+  .strict();
+
 export const codigo2faSchema = z
   .object({ codigo: z.string().trim().min(6, "Informe o código.").max(20) })
   .strict();

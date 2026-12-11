@@ -41,6 +41,13 @@ export class Usuario {
   @Column({ type: "jsonb", default: () => "'[]'" })
   codigosRecuperacao: string[];
 
+  /** Recuperação de senha por e-mail: hash (SHA-256) do link enviado e até quando vale. */
+  @Column({ type: "varchar", length: 64, nullable: true })
+  recuperacaoHash: string | null;
+
+  @Column({ type: "timestamptz", nullable: true })
+  recuperacaoExpiraEm: Date | null;
+
   @CreateDateColumn({ type: "timestamptz" })
   criadoEm: Date;
 

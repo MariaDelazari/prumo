@@ -1,4 +1,10 @@
-import { codigo2faSchema, desativar2faSchema, loginSchema } from "@prumo/shared";
+import {
+  codigo2faSchema,
+  desativar2faSchema,
+  esqueciSenhaSchema,
+  loginSchema,
+  recuperarSenhaSchema,
+} from "@prumo/shared";
 import { type RequestHandler, Router } from "express";
 import * as authService from "./auth.service.ts";
 import * as doisFatores from "./dois-fatores.ts";
@@ -21,6 +27,18 @@ export function authRoutes(limitadorLogin: RequestHandler): Router {
     }
     gravarCookieSessao(res, resultado.token, resultado.expiraEm);
     res.json({ usuario: resultado.usuario });
+  });
+
+  router.post("/esqueci-senha", limitadorLogin, async (req, res) => {
+    const { email } = esqueciSenhaSchema.parse(req.body);
+    await authService.pedirRecuperacao(email);
+    res.status(204).end();
+  });
+
+  router.post("/recuperar-senha", limitadorLogin, async (req, res) => {
+    const { token, senha } = recuperarSenhaSchema.parse(req.body);
+    await authService.recuperarSenha(token, senha);
+    res.status(204).end();
   });
 
   // Sem exigir sessão válida: sair sempre funciona e sempre limpa o cookie.

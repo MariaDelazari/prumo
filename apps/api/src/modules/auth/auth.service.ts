@@ -1,8 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { LoginInput, UsuarioSessao } from "@prumo/shared";
 import { LessThan } from "typeorm";
+import { env } from "../../config/env.ts";
 import { dataSource } from "../../database/data-source.ts";
+import { emailConfigurado, enviarEmail } from "../../shared/email.ts";
 import { AppError } from "../../shared/errors.ts";
+import { logger } from "../../shared/logger.ts";
 import * as doisFatores from "./dois-fatores.ts";
 import { hashSenha, obterHashFicticio, validarPoliticaSenha, verificarSenha } from "./senha.ts";
 import { Sessao } from "./sessao.entity.ts";
@@ -15,6 +18,10 @@ const SESSAO_INATIVIDADE_MS = 7 * DIA;
 const SESSAO_DURACAO_MAXIMA_MS = 30 * DIA;
 /** Evita gravar no banco a cada requisição: o último uso é atualizado no máximo a cada 5 min. */
 const SESSAO_INTERVALO_TOQUE_MS = 5 * MINUTO;
+
+const RECUPERACAO_VALIDADE_MS = 30 * MINUTO;
+/** Um e-mail de recuperação a cada 2 minutos, no máximo: não vira spam na caixa de entrada. */
+const RECUPERACAO_INTERVALO_MS = 2 * MINUTO;
 
 const FALHAS_ANTES_DO_BLOQUEIO = 5;
 const BLOQUEIO_MAXIMO_MINUTOS = 60;
@@ -193,6 +200,74 @@ export async function redefinirSenha(email: string, novaSenha: string): Promise<
       senhaAlteradaEm: new Date(),
       tentativasFalhas: 0,
       bloqueadoAte: null,
+      recuperacaoHash: null,
+      recuperacaoExpiraEm: null,
+    });
+    await manager.delete(Sessao, { usuarioId: usuario.id });
+  });
+}
+
+/**
+ * "Esqueci minha senha": manda por e-mail um link de uso único que vale 30 minutos.
+ * A resposta é a mesma exista ou não o e-mail, e o envio não é esperado (o tempo
+ * de resposta também não revela nada).
+ */
+export async function pedirRecuperacao(email: string): Promise<void> {
+  if (!emailConfigurado()) {
+    throw new AppError("A recuperação por e-mail não está disponível neste servidor.", 503);
+  }
+  const repositorio = dataSource.getRepository(Usuario);
+  const usuario = await repositorio.findOneBy({ email });
+  if (!usuario?.ativo) return;
+  const pediuAgora =
+    usuario.recuperacaoExpiraEm &&
+    usuario.recuperacaoExpiraEm.getTime() - RECUPERACAO_VALIDADE_MS + RECUPERACAO_INTERVALO_MS >
+      Date.now();
+  if (pediuAgora) return;
+
+  // Um pedido novo invalida o link anterior.
+  const token = randomBytes(32).toString("base64url");
+  await repositorio.update(usuario.id, {
+    recuperacaoHash: hashToken(token),
+    recuperacaoExpiraEm: new Date(Date.now() + RECUPERACAO_VALIDADE_MS),
+  });
+  // Depois do "#" o token não vai para o servidor nem para logs de acesso.
+  const link = `${env.APP_ORIGIN}/recuperar-senha#${token}`;
+  void enviarEmail({
+    para: usuario.email,
+    assunto: "Prumo: redefinir sua senha",
+    texto: [
+      "Recebemos um pedido para redefinir a senha do seu Prumo.",
+      "",
+      `Abra este link para criar uma nova senha (vale por 30 minutos e uma vez só):`,
+      link,
+      "",
+      "Se não foi você, ignore este e-mail: sua senha continua a mesma.",
+    ].join("\n"),
+  }).catch((erro: unknown) => logger.error({ err: erro }, "Falha ao enviar e-mail de recuperação"));
+}
+
+const LINK_INVALIDO = "Este link é inválido ou já expirou. Peça um novo.";
+
+/** Troca a senha pelo link do e-mail: o link deixa de valer e todas as sessões caem. */
+export async function recuperarSenha(token: string, novaSenha: string): Promise<void> {
+  await dataSource.transaction(async (manager) => {
+    const usuario = await manager.findOne(Usuario, {
+      where: { recuperacaoHash: hashToken(token) },
+      lock: { mode: "pessimistic_write" },
+    });
+    const valido =
+      usuario?.ativo && usuario.recuperacaoExpiraEm && usuario.recuperacaoExpiraEm > new Date();
+    if (!usuario || !valido) throw new AppError(LINK_INVALIDO, 400);
+    exigirSenhaValida(novaSenha, usuario.email);
+
+    await manager.update(Usuario, usuario.id, {
+      senhaHash: await hashSenha(novaSenha),
+      senhaAlteradaEm: new Date(),
+      tentativasFalhas: 0,
+      bloqueadoAte: null,
+      recuperacaoHash: null,
+      recuperacaoExpiraEm: null,
     });
     await manager.delete(Sessao, { usuarioId: usuario.id });
   });

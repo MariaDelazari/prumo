@@ -27,6 +27,14 @@ const schema = z.object({
     .string()
     .refine((v) => Buffer.from(v, "base64").length === 32, "precisa ter 32 bytes em base64.")
     .optional(),
+
+  /** Envio de e-mail (recuperação de senha). Sem eles, o Prumo só não manda e-mail. */
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(465),
+  SMTP_USUARIO: z.string().min(1).optional(),
+  SMTP_SENHA: z.string().min(1).optional(),
+  /** Quem aparece como remetente, ex.: "Prumo <voce@gmail.com>". */
+  EMAIL_REMETENTE: z.string().min(1).optional(),
 });
 
 type Env = z.infer<typeof schema>;
