@@ -58,6 +58,9 @@ export class Meta {
   @OneToMany(() => MetaParticipante, (p) => p.meta)
   participantes?: MetaParticipante[];
 
+  @OneToMany(() => MetaParte, (p) => p.meta)
+  partes?: MetaParte[];
+
   @CreateDateColumn({ type: "timestamptz" })
   criadaEm: Date;
 }
@@ -120,4 +123,30 @@ export class MetaParticipante {
   @ManyToOne(() => Usuario, { onDelete: "CASCADE" })
   @JoinColumn({ name: "usuario_id" })
   usuario?: Usuario;
+}
+
+/**
+ * A meta de cada pessoa numa caixinha compartilhada ("eu quero juntar tanto").
+ * Quando há partes, o alvo da caixinha é a soma delas.
+ */
+@Entity("meta_partes")
+@Check("ck_meta_partes_valor", `"valor_alvo" > 0`)
+export class MetaParte {
+  @PrimaryColumn({ type: "uuid" })
+  metaId: string;
+
+  @PrimaryColumn({ type: "uuid" })
+  usuarioId: string;
+
+  @ManyToOne(() => Meta, (m) => m.partes, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "meta_id" })
+  meta?: Meta;
+
+  @ManyToOne(() => Usuario, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "usuario_id" })
+  usuario?: Usuario;
+
+  /** Em centavos. */
+  @Column({ type: "bigint" })
+  valorAlvo: number;
 }

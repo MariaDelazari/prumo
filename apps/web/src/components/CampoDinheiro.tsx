@@ -4,6 +4,8 @@ interface Props {
   /** Valor em centavos (preenchido pelo Form.Item). */
   value?: number | null;
   onChange?: (centavos: number | null) => void;
+  id?: string;
+  disabled?: boolean;
 }
 
 /** "1234.5" → "1.234,50". Enquanto se digita, o texto fica como está (o cursor não pula). */
@@ -23,9 +25,11 @@ function ler(texto: string | undefined): number {
 }
 
 /** Campo em reais que entrega centavos inteiros ao formulário. */
-export function CampoDinheiro({ value, onChange }: Props) {
+export function CampoDinheiro({ value, onChange, id, disabled }: Props) {
   return (
     <InputNumber<number>
+      id={id}
+      disabled={disabled}
       prefix="R$"
       precision={2}
       formatter={formatar}

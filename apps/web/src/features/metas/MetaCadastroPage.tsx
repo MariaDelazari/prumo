@@ -153,8 +153,16 @@ function Formulario({ meta, aoSalvar }: { meta: Meta | null; aoSalvar: (meta: Me
         descricao="Com prazo, o Prumo diz quanto guardar por mês para chegar a tempo."
       >
         <div className={estilosForm.linha}>
-          <Form.Item label="Quanto quer juntar" name="valorAlvo">
-            <CampoDinheiro />
+          <Form.Item
+            label="Quanto quer juntar"
+            name="valorAlvo"
+            extra={
+              meta?.partes.length
+                ? "É a soma das metas de cada um (mude na caixinha, em Cada um)."
+                : undefined
+            }
+          >
+            <CampoDinheiro disabled={!!meta?.partes.length} />
           </Form.Item>
           <Form.Item label="Até quando" name="prazo" extra="Opcional.">
             <Input type="date" />

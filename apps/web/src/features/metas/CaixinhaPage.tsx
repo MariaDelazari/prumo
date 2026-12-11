@@ -21,6 +21,7 @@ import { usePodeEditarAqui } from "../auth/permissoes.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import {
   useCompartilharMeta,
+  useDefinirMinhaParte,
   useExcluirMovimentoMeta,
   useMetas,
   useMovimentarMeta,
@@ -96,7 +97,7 @@ export function CaixinhaPage() {
         <div className={estilos.coluna}>
           {editavel && <Movimentar meta={meta} p={p} />}
           <Marcos p={p} />
-          {compartilhada && <QuemGuardou p={p} />}
+          {compartilhada && <CadaUm meta={meta} p={p} editavel={editavel} />}
           {meta.souDono && editavel && <Compartilhar meta={meta} />}
         </div>
       </div>
@@ -202,25 +203,83 @@ function Marcos({ p }: { p: ProgressoMeta }) {
   );
 }
 
-function QuemGuardou({ p }: { p: ProgressoMeta }) {
+/**
+ * Numa caixinha compartilhada: quanto cada um guardou e, se quiser, a meta de cada um.
+ * Com metas individuais, o alvo da caixinha é a soma delas.
+ */
+function CadaUm({ meta, p, editavel }: { meta: Meta; p: ProgressoMeta; editavel: boolean }) {
   const { data: eu } = useSessao();
-  const maior = Math.max(1, ...p.porPessoa.map((x) => x.total));
+  const definir = useDefinirMinhaParte();
+  const { message } = App.useApp();
+  const [valor, setValor] = useState<number | null>(null);
+  const pessoas = [meta.dono, ...meta.participantes];
+  const guardadoDe = (id: string) => p.porPessoa.find((x) => x.pessoa.id === id)?.total ?? 0;
+  const parteDe = (id: string) => meta.partes.find((x) => x.pessoa.id === id)?.valorAlvo ?? null;
+  const minha = eu ? parteDe(eu.id) : null;
+
+  function salvar(valorAlvo: number | null) {
+    definir.mutate(
+      { id: meta.id, valorAlvo },
+      {
+        onSuccess: () => {
+          message.success(valorAlvo ? "Sua meta foi salva." : "Sua meta saiu da caixinha.");
+          setValor(null);
+        },
+        onError: (erro) => message.error(erro.message),
+      },
+    );
+  }
+
   return (
-    <Painel titulo="Quem guardou">
-      {p.porPessoa.length === 0 ? (
-        <p className={estilos.dica}>Ninguém guardou ainda.</p>
-      ) : (
-        <ul className={estilos.pessoas}>
-          {p.porPessoa.map(({ pessoa, total }) => (
+    <Painel titulo="Cada um">
+      <ul className={estilos.pessoas}>
+        {pessoas.map((pessoa) => {
+          const guardado = guardadoDe(pessoa.id);
+          const parte = parteDe(pessoa.id);
+          const base = parte ?? Math.max(1, ...pessoas.map((x) => guardadoDe(x.id)));
+          return (
             <li key={pessoa.id}>
               <div>
                 <span>{pessoa.id === eu?.id ? "Você" : pessoa.nome}</span>
-                <strong>{formatarReais(total)}</strong>
+                <strong>
+                  {formatarReais(guardado)}
+                  {parte && <small> de {formatarReais(parte)}</small>}
+                </strong>
               </div>
-              <i style={{ width: `${(Math.max(0, total) / maior) * 100}%` }} />
+              <i style={{ width: `${Math.min(100, (Math.max(0, guardado) / base) * 100)}%` }} />
             </li>
-          ))}
-        </ul>
+          );
+        })}
+      </ul>
+      {editavel && (
+        <div className={estilos.minhaParte}>
+          <label htmlFor="minha-parte">Minha meta nesta caixinha</label>
+          <div>
+            <CampoDinheiro
+              id="minha-parte"
+              value={valor ?? minha ?? undefined}
+              onChange={(v) => setValor(v ?? null)}
+            />
+            <Button
+              type="primary"
+              loading={definir.isPending}
+              disabled={!valor || valor === minha}
+              onClick={() => salvar(valor)}
+            >
+              Salvar
+            </Button>
+            {minha && (
+              <Button type="text" onClick={() => salvar(null)}>
+                Remover
+              </Button>
+            )}
+          </div>
+          <small>
+            {meta.partes.length
+              ? "O alvo da caixinha é a soma das metas de cada um."
+              : "Opcional: cada um diz quanto quer juntar e o alvo vira a soma."}
+          </small>
+        </div>
       )}
     </Painel>
   );

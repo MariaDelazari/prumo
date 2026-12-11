@@ -358,6 +358,40 @@ describe("caixinha compartilhada", () => {
     expect((await bia.get("/api/metas")).body).toEqual([]);
   });
 
+  it("cada um pode ter a sua meta; o alvo da caixinha vira a soma", async () => {
+    const meta = await novaMeta();
+    const id = meta.body.id;
+    await maria
+      .put(`/api/metas/${id}/participantes`)
+      .send({ usuarioIds: [biaId] })
+      .expect(200);
+
+    await maria.put(`/api/metas/${id}/minha-parte`).send({ valorAlvo: 300000 }).expect(200);
+    const comBia = await bia.put(`/api/metas/${id}/minha-parte`).send({ valorAlvo: 200000 });
+    expect(comBia.status).toBe(200);
+    expect(comBia.body.valorAlvo).toBe(500000);
+    expect(comBia.body.partes.map((p: { valorAlvo: number }) => p.valorAlvo)).toEqual([
+      300000, 200000,
+    ]);
+
+    // Com partes, editar a meta não muda o alvo à mão.
+    const editada = await maria
+      .put(`/api/metas/${id}`)
+      .send({ nome: "Viagem juntas", valorAlvo: 1, prazo: null, ativa: true });
+    expect(editada.body).toMatchObject({ nome: "Viagem juntas", valorAlvo: 500000 });
+
+    // Quem sai da caixinha leva a parte junto.
+    const semBia = await maria.put(`/api/metas/${id}/participantes`).send({ usuarioIds: [] });
+    expect(semBia.body.valorAlvo).toBe(300000);
+    expect(semBia.body.partes).toHaveLength(1);
+  });
+
+  it("quem não está na caixinha não define parte", async () => {
+    const meta = await novaMeta();
+    const res = await bia.put(`/api/metas/${meta.body.id}/minha-parte`).send({ valorAlvo: 1000 });
+    expect(res.status).toBe(404);
+  });
+
   it("só compartilha com usuários ativos de verdade", async () => {
     const meta = await novaMeta();
     const res = await maria

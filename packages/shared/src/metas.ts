@@ -50,6 +50,11 @@ export const compartilharMetaSchema = z
   .object({ usuarioIds: z.array(z.uuid("Selecione um usuário.")).max(20) })
   .strict();
 
+/** A meta de quem está na caixinha compartilhada; null tira a parte da pessoa. */
+export const minhaParteSchema = z
+  .object({ valorAlvo: centavosSchema.min(1, "O valor precisa ser maior que zero.").nullable() })
+  .strict();
+
 export interface MovimentoMeta {
   id: string;
   tipo: TipoMovimentoMeta;
@@ -69,6 +74,8 @@ export interface Meta extends MetaInput {
   /** Só o dono edita, exclui e compartilha; quem participa vê, guarda e retira. */
   souDono: boolean;
   participantes: UsuarioResumo[];
+  /** A meta de cada pessoa; com partes, `valorAlvo` é a soma delas. */
+  partes: { pessoa: UsuarioResumo; valorAlvo: number }[];
 }
 
 /** Marcos do caminho até o alvo, para comemorar cada um. */

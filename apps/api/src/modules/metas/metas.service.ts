@@ -1,11 +1,11 @@
 import type { Meta as MetaResposta, MetaInput, MovimentoMetaInput } from "@prumo/shared";
-import { In } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Usuario } from "../auth/usuario.entity.ts";
 import * as usuarios from "../usuarios/usuarios.service.ts";
-import { Meta, MetaParticipante, MovimentoMeta } from "./meta.entity.ts";
+import { type EntityManager, In } from "typeorm";
+import { Meta, MetaParte, MetaParticipante, MovimentoMeta } from "./meta.entity.ts";
 
 const SO_O_DONO = "Só quem criou a meta pode alterá-la.";
 
@@ -19,6 +19,7 @@ const RELACOES = {
   usuario: true,
   movimentos: { usuario: true },
   participantes: { usuario: true },
+  partes: { usuario: true },
 } as const;
 
 function paraResposta(meta: Meta): MetaResposta {
@@ -40,6 +41,9 @@ function paraResposta(meta: Meta): MetaResposta {
     participantes: (meta.participantes ?? [])
       .map((p) => resumo(p.usuario))
       .sort((a, b) => a.nome.localeCompare(b.nome)),
+    partes: (meta.partes ?? [])
+      .map((p) => ({ pessoa: resumo(p.usuario), valorAlvo: p.valorAlvo }))
+      .sort((a, b) => b.valorAlvo - a.valorAlvo),
     movimentos: movimentos.map(({ id, tipo, valor, data, observacao, usuario }) => ({
       id,
       tipo,
@@ -88,8 +92,40 @@ export async function criar(dados: MetaInput): Promise<MetaResposta> {
 
 export async function atualizar(id: string, dados: MetaInput): Promise<MetaResposta> {
   const meta = await buscar(id, true);
-  await dataSource.manager.update(Meta, { id }, dados);
-  return paraResposta({ ...meta, ...dados });
+  // Com a meta de cada um, o alvo é a soma delas: não se muda à mão.
+  const valorAlvo = meta.partes?.length ? meta.valorAlvo : dados.valorAlvo;
+  await dataSource.manager.update(Meta, { id }, { ...dados, valorAlvo });
+  return paraResposta(await buscar(id));
+}
+
+/** O alvo da caixinha acompanha a soma das partes (se houver alguma). */
+async function somarPartes(manager: EntityManager, metaId: string): Promise<void> {
+  const [{ total }] = await manager.query(
+    "SELECT COALESCE(SUM(valor_alvo), 0)::bigint AS total FROM meta_partes WHERE meta_id = $1",
+    [metaId],
+  );
+  if (Number(total) > 0) await manager.update(Meta, { id: metaId }, { valorAlvo: Number(total) });
+}
+
+/** Quem está na caixinha diz quanto quer juntar; o alvo dela vira a soma de todos. */
+export async function definirMinhaParte(
+  id: string,
+  valorAlvo: number | null,
+): Promise<MetaResposta> {
+  await buscar(id);
+  const usuarioId = dono();
+  await dataSource.transaction(async (manager) => {
+    // Trava a meta: duas pessoas mudando a parte ao mesmo tempo não perdem a soma.
+    await manager.findOne(Meta, { where: { id }, lock: { mode: "pessimistic_write" } });
+    if (valorAlvo === null) await manager.delete(MetaParte, { metaId: id, usuarioId });
+    else
+      await manager.upsert(MetaParte, { metaId: id, usuarioId, valorAlvo }, [
+        "metaId",
+        "usuarioId",
+      ]);
+    await somarPartes(manager, id);
+  });
+  return paraResposta(await buscar(id));
 }
 
 /** Excluir a meta apaga os movimentos dela (é só um controle, não mexe em contas). */
@@ -105,6 +141,7 @@ export async function compartilhar(id: string, usuarioIds: string[]): Promise<Me
     throw new AppError("Selecione usuários ativos para compartilhar.", 422);
   }
   await dataSource.transaction(async (manager) => {
+    await manager.findOne(Meta, { where: { id }, lock: { mode: "pessimistic_write" } });
     await manager.delete(MetaParticipante, { metaId: id });
     const unicos = [...new Set(usuarioIds)];
     if (unicos.length) {
@@ -113,6 +150,15 @@ export async function compartilhar(id: string, usuarioIds: string[]): Promise<Me
         unicos.map((usuarioId) => ({ metaId: id, usuarioId })),
       );
     }
+    // Quem saiu da caixinha leva a sua parte junto; o alvo é refeito com quem ficou.
+    const ficam = [dono(), ...unicos];
+    await manager
+      .createQueryBuilder()
+      .delete()
+      .from(MetaParte)
+      .where("meta_id = :id AND usuario_id NOT IN (:...ficam)", { id, ficam })
+      .execute();
+    await somarPartes(manager, id);
   });
   return paraResposta(await buscar(id));
 }

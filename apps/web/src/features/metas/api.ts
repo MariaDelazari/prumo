@@ -66,3 +66,13 @@ export function useCompartilharMeta() {
     onSuccess,
   });
 }
+
+/** A meta de quem está na caixinha compartilhada; null remove. */
+export function useDefinirMinhaParte() {
+  const onSuccess = useAtualizar();
+  return useMutation({
+    mutationFn: ({ id, valorAlvo }: { id: string; valorAlvo: number | null }) =>
+      api<Meta>(`/metas/${id}/minha-parte`, { method: "PUT", corpo: { valorAlvo } }),
+    onSuccess,
+  });
+}
