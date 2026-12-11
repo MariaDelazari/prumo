@@ -39,3 +39,69 @@
   color: var(--cor-suave-texto) !important;
   font-weight: 500;
 }
+
+/* Cartão do topo (edição): a conta, o saldo atual e os atalhos. */
+.resumo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 16px 0 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #10b98114, transparent 60%), var(--cor-fundo);
+}
+
+.quem {
+  display: grid;
+  min-width: 0;
+}
+
+.quem strong {
+  font-size: 17px;
+}
+
+.quem small,
+.saldo small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.saldo {
+  display: grid;
+  text-align: right;
+}
+
+.saldo strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.negativo {
+  color: #e11d48;
+}
+
+.atalhos svg {
+  width: 16px;
+  height: 16px;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+@media (max-width: 560px) {
+  .resumo {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .saldo {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}

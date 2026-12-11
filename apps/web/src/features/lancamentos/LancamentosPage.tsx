@@ -218,7 +218,8 @@ const deFaturas = (faturas: Fatura[] | undefined): Linha[] =>
 export function LancamentosPage() {
   const navigate = useNavigate();
   const [parametros, setParametros] = useSearchParams();
-  const [busca, setBusca] = useState("");
+  // Vindo de outra tela (ex.: "Ver lançamentos" de uma conta), a busca já chega preenchida.
+  const [busca, setBusca] = useState(() => parametros.get("busca") ?? "");
   const [alvo, setAlvo] = useState<AlvoBaixa | null>(null);
   const [alvoFatura, setAlvoFatura] = useState<AlvoFatura | null>(null);
   const dia = hoje();

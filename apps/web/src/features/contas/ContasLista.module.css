@@ -34,3 +34,59 @@
   width: 14px;
   height: 14px;
 }
+
+/* Resumo acima da lista: o total e cada tipo de conta. */
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.resumo > div {
+  display: grid;
+  gap: 2px;
+  padding: 14px 18px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.resumo small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.resumo small svg {
+  width: 14px;
+  height: 14px;
+}
+
+.resumo strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.resumo span {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.resumo .destaque {
+  border: none;
+  background: linear-gradient(135deg, #047857, #10b981);
+  color: #fff;
+}
+
+.resumo .destaque small,
+.resumo .destaque span {
+  color: #ecfdf5cc;
+}
+
+.resumo .destaque strong {
+  font-size: 24px;
+}
