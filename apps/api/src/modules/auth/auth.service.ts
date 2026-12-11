@@ -54,6 +54,7 @@ export function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
     nome: usuario.nome,
     administrador,
     permissoes: administrador ? TODAS_AS_PERMISSOES : (usuario.grupo?.permissoes ?? {}),
+    grupo: usuario.grupo?.nome ?? "",
   };
 }
 
@@ -329,6 +330,29 @@ export async function trocarSenha(
     });
     await manager.delete(Sessao, { usuarioId, id: Not(sessaoId) });
   });
+}
+
+/** Nome e e-mail do próprio usuário. O e-mail é o login: trocar exige a senha atual. */
+export async function atualizarPerfil(
+  usuarioId: string,
+  dados: { nome: string; email: string; senha?: string | null },
+): Promise<UsuarioSessao> {
+  await dataSource.transaction(async (manager) => {
+    const usuario = await manager.findOneByOrFail(Usuario, { id: usuarioId });
+    if (dados.email !== usuario.email) {
+      if (!dados.senha || !(await verificarSenha(usuario.senhaHash, dados.senha))) {
+        throw new AppError("Para trocar o e-mail, confirme a sua senha atual.", 400);
+      }
+      if (await manager.existsBy(Usuario, { email: dados.email, id: Not(usuarioId) })) {
+        throw new AppError("Já existe um usuário com este e-mail.", 409);
+      }
+    }
+    await manager.update(Usuario, usuarioId, { nome: dados.nome, email: dados.email });
+  });
+  const atualizado = await dataSource
+    .getRepository(Usuario)
+    .findOneOrFail({ where: { id: usuarioId }, relations: { grupo: true } });
+  return paraUsuarioSessao(atualizado);
 }
 
 /** Encerra todas as sessões do usuário (desativado ou com a senha redefinida). */

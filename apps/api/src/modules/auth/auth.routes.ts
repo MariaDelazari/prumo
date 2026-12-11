@@ -4,6 +4,7 @@ import {
   esqueciSenhaSchema,
   loginSchema,
   recuperarSenhaSchema,
+  perfilSchema,
   trocarSenhaSchema,
 } from "@prumo/shared";
 import { type RequestHandler, Router } from "express";
@@ -58,6 +59,11 @@ export function authRoutes(limitadorLogin: RequestHandler): Router {
 
   router.get("/sessao", autenticar, (req, res) => {
     res.json({ usuario: usuarioAtual(req) });
+  });
+
+  router.put("/perfil", autenticar, limitadorLogin, async (req, res) => {
+    const dados = perfilSchema.parse(req.body);
+    res.json({ usuario: await authService.atualizarPerfil(usuarioAtual(req).id, dados) });
   });
 
   router.post("/senha", autenticar, limitadorLogin, async (req, res) => {

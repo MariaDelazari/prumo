@@ -1,18 +1,8 @@
 import { Tabs } from "antd";
-import {
-  CreditCard,
-  Landmark,
-  ListTree,
-  Settings,
-  ShieldCheck,
-  Tags,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { CreditCard, Landmark, ListTree, Settings, Tags, Users, Wallet } from "lucide-react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { areaDoCaminho, useAcesso } from "../auth/permissoes.ts";
-import { SegurancaAba } from "../auth/SegurancaAba.tsx";
 import { CategoriasLista } from "../categorias/CategoriasLista.tsx";
 import { SubcategoriasLista } from "../categorias/SubcategoriasLista.tsx";
 import { ContasLista } from "../contas/ContasLista.tsx";
@@ -44,17 +34,17 @@ const ABAS = [
     lista: <InstituicoesLista />,
   },
   { key: "usuarios", rotulo: "Usuários", icone: <Users />, lista: <UsuariosAba /> },
-  { key: "seguranca", rotulo: "Segurança", icone: <ShieldCheck />, lista: <SegurancaAba /> },
 ];
 
 export function ConfiguracoesPage() {
   const { aba } = useParams();
   const navigate = useNavigate();
   const pode = useAcesso();
-  // Só as abas que o grupo libera; Segurança (senha e 2FA) é de todos.
+  // Só as abas que o grupo libera. Senha e 2FA ficam no Perfil.
   const abas = ABAS.filter((a) => pode(areaDoCaminho(`/configuracoes/${a.key}`)));
   const atual = abas.find((a) => a.key === aba);
-  if (!atual) return <Navigate to={`/configuracoes/${abas[0]?.key ?? "seguranca"}`} replace />;
+  if (!atual)
+    return <Navigate to={abas[0] ? `/configuracoes/${abas[0].key}` : "/perfil"} replace />;
 
   return (
     <>

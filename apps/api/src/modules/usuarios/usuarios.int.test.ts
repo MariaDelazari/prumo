@@ -307,6 +307,30 @@ describe("trocar a senha", () => {
   });
 });
 
+describe("perfil", () => {
+  it("muda o nome; trocar o e-mail pede a senha e não pode repetir", async () => {
+    const nome = await bia
+      .put("/api/auth/perfil")
+      .send({ nome: "Beatriz", email: "bia@exemplo.com" });
+    expect(nome.status).toBe(200);
+    expect(nome.body.usuario).toMatchObject({ nome: "Beatriz", grupo: "Família" });
+
+    const semSenha = await bia
+      .put("/api/auth/perfil")
+      .send({ nome: "Beatriz", email: "beatriz@exemplo.com" });
+    expect(semSenha.status).toBe(400);
+    const repetido = await bia
+      .put("/api/auth/perfil")
+      .send({ nome: "Beatriz", email: "maria@exemplo.com", senha: SENHA_BIA });
+    expect(repetido.status).toBe(409);
+    const certo = await bia
+      .put("/api/auth/perfil")
+      .send({ nome: "Beatriz", email: "beatriz@exemplo.com", senha: SENHA_BIA });
+    expect(certo.status).toBe(200);
+    await login("beatriz@exemplo.com", SENHA_BIA);
+  });
+});
+
 describe("caixinha compartilhada", () => {
   const novaMeta = () =>
     maria.post("/api/metas").send({ nome: "Viagem", valorAlvo: 100000, prazo: null, ativa: true });

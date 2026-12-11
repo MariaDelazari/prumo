@@ -94,6 +94,7 @@ const GrupoCadastroPage = pagina(
   () => import("../features/usuarios/GrupoCadastroPage.tsx"),
   "GrupoCadastroPage",
 );
+const PerfilPage = pagina(() => import("../features/perfil/PerfilPage.tsx"), "PerfilPage");
 const PessoasPage = pagina(() => import("../features/pessoas/PessoasPage.tsx"), "PessoasPage");
 
 /** Só deixa passar quem tem (rotas protegidas) ou não tem (login) sessão. */
@@ -146,6 +147,9 @@ export function Rotas() {
             <Route path="metas/:id" element={<CaixinhaPage />} />
             <Route path="metas/:id/editar" element={<MetaCadastroPage />} />
             <Route path="pessoas/:id" element={<PessoaCadastroPage />} />
+            <Route path="perfil" element={<PerfilPage />} />
+            {/* Senha e 2FA ficavam em Configurações › Segurança; agora estão no Perfil. */}
+            <Route path="configuracoes/seguranca" element={<Navigate to="/perfil" replace />} />
             <Route path="configuracoes" element={<ConfiguracoesPage />} />
             <Route path="configuracoes/:aba" element={<ConfiguracoesPage />} />
             <Route path="configuracoes/contas/:id" element={<ContaCadastroPage />} />

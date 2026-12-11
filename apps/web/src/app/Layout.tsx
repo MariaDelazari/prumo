@@ -11,7 +11,7 @@ import {
 } from "@ant-design/icons";
 import { Avatar, Button, Drawer, Grid, Menu, Result, Spin, Tooltip, Typography } from "antd";
 import { Suspense, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { BotaoTema } from "../components/BotaoTema.tsx";
 import { Marca } from "../components/Marca.tsx";
 import { useLogout, useSessao } from "../features/auth/api.ts";
@@ -112,6 +112,8 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
   const pode = useAcesso();
   const nome = usuario?.nome || usuario?.email || "";
   const menu = ITENS_MENU.filter((item) => pode(areaDoCaminho(item.key)));
+  // Configurações só aparece se houver alguma aba liberada (cadastros ou usuários).
+  const rodape = pode("cadastros") || pode("usuarios") ? ITENS_RODAPE : [];
 
   return (
     <div className={estilos.lateral}>
@@ -125,7 +127,7 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
         )}
       </div>
 
-      {[menu, ITENS_RODAPE].map((itens, i) => (
+      {[menu, rodape].map((itens, i) => (
         <Menu
           key={i}
           theme="dark"
@@ -141,10 +143,17 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
       ))}
 
       <div className={estilos.conta}>
-        <Avatar className={estilos.avatar}>{nome.charAt(0).toUpperCase()}</Avatar>
-        <Typography.Text ellipsis={{ tooltip: usuario?.email }} className={estilos.email}>
-          {nome}
-        </Typography.Text>
+        <Link
+          to="/perfil"
+          className={estilos.perfil}
+          aria-label="Abrir meu perfil"
+          onClick={aoNavegar}
+        >
+          <Avatar className={estilos.avatar}>{nome.charAt(0).toUpperCase()}</Avatar>
+          <Typography.Text ellipsis={{ tooltip: usuario?.email }} className={estilos.email}>
+            {nome}
+          </Typography.Text>
+        </Link>
         <div className={estilos.acoesConta}>
           <BotaoTema />
           <Tooltip title="Sair">

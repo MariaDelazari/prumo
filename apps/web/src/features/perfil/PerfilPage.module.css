@@ -1,0 +1,93 @@
+.pagina {
+  display: grid;
+  gap: 20px;
+  max-width: 880px;
+}
+
+.cartaoTopo {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 28px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #10b98124, transparent 60%), var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.avatar {
+  flex: none;
+  background: #10b981;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.quem {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.quem h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.quem span {
+  overflow: hidden;
+  color: var(--cor-texto-secundario);
+  text-overflow: ellipsis;
+}
+
+.grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.grupo svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cartao {
+  padding: 4px 24px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.senha {
+  max-width: 320px;
+}
+
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .cartaoTopo {
+    padding: 20px;
+  }
+
+  .cartao {
+    padding: 4px 16px;
+  }
+
+  .linha {
+    grid-template-columns: 1fr;
+  }
+}

@@ -53,4 +53,6 @@ export interface UsuarioSessao {
   /** Do grupo do usuário; no Administrador, todas. */
   permissoes: Permissoes;
   administrador: boolean;
+  /** Nome do grupo de permissões, para o perfil. */
+  grupo: string;
 }

@@ -78,6 +78,16 @@ export const usuarioEdicaoSchema = usuarioSchema
   .strict();
 export type UsuarioEdicaoInput = z.input<typeof usuarioEdicaoSchema>;
 
+/** O próprio usuário muda nome e e-mail; trocar o e-mail (o login) pede a senha atual. */
+export const perfilSchema = z
+  .object({
+    nome: nome(100),
+    email,
+    senha: z.string().max(SENHA_TAMANHO_MAXIMO).nullish(),
+  })
+  .strict();
+export type PerfilInput = z.input<typeof perfilSchema>;
+
 export const trocarSenhaSchema = z
   .object({
     atual: senha,
