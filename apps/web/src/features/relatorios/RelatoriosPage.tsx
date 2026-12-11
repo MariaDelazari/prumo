@@ -6,6 +6,8 @@ import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.ts";
 import { useFaturas } from "../cartoes/api.ts";
 import { useCategorias } from "../categorias/api.ts";
+import { useContas } from "../contas/api.ts";
+import { somar } from "../contas/grupos.ts";
 import { useParcelas } from "../lancamentos/api.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import { useRelatorioCategorias, useRelatorioMensal } from "./api.ts";
@@ -188,28 +190,40 @@ const MESES_PREVISAO = 6;
 function Previsao() {
   const inicio = `${hoje().slice(0, 7)}-01`;
   const fim = periodoDoMes(somarMeses(inicio, MESES_PREVISAO - 1).slice(0, 7)).ate;
-  const filtro = { de: inicio, ate: fim, pendentes: "true" } as const;
+  // Sem data inicial: o que venceu antes e segue em aberto entra no mês atual.
+  const filtro = { ate: fim, pendentes: "true" } as const;
   const { data: parcelas } = useParcelas(filtro);
   const { data: faturas } = useFaturas(filtro);
+  const { data: contas } = useContas();
+  const doMes = (vencimento: string, mes: string, primeiro: boolean) =>
+    vencimento.startsWith(mes) || (primeiro && vencimento < inicio);
 
-  const meses = Array.from({ length: MESES_PREVISAO }, (_, i) => {
+  const movimentos = Array.from({ length: MESES_PREVISAO }, (_, i) => {
     const mes = somarMeses(inicio, i).slice(0, 7);
-    const doMes = (parcelas ?? []).filter((p) => !p.cartaoId && p.vencimento.startsWith(mes));
+    const abertas = (parcelas ?? []).filter(
+      (p) => !p.cartaoId && doMes(p.vencimento, mes, i === 0),
+    );
     const falta = (p: { valor: number; valorPago: number }) => p.valor - p.valorPago;
     const pagar =
-      doMes.filter((p) => pagamentoSai(p.natureza)).reduce((s, p) => s + falta(p), 0) +
+      abertas.filter((p) => pagamentoSai(p.natureza)).reduce((s, p) => s + falta(p), 0) +
       (faturas ?? [])
-        .filter((f) => f.vencimento.startsWith(mes))
+        .filter((f) => doMes(f.vencimento, mes, i === 0))
         .reduce((s, f) => s + faltaNaFatura(f), 0);
-    const receber = doMes
+    const receber = abertas
       .filter((p) => !pagamentoSai(p.natureza))
       .reduce((s, p) => s + falta(p), 0);
     return { mes, pagar, receber };
   });
+  // Saldo no fim de cada mês: o de hoje mais o resultado acumulado até ele.
+  const saldoHoje = somar((contas ?? []).filter((c) => c.ativa));
+  const meses = movimentos.map((m, i) => ({
+    ...m,
+    saldo: saldoHoje + movimentos.slice(0, i + 1).reduce((s, x) => s + x.receber - x.pagar, 0),
+  }));
 
   return (
     <Cartao titulo={`Próximos ${MESES_PREVISAO} meses`}>
-      {!parcelas || !faturas ? (
+      {!parcelas || !faturas || !contas ? (
         <Skeleton active />
       ) : (
         <table className={estilos.previsao}>
@@ -218,7 +232,7 @@ function Previsao() {
               <th>Mês</th>
               <th>A receber</th>
               <th>A pagar</th>
-              <th>Saldo</th>
+              <th>Saldo no fim</th>
             </tr>
           </thead>
           <tbody>
@@ -227,8 +241,8 @@ function Previsao() {
                 <td>{nomeMes(m.mes)}</td>
                 <td className={estilos.entrada}>{formatarReais(m.receber)}</td>
                 <td className={estilos.saida}>{formatarReais(m.pagar)}</td>
-                <td className={m.receber - m.pagar < 0 ? estilos.saida : estilos.entrada}>
-                  <strong>{formatarReais(m.receber - m.pagar)}</strong>
+                <td className={m.saldo < 0 ? estilos.saida : undefined}>
+                  <strong>{formatarReais(m.saldo)}</strong>
                 </td>
               </tr>
             ))}
@@ -236,7 +250,8 @@ function Previsao() {
         </table>
       )}
       <p className={estilos.legenda}>
-        Só o que ainda está em aberto: contas, parcelas, recorrências já criadas e faturas.
+        Saldo das contas hoje, mais o que falta receber, menos o que falta pagar (contas, parcelas,
+        recorrências já criadas e faturas). O que já venceu entra no mês atual.
       </p>
     </Cartao>
   );
