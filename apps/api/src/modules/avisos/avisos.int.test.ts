@@ -82,4 +82,59 @@ describe("avisos", () => {
     const { body } = await api.get("/api/avisos");
     expect(body.map((a: { titulo: string }) => a.titulo)).toContain("Carteira está negativa");
   });
+
+  it("avisa quando as contas do mês passam do saldo", async () => {
+    await api.post("/api/contas").send({
+      nome: "Carteira",
+      tipo: "carteira",
+      instituicaoId: null,
+      saldoInicial: 1000,
+      dataSaldoInicial: diasDaqui(-30),
+      ativa: true,
+    });
+    const categoriaId = (
+      await api.post("/api/categorias").send({
+        nome: "Aluguel",
+        tipo: "despesa",
+        paiId: null,
+        icone: "casa",
+        cor: "azul",
+        ativa: true,
+      })
+    ).body.id;
+    // Vence hoje: entra no mês qualquer que seja o dia.
+    await api
+      .post("/api/lancamentos")
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        natureza: "despesa",
+        descricao: "Aluguel",
+        data: hoje,
+        categoriaId,
+        pessoaId: null,
+        classificacao: "fixa",
+        observacao: "",
+        parcelas: [{ vencimento: hoje, valor: 5000 }],
+        pagamento: null,
+      })
+      .expect(201);
+    const { body } = await api.get("/api/avisos");
+    const aviso = body.find((a: { id: string }) => a.id.startsWith("mes-negativo-"));
+    expect(aviso).toMatchObject({ gravidade: "alerta" });
+    expect(aviso.detalhe).toContain("40,00");
+  });
+
+  it("comemora a meta alcançada", async () => {
+    const meta = await api
+      .post("/api/metas")
+      .send({ nome: "Bicicleta", valorAlvo: 1000, prazo: null, ativa: true });
+    await api
+      .post(`/api/metas/${meta.body.id}/movimentos`)
+      .send({ tipo: "aporte", valor: 1000, data: hoje, observacao: null })
+      .expect(201);
+    const { body } = await api.get("/api/avisos");
+    expect(body).toContainEqual(
+      expect.objectContaining({ id: `meta-alcancada-${meta.body.id}`, gravidade: "info" }),
+    );
+  });
 });

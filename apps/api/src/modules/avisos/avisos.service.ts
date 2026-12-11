@@ -1,8 +1,16 @@
-import { type Aviso, faltaNaFatura, pagamentoSai } from "@prumo/shared";
+import {
+  type Aviso,
+  faltaNaFatura,
+  pagamentoSai,
+  type Permissoes,
+  pode,
+  progressoMeta,
+} from "@prumo/shared";
 import * as faturas from "../cartoes/faturas.service.ts";
 import * as categorias from "../categorias/categorias.service.ts";
 import * as contas from "../contas/contas.service.ts";
 import * as lancamentos from "../lancamentos/lancamentos.service.ts";
+import * as metas from "../metas/metas.service.ts";
 import * as orcamentos from "../orcamentos/orcamentos.service.ts";
 import { hoje } from "../../shared/datas.ts";
 
@@ -16,10 +24,10 @@ const dataBr = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 /**
- * O que pede atenção agora: contas e faturas vencidas ou vencendo nos próximos dias, e
- * categorias que passaram (ou estão quase passando) do orçamento do mês.
+ * O que pede atenção agora: contas e faturas vencidas ou vencendo nos próximos dias, contas
+ * do mês que passam do saldo, categorias perto do limite do orçamento e o andamento das metas.
  */
-export async function listar(): Promise<Aviso[]> {
+export async function listar(permissoes: Permissoes): Promise<Aviso[]> {
   const dia = hoje();
   const limite = somarDias(dia, DIAS_ANTES);
   const avisos: Aviso[] = [];
@@ -82,13 +90,43 @@ export async function listar(): Promise<Aviso[]> {
     });
   }
 
-  // Orçamento do mês: passou do limite, ou já usou 90% dele.
   const mes = dia.slice(0, 7);
-  const limites = await orcamentos.doMes(mes);
+  const ultimoDia = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0))
+    .toISOString()
+    .slice(0, 10);
+
+  // O que ainda falta pagar e receber até o fim do mês, contra o saldo de hoje.
+  const ateFimDoMes = (
+    await lancamentos.listarParcelas({ ate: ultimoDia, pendentes: "true" })
+  ).filter((p) => !p.cartaoId);
+  const aPagar =
+    ateFimDoMes.filter((p) => pagamentoSai(p.natureza)).reduce((s, p) => s + falta(p), 0) +
+    (await faturas.listar({ ate: ultimoDia, pendentes: "true" })).reduce(
+      (s, f) => s + faltaNaFatura(f),
+      0,
+    );
+  const aReceber = ateFimDoMes
+    .filter((p) => !pagamentoSai(p.natureza))
+    .reduce((s, p) => s + falta(p), 0);
+  const saldo = (await contas.listar())
+    .filter((c) => c.ativa)
+    .reduce((s, c) => s + c.saldoAtual, 0);
+  const sobra = saldo + aReceber - aPagar;
+  if (aPagar > 0 && sobra < 0) {
+    avisos.push({
+      id: `mes-negativo-${mes}`,
+      gravidade: "alerta",
+      titulo: "As contas do mês passam do seu saldo",
+      detalhe: `Contando o que falta receber, faltam ${reais(-sobra)} até o fim do mês.`,
+      link: "/lancamentos?filtro=pagar",
+    });
+  }
+
+  if (pode(permissoes, "planejamento")) avisos.push(...(await avisosDeMetas(dia)));
+
+  // Orçamento do mês: passou do limite, ou já usou 90% dele.
+  const limites = pode(permissoes, "planejamento") ? await orcamentos.doMes(mes) : [];
   if (limites.length) {
-    const ultimoDia = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0))
-      .toISOString()
-      .slice(0, 10);
     const gastos = await lancamentos.despesasPorCategoria(`${mes}-01`, ultimoDia);
     const nomes = new Map((await categorias.listar()).map((c) => [c.id, c.nome]));
     for (const item of limites) {
@@ -102,6 +140,56 @@ export async function listar(): Promise<Aviso[]> {
         detalhe: `${reais(gasto)} de ${reais(item.limite)} no mês`,
         link: "/orcamento",
       });
+    }
+  }
+  return avisos;
+}
+
+/**
+ * Metas: a que chegou lá, a caixinha compartilhada com você, o prazo que passou e, a partir
+ * do dia 20, o que falta guardar no mês para seguir o plano.
+ */
+async function avisosDeMetas(dia: string): Promise<Aviso[]> {
+  const avisos: Aviso[] = [];
+  for (const meta of (await metas.listar()).filter((m) => m.ativa)) {
+    const p = progressoMeta(meta, dia);
+    const link = `/metas/${meta.id}`;
+    if (!meta.souDono) {
+      avisos.push({
+        id: `meta-compartilhada-${meta.id}`,
+        gravidade: "info",
+        titulo: `${meta.dono.nome} compartilhou ${meta.nome} com você`,
+        detalhe: "Você pode ver, guardar e retirar nessa caixinha.",
+        link,
+      });
+    }
+    if (p.falta === 0) {
+      avisos.push({
+        id: `meta-alcancada-${meta.id}`,
+        gravidade: "info",
+        titulo: `Meta alcançada: ${meta.nome}`,
+        detalhe: `Vocês juntaram ${reais(meta.guardado)}. Hora de comemorar!`,
+        link,
+      });
+    } else if (meta.prazo && meta.prazo < dia) {
+      avisos.push({
+        id: `meta-prazo-${meta.id}`,
+        gravidade: "atencao",
+        titulo: `O prazo de ${meta.nome} passou`,
+        detalhe: `Faltam ${reais(p.falta)}. Dá para ajustar a data na meta.`,
+        link,
+      });
+    } else if (p.necessarioPorMes && Number(dia.slice(8, 10)) >= 20) {
+      const faltaNoMes = p.necessarioPorMes - p.guardadoNoMes;
+      if (faltaNoMes > 0) {
+        avisos.push({
+          id: `meta-mes-${meta.id}-${dia.slice(0, 7)}`,
+          gravidade: "atencao",
+          titulo: `Guarde ${reais(faltaNoMes)} em ${meta.nome} este mês`,
+          detalhe: "É o que falta para seguir o plano até o prazo.",
+          link,
+        });
+      }
     }
   }
   return avisos;
