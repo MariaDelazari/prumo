@@ -257,3 +257,256 @@
 .previsao td:first-child {
   text-align: left;
 }
+
+/* ---------- Abas, filtros e relatórios com tabela ---------- */
+
+.abas {
+  margin-bottom: 20px;
+}
+
+.relatorio {
+  display: grid;
+  gap: 20px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.filtroSelect {
+  min-width: 190px;
+  max-width: 260px;
+}
+
+.periodo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.periodo input {
+  width: 150px;
+}
+
+.espaco {
+  flex: 1;
+}
+
+.resumoValores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.resumoValores > div {
+  display: grid;
+  gap: 2px;
+  padding: 14px 18px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+}
+
+.resumoValores small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.resumoValores strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.positivo {
+  color: #059669;
+}
+
+.negativo {
+  color: #e11d48;
+}
+
+:global(html[data-tema="escuro"]) .positivo {
+  color: #34d399;
+}
+
+:global(html[data-tema="escuro"]) .negativo {
+  color: #fb7185;
+}
+
+.pessoas {
+  display: grid;
+  gap: 16px;
+}
+
+.cartaoPessoa,
+.cartaoTabela {
+  padding: 18px 22px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.cartaoTabela {
+  overflow-x: auto;
+}
+
+.cartaoPessoa > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.cartaoPessoa h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.cartaoPessoa h3 a {
+  color: var(--cor-texto);
+}
+
+.pix,
+.semPix {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.pix b {
+  color: var(--cor-texto);
+  word-break: break-all;
+}
+
+.pix svg {
+  width: 14px;
+  height: 14px;
+}
+
+.valoresPessoa {
+  display: flex;
+  gap: 20px;
+}
+
+.valoresPessoa span {
+  display: grid;
+  text-align: right;
+}
+
+.valoresPessoa small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.valoresPessoa strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tabela th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--cor-borda);
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabela td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--cor-borda);
+  vertical-align: top;
+}
+
+.tabela td small {
+  color: var(--cor-texto-secundario);
+}
+
+.tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabela tfoot td {
+  border-top: 2px solid var(--cor-borda);
+  border-bottom: none;
+  font-weight: 700;
+}
+
+.tabela .numero {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.atraso {
+  color: #e11d48 !important;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .filtroSelect,
+  .periodo input {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+  }
+
+  .periodo {
+    flex: 1 1 140px;
+  }
+
+  .filtroSelect {
+    flex: 1 1 100%;
+  }
+
+  .espaco {
+    display: none;
+  }
+
+  .cartaoPessoa,
+  .cartaoTabela {
+    padding: 14px;
+  }
+
+  .cartaoPessoa .tabela th:nth-child(3),
+  .cartaoPessoa .tabela td:nth-child(3) {
+    display: none;
+  }
+}
+
+@media print {
+  .tabela {
+    font-size: 11px;
+  }
+
+  .tabela a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+@media print {
+  .semPix a,
+  .filtros,
+  .abas {
+    display: none;
+  }
+}

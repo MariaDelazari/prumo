@@ -8,8 +8,10 @@ import {
 import { Button, Dropdown, Empty, Segmented, Skeleton } from "antd";
 import { ChartColumn, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { useSearchParams } from "react-router";
+import { BotaoPdf } from "../../components/BotaoPdf.tsx";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
-import { formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.ts";
+import { formatarData, formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.ts";
 import { useFaturas } from "../cartoes/api.ts";
 import { useCategorias } from "../categorias/api.ts";
 import { useContas } from "../contas/api.ts";
@@ -18,6 +20,8 @@ import { useParcelas } from "../lancamentos/api.ts";
 import { useRecorrencias } from "../recorrencias/api.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import { useRelatorioCategorias, useRelatorioMensal } from "./api.ts";
+import { RelatorioLancamentos } from "./RelatorioLancamentos.tsx";
+import { RelatorioPessoas } from "./RelatorioPessoas.tsx";
 import estilos from "./RelatoriosPage.module.css";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -277,33 +281,66 @@ function Previsao() {
   );
 }
 
+type Aba = "geral" | "pessoas" | "lancamentos";
+const ABAS: { value: Aba; label: string }[] = [
+  { value: "geral", label: "Visão geral" },
+  { value: "pessoas", label: "Quem deve" },
+  { value: "lancamentos", label: "Lançamentos" },
+];
+
 export function RelatoriosPage() {
-  const [ano, setAno] = useState(Number(hoje().slice(0, 4)));
+  const [parametros, setParametros] = useSearchParams();
+  const aba: Aba = ABAS.some((a) => a.value === parametros.get("aba"))
+    ? (parametros.get("aba") as Aba)
+    : "geral";
 
   return (
     <>
       <CabecalhoPagina
         icone={<ChartColumn />}
         titulo="Relatórios"
-        descricao="Para onde vai o seu dinheiro e como fecha cada mês."
-        acoes={
-          <Dropdown
-            trigger={["click"]}
-            menu={{
-              // Baixa direto da API (o cookie da sessão vai junto): CSV que abre no Excel.
-              items: [
-                { key: "parcelas", label: `Parcelas de ${ano} (pagas e a pagar)` },
-                { key: "extrato", label: `Extrato de ${ano} (entradas e saídas)` },
-              ],
-              onClick: ({ key }) => {
-                window.location.href = `/api/exportacao/${key}.csv?de=${ano}-01-01&ate=${ano}-12-31`;
-              },
-            }}
-          >
-            <Button icon={<Download className={estilos.icone} aria-hidden />}>Exportar CSV</Button>
-          </Dropdown>
-        }
+        descricao="Para onde vai o seu dinheiro, como fecha cada mês e quem deve a quem."
       />
+      <Segmented<Aba>
+        className={estilos.abas}
+        value={aba}
+        onChange={(v) => setParametros(v === "geral" ? {} : { aba: v }, { replace: true })}
+        options={ABAS}
+      />
+      {aba === "geral" && <VisaoGeral />}
+      {aba === "pessoas" && <RelatorioPessoas />}
+      {aba === "lancamentos" && <RelatorioLancamentos />}
+    </>
+  );
+}
+
+function VisaoGeral() {
+  const [ano, setAno] = useState(Number(hoje().slice(0, 4)));
+
+  return (
+    <>
+      <div className={estilos.filtros}>
+        <span className={estilos.espaco} />
+        <Dropdown
+          trigger={["click"]}
+          menu={{
+            // Baixa direto da API (o cookie da sessão vai junto): CSV que abre no Excel.
+            items: [
+              { key: "parcelas", label: `Parcelas de ${ano} (pagas e a pagar)` },
+              { key: "extrato", label: `Extrato de ${ano} (entradas e saídas)` },
+            ],
+            onClick: ({ key }) => {
+              window.location.href = `/api/exportacao/${key}.csv?de=${ano}-01-01&ate=${ano}-12-31`;
+            },
+          }}
+        >
+          <Button icon={<Download className={estilos.icone} aria-hidden />}>Exportar CSV</Button>
+        </Dropdown>
+        <BotaoPdf titulo={`Relatório ${ano}`} />
+      </div>
+      <p className="so-impressao">
+        Visão geral de {ano} · gerado em {formatarData(hoje())}
+      </p>
       <div className={estilos.grade}>
         <Cartao
           titulo="Mês a mês"

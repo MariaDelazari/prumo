@@ -1,4 +1,4 @@
-import type { Conta, ParcelaLista } from "@prumo/shared";
+import type { Conta } from "@prumo/shared";
 import { Empty, Skeleton } from "antd";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Info, PartyPopper } from "lucide-react";
 import { Link } from "react-router";
@@ -10,6 +10,7 @@ import { ICONES_TIPO_CONTA } from "../contas/tipos.tsx";
 import { useInstituicoes } from "../instituicoes/api.ts";
 import { useParcelas } from "../lancamentos/api.ts";
 import { usePessoas } from "../pessoas/api.ts";
+import { dividasPorPessoa } from "../pessoas/dividas.ts";
 import estilos from "./dashboard.module.css";
 
 /** O que o sino avisa, já aberto no Dashboard. Some quando está tudo em dia. */
@@ -41,32 +42,12 @@ export function Atencao() {
   );
 }
 
-/** Natureza de quem recebe: receitas e empréstimos que fiz são dinheiro que vem para mim. */
-const RECEBO = new Set(["receita", "emprestimo_concedido"]);
-
-/** Quanto cada pessoa ainda me deve e quanto eu devo a cada uma (parcelas em aberto). */
-export function saldosPorPessoa(parcelas: ParcelaLista[]) {
-  const mapa = new Map<string, { meDeve: number; devo: number }>();
-  for (const p of parcelas) {
-    if (!p.pessoaId) continue;
-    const falta = p.valor - p.valorPago;
-    if (falta <= 0) continue;
-    const atual = mapa.get(p.pessoaId) ?? { meDeve: 0, devo: 0 };
-    if (RECEBO.has(p.natureza)) atual.meDeve += falta;
-    else atual.devo += falta;
-    mapa.set(p.pessoaId, atual);
-  }
-  return mapa;
-}
-
 export function Pessoas() {
   const { data: parcelas, isPending } = useParcelas({ pendentes: "true" });
   const { data: pessoas = [] } = usePessoas();
-  const saldos = saldosPorPessoa(parcelas ?? []);
+  const pode = useAcesso();
+  const lista = dividasPorPessoa(parcelas ?? []);
   const nome = (id: string) => pessoas.find((p) => p.id === id)?.nome ?? "Pessoa";
-  const lista = [...saldos.entries()]
-    .map(([id, s]) => ({ id, ...s }))
-    .sort((a, b) => b.meDeve + b.devo - (a.meDeve + a.devo));
   const meDevem = lista.reduce((s, x) => s + x.meDeve, 0);
   const devo = lista.reduce((s, x) => s + x.devo, 0);
 
@@ -96,8 +77,8 @@ export function Pessoas() {
           </div>
           <ul className={estilos.listaPessoas}>
             {lista.slice(0, 5).map((x) => (
-              <li key={x.id}>
-                <Link to={`/pessoas/${x.id}`}>{nome(x.id)}</Link>
+              <li key={x.pessoaId}>
+                <Link to={`/pessoas/${x.pessoaId}`}>{nome(x.pessoaId)}</Link>
                 {x.meDeve > 0 && (
                   <span className={estilos.textoEntrada}>
                     <ArrowDownLeft aria-hidden /> {formatarReais(x.meDeve)}
@@ -111,8 +92,11 @@ export function Pessoas() {
               </li>
             ))}
           </ul>
-          <Link to="/pessoas" className={estilos.verTodos}>
-            Ver pessoas
+          <Link
+            to={pode("relatorios") ? "/relatorios?aba=pessoas" : "/pessoas"}
+            className={estilos.verTodos}
+          >
+            {pode("relatorios") ? "Ver relatório" : "Ver pessoas"}
           </Link>
         </>
       )}

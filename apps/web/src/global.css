@@ -42,3 +42,55 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+/* PDF dos relatórios (impressão do navegador): só o conteúdo, sem menu nem botões. */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  [data-sem-impressao],
+  .ant-btn,
+  .ant-segmented,
+  .ant-select,
+  .ant-picker,
+  .ant-input,
+  .ant-message {
+    display: none !important;
+  }
+
+  [data-impressao="conteudo"] {
+    padding: 0 !important;
+  }
+
+  :root,
+  :root[data-tema="escuro"] {
+    --cor-fundo: #fff;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  section,
+  li,
+  tr {
+    break-inside: avoid;
+  }
+
+  * {
+    box-shadow: none !important;
+  }
+}
+
+/* Só aparece no PDF (ex.: o período e os filtros escolhidos). */
+.so-impressao {
+  display: none;
+}
+
+@media print {
+  .so-impressao {
+    display: block;
+  }
+}

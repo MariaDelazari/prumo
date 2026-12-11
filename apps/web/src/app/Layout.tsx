@@ -47,10 +47,12 @@ export function Layout() {
   return (
     <div className={estilos.raiz}>
       {telaGrande ? (
-        <aside className={estilos.lateralFixa}>{lateral}</aside>
+        <aside className={estilos.lateralFixa} data-sem-impressao>
+          {lateral}
+        </aside>
       ) : (
         <>
-          <header className={estilos.topoCelular}>
+          <header className={estilos.topoCelular} data-sem-impressao>
             <Button
               type="text"
               icon={<MenuOutlined />}
@@ -76,7 +78,7 @@ export function Layout() {
         </>
       )}
 
-      <main className={estilos.conteudo}>
+      <main className={estilos.conteudo} data-impressao="conteudo">
         {/* Enquanto a tela carrega, o menu continua no lugar. */}
         <Suspense fallback={<Spin className={estilos.carregando} aria-label="Carregando" />}>
           <ConteudoLiberado />
