@@ -16,6 +16,36 @@ export interface TransacaoExtrato {
   /** Já entrou nesta conta numa importação anterior. */
   jaImportada: boolean;
   sugestao: SugestaoExtrato;
+  /** Categoria que uma regra sugere para criar o lançamento (ou null). */
+  categoriaSugerida: string | null;
+}
+
+/** Minúsculas e sem acentos: "Uber*Trip" e "uber" casam. */
+export const normalizarTexto = (texto: string) =>
+  texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+
+/** "Se a descrição contém X, a categoria é Y." */
+export const regraImportacaoSchema = z
+  .object({
+    texto: z
+      .string()
+      .trim()
+      .min(2, "Escreva ao menos 2 letras.")
+      .max(60)
+      .transform(normalizarTexto),
+    categoriaId: z.uuid("Selecione a categoria."),
+  })
+  .strict();
+export type RegraImportacaoInput = z.input<typeof regraImportacaoSchema>;
+
+export interface RegraImportacao {
+  id: string;
+  texto: string;
+  categoriaId: string;
 }
 
 export const ACOES_EXTRATO = ["criar", "vincular", "baixar", "ignorar"] as const;

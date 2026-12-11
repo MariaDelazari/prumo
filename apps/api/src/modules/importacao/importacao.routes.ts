@@ -1,6 +1,7 @@
 import { z } from "@prumo/shared";
 import express, { Router } from "express";
 import { contextoDa } from "../../shared/http/contexto.ts";
+import { idDaRota } from "../../shared/http/params.ts";
 import { umaVez } from "../idempotencia/idempotencia.service.ts";
 import * as importacao from "./importacao.service.ts";
 
@@ -23,6 +24,19 @@ export function importacaoRoutes(): Router {
       corpo: await importacao.confirmar(m, contexto, req.body),
     }));
     res.status(r.status).json(r.corpo);
+  });
+
+  router.get("/regras", async (_req, res) => {
+    res.json(await importacao.listarRegras());
+  });
+
+  router.post("/regras", async (req, res) => {
+    res.status(201).json(await importacao.salvarRegra(req.body));
+  });
+
+  router.delete("/regras/:id", async (req, res) => {
+    await importacao.excluirRegra(idDaRota(req));
+    res.status(204).end();
   });
 
   return router;

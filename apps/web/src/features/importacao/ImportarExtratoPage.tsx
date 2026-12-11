@@ -1,7 +1,7 @@
 import type { ResultadoImportacao, TransacaoExtrato } from "@prumo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { App, Button, Select, Table, Upload } from "antd";
-import { ArrowLeft, FileUp } from "lucide-react";
+import { ArrowLeft, FileUp, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
@@ -9,6 +9,8 @@ import { formatarData, formatarReais } from "../../lib/formatos.ts";
 import { api, ApiError } from "../../lib/http.ts";
 import { useCategorias } from "../categorias/api.ts";
 import { SeletorConta } from "../contas/SeletorConta.tsx";
+import { BotaoIcone } from "../../components/TabelaCadastro.tsx";
+import { RegrasImportacao } from "./regras.tsx";
 import estilos from "./ImportarExtratoPage.module.css";
 
 type Acao = "criar" | "vincular" | "baixar" | "ignorar";
@@ -36,6 +38,8 @@ async function lerExtrato(contaId: string, arquivo: File): Promise<TransacaoExtr
 /** Sugestão do sistema vira a escolha inicial; sem sugestão, criar um lançamento. */
 const escolhaInicial = (t: TransacaoExtrato): Escolha => ({
   acao: t.jaImportada ? "ignorar" : (t.sugestao?.tipo ?? "criar"),
+  // Uma regra pode já ter escolhido a categoria.
+  categoriaId: t.categoriaSugerida ?? undefined,
 });
 
 export function ImportarExtratoPage() {
@@ -45,6 +49,11 @@ export function ImportarExtratoPage() {
   const [lendo, setLendo] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [chave, setChave] = useState(() => crypto.randomUUID());
+  // Arquivo lido por último: ao criar uma regra, o extrato é lido de novo para ela valer.
+  const [ultimoArquivo, setUltimoArquivo] = useState<File | null>(null);
+  const [pedidoRegra, setPedidoRegra] = useState<{ texto: string; categoriaId?: string } | null>(
+    null,
+  );
   const { data: categorias } = useCategorias();
   const { message } = App.useApp();
   const navigate = useNavigate();
@@ -67,8 +76,23 @@ export function ImportarExtratoPage() {
     setLendo(true);
     try {
       const lidas = await lerExtrato(contaId, arquivo);
+      setUltimoArquivo(arquivo);
       setTransacoes(lidas);
-      setEscolhas(Object.fromEntries(lidas.map((t) => [t.idExterno, escolhaInicial(t)])));
+      // O que já foi escolhido à mão continua; o resto segue as sugestões (e as regras).
+      setEscolhas((antes) =>
+        Object.fromEntries(
+          lidas.map((t) => {
+            const nova = escolhaInicial(t);
+            const anterior = antes[t.idExterno];
+            return [
+              t.idExterno,
+              anterior
+                ? { ...anterior, categoriaId: anterior.categoriaId ?? nova.categoriaId }
+                : nova,
+            ];
+          }),
+        ),
+      );
       setChave(crypto.randomUUID());
     } catch (erro) {
       message.error((erro as Error).message);
@@ -156,6 +180,13 @@ export function ImportarExtratoPage() {
           </Upload>
         </div>
 
+        <RegrasImportacao
+          pedido={pedidoRegra}
+          aoMudar={() => {
+            if (ultimoArquivo) void ler(ultimoArquivo);
+          }}
+        />
+
         {transacoes && (
           <>
             <Table<TransacaoExtrato>
@@ -202,15 +233,31 @@ export function ImportarExtratoPage() {
                           ]}
                         />
                         {escolha.acao === "criar" && (
-                          <Select
-                            showSearch
-                            optionFilterProp="label"
-                            placeholder="Categoria"
-                            value={escolha.categoriaId}
-                            onChange={(categoriaId: string) => mudar({ categoriaId })}
-                            options={opcoesCategoria(t.valor < 0)}
-                            className={estilos.categoria}
-                          />
+                          <>
+                            <Select
+                              showSearch
+                              optionFilterProp="label"
+                              placeholder="Categoria"
+                              value={escolha.categoriaId}
+                              onChange={(categoriaId: string) => mudar({ categoriaId })}
+                              options={opcoesCategoria(t.valor < 0)}
+                              className={estilos.categoria}
+                            />
+                            {t.categoriaSugerida && escolha.categoriaId === t.categoriaSugerida ? (
+                              <span className={estilos.pelaRegra}>pela regra</span>
+                            ) : (
+                              <BotaoIcone
+                                dica="Criar regra com esta descrição"
+                                icone={<Wand2 aria-hidden />}
+                                onClick={() =>
+                                  setPedidoRegra({
+                                    texto: t.descricao.slice(0, 60),
+                                    categoriaId: escolha.categoriaId,
+                                  })
+                                }
+                              />
+                            )}
+                          </>
                         )}
                       </div>
                     );

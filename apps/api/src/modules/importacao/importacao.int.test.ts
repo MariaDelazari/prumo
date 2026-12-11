@@ -119,3 +119,43 @@ describe("importação de extrato (OFX)", () => {
     expect(vazio.status).toBe(422);
   });
 });
+
+describe("regras da importação", () => {
+  it("sugere a categoria pela descrição, só do lado certo, e a mais específica vence", async () => {
+    const mercado = await categoria("Padaria e mercado", "despesa");
+    const salario = await categoria("Salário da regra", "receita");
+    await api
+      .post("/api/importacao/regras")
+      .send({ texto: "padaria", categoriaId: mercado })
+      .expect(201);
+    await api
+      .post("/api/importacao/regras")
+      .send({ texto: "PIX", categoriaId: despesaId })
+      .expect(201);
+    await api
+      .post("/api/importacao/regras")
+      .send({ texto: "pix salário", categoriaId: salario })
+      .expect(201);
+
+    const transacoes = (await previa()).body as TransacaoExtrato[];
+    const por = (memo: string) => transacoes.find((t) => t.descricao === memo)?.categoriaSugerida;
+    expect(por("PADARIA")).toBe(mercado);
+    expect(por("CONTA DE LUZ")).toBeNull();
+    // "pix salario" (receita) vence "pix" (despesa), que nem serviria para uma entrada.
+    expect(por("PIX SALARIO")).toBe(salario);
+  });
+
+  it("o mesmo texto troca a categoria; dá para excluir; categoria de outra pessoa não vale", async () => {
+    await api.post("/api/importacao/regras").send({ texto: "Luz", categoriaId: despesaId });
+    const outra = await categoria("Casa da regra", "despesa");
+    await api.post("/api/importacao/regras").send({ texto: "luz", categoriaId: outra });
+    const regras = (await api.get("/api/importacao/regras")).body;
+    expect(regras).toEqual([{ id: expect.any(String), texto: "luz", categoriaId: outra }]);
+
+    expect((await api.delete(`/api/importacao/regras/${regras[0].id}`)).status).toBe(204);
+    const alheia = await api
+      .post("/api/importacao/regras")
+      .send({ texto: "agua", categoriaId: randomUUID() });
+    expect(alheia.status).toBe(422);
+  });
+});

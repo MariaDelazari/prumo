@@ -91,3 +91,84 @@
     width: 100%;
   }
 }
+
+/* Regras automáticas: lista e formulário para adicionar. */
+.regras {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 20px;
+  padding: 16px 18px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-fundo);
+}
+
+.regras header {
+  display: flex;
+  gap: 12px;
+}
+
+.regras header svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  color: #10b981;
+}
+
+.regras header p {
+  margin: 2px 0 0;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.regras ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.regras li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.regras li > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--cor-texto-secundario);
+}
+
+.regras li > span {
+  flex: 1;
+}
+
+.regras code {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--cor-superficie);
+  font-size: 12px;
+}
+
+.novaRegra {
+  row-gap: 8px;
+}
+
+.novaRegra :global(.ant-form-item) {
+  min-width: 200px;
+}
+
+.pelaRegra {
+  align-self: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--cor-suave-fundo);
+  color: var(--cor-suave-texto);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -6,6 +6,7 @@ import { env } from "../config/env.ts";
 import { Anexo } from "../modules/anexos/anexo.entity.ts";
 import { Auditoria } from "../modules/auditoria/auditoria.entity.ts";
 import { Sessao } from "../modules/auth/sessao.entity.ts";
+import { RegraImportacao } from "../modules/importacao/regra.entity.ts";
 import { DonoSubscriber } from "./dono.subscriber.ts";
 import { GrupoPermissao } from "../modules/usuarios/grupo.entity.ts";
 import { Usuario } from "../modules/auth/usuario.entity.ts";
@@ -57,6 +58,7 @@ export const dataSource = new DataSource({
     Anexo,
     Auditoria,
     Idempotencia,
+    RegraImportacao,
   ],
   subscribers: [DonoSubscriber],
   migrations: [path.join(import.meta.dirname, "migrations/*.{ts,js}")],

@@ -17,6 +17,7 @@ import { Fatura } from "../cartoes/fatura.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
 import { Conta } from "../contas/conta.entity.ts";
 import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
+import { RegraImportacao } from "../importacao/regra.entity.ts";
 import { Instituicao } from "../instituicoes/instituicao.entity.ts";
 import { Lancamento } from "../lancamentos/lancamento.entity.ts";
 import { Parcela } from "../lancamentos/parcela.entity.ts";
@@ -82,6 +83,7 @@ const TABELAS: {
     },
   },
   { nome: "orcamentos", entidade: Orcamento, refs: { categoriaId: "categorias" } },
+  { nome: "regrasImportacao", entidade: RegraImportacao, refs: { categoriaId: "categorias" } },
   { nome: "metas", entidade: Meta, refs: {} },
   { nome: "metaMovimentos", entidade: MovimentoMeta, refs: { metaId: "metas" } },
 ];

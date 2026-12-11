@@ -1,5 +1,9 @@
 import {
   type ConfirmarImportacaoInput,
+  normalizarTexto,
+  type RegraImportacao as RegraResposta,
+  type RegraImportacaoInput,
+  regraImportacaoSchema,
   confirmarImportacaoSchema,
   lancamentoSchema,
   pagamentoSai,
@@ -13,7 +17,10 @@ import type { Contexto } from "../../shared/http/contexto.ts";
 import * as contas from "../contas/contas.service.ts";
 import * as lancamentos from "../lancamentos/lancamentos.service.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
+import { dono } from "../../shared/dono.ts";
+import { Categoria } from "../categorias/categoria.entity.ts";
 import { lerOfx } from "./ofx.ts";
+import { RegraImportacao } from "./regra.entity.ts";
 
 const reais = (centavos: number) =>
   (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -52,11 +59,25 @@ export async function previsualizar(contaId: string, arquivo: Buffer): Promise<T
   ).filter((p) => !p.cartaoId);
   // Cada movimento ou parcela é sugerido para uma transação só.
   const usados = new Set<string>();
+  const regras = await regrasComTipo();
+  /** A primeira regra cujo texto está na descrição e cuja categoria é do lado certo. */
+  const categoriaDa = (descricao: string, saida: boolean) => {
+    const texto = normalizarTexto(descricao);
+    return (
+      regras.find((r) => texto.includes(r.texto) && (r.tipo === "despesa") === saida)
+        ?.categoriaId ?? null
+    );
+  };
 
   return transacoes.map((t) => {
     const saida = t.valor < 0;
     const valor = Math.abs(t.valor);
-    const base = { ...t, jaImportada: importadas.has(t.idExterno), sugestao: null };
+    const base = {
+      ...t,
+      jaImportada: importadas.has(t.idExterno),
+      sugestao: null,
+      categoriaSugerida: categoriaDa(t.descricao, saida),
+    };
     if (base.jaImportada) return base;
 
     const movimento = movimentos.find(
@@ -174,4 +195,44 @@ export async function confirmar(
     }
   }
   return resultado;
+}
+
+/** As regras com o tipo da categoria (despesa ou receita), as mais longas primeiro. */
+async function regrasComTipo() {
+  const regras = await dataSource.manager.find(RegraImportacao, {
+    where: { usuarioId: dono() },
+    relations: { categoria: true },
+  });
+  // "uber eats" vence "uber": o texto mais específico decide.
+  return regras
+    .map((r) => ({ texto: r.texto, categoriaId: r.categoriaId, tipo: r.categoria?.tipo }))
+    .sort((a, b) => b.texto.length - a.texto.length);
+}
+
+export async function listarRegras(): Promise<RegraResposta[]> {
+  const regras = await dataSource.manager.find(RegraImportacao, {
+    where: { usuarioId: dono() },
+    order: { texto: "ASC" },
+  });
+  return regras.map(({ id, texto, categoriaId }) => ({ id, texto, categoriaId }));
+}
+
+/** Cria ou troca a categoria de uma regra (o mesmo texto não se repete). */
+export async function salvarRegra(entrada: RegraImportacaoInput): Promise<RegraResposta> {
+  const { texto, categoriaId } = regraImportacaoSchema.parse(entrada);
+  const usuarioId = dono();
+  if (!(await dataSource.manager.existsBy(Categoria, { id: categoriaId, usuarioId }))) {
+    throw new AppError("Selecione uma categoria.", 422);
+  }
+  await dataSource.manager.upsert(RegraImportacao, { usuarioId, texto, categoriaId }, [
+    "usuarioId",
+    "texto",
+  ]);
+  const regra = await dataSource.manager.findOneByOrFail(RegraImportacao, { usuarioId, texto });
+  return { id: regra.id, texto: regra.texto, categoriaId: regra.categoriaId };
+}
+
+export async function excluirRegra(id: string): Promise<void> {
+  const { affected } = await dataSource.manager.delete(RegraImportacao, { id, usuarioId: dono() });
+  if (!affected) throw new AppError("Regra não encontrada.", 404);
 }
