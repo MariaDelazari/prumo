@@ -1,4 +1,4 @@
-import type { Meta, MetaInput, MovimentoMetaInput } from "@prumo/shared";
+import type { Meta, MetaInput, MovimentoMetaInput, UsuarioResumo } from "@prumo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../lib/http.ts";
 
@@ -45,6 +45,24 @@ export function useExcluirMovimentoMeta() {
   const onSuccess = useAtualizar();
   return useMutation({
     mutationFn: (id: string) => api<Meta>(`/metas/movimentos/${id}`, { method: "DELETE" }),
+    onSuccess,
+  });
+}
+
+/** Com quem dá para compartilhar uma caixinha (só quem é dono dela pergunta). */
+export function useUsuariosParaCompartilhar(ativo: boolean) {
+  return useQuery({
+    queryKey: [...CHAVE, "usuarios"],
+    queryFn: () => api<UsuarioResumo[]>("/metas/usuarios"),
+    enabled: ativo,
+  });
+}
+
+export function useCompartilharMeta() {
+  const onSuccess = useAtualizar();
+  return useMutation({
+    mutationFn: ({ id, usuarioIds }: { id: string; usuarioIds: string[] }) =>
+      api<Meta>(`/metas/${id}/participantes`, { method: "PUT", corpo: { usuarioIds } }),
     onSuccess,
   });
 }
