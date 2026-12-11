@@ -1,0 +1,227 @@
+/* Os dois relatórios lado a lado; em telas menores, um embaixo do outro. */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cabecalho h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.navegador {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.navegador svg {
+  width: 16px;
+  height: 16px;
+}
+
+.totais {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--cor-fundo);
+}
+
+.totais dt {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.totais dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.entrada {
+  color: #059669;
+}
+
+.saida {
+  color: #e11d48;
+}
+
+:global(html[data-tema="escuro"]) .entrada {
+  color: #34d399;
+}
+
+:global(html[data-tema="escuro"]) .saida {
+  color: #fb7185;
+}
+
+/* Um mês por linha: duas barras finas (receitas em cima, despesas embaixo) e o resultado. */
+.meses {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meses li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 110px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.meses li > span:last-child {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.nomeMes {
+  color: var(--cor-texto-secundario);
+  text-transform: capitalize;
+}
+
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.barras span {
+  height: 7px;
+  min-width: 2px;
+  border-radius: 999px;
+}
+
+.barraEntrada,
+.pontoEntrada {
+  background: #10b981;
+}
+
+.barraSaida,
+.pontoSaida {
+  background: #f43f5e;
+}
+
+.legenda {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.pontoEntrada,
+.pontoSaida {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border-radius: 999px;
+}
+
+.categorias {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categorias li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.categoria {
+  flex: 1;
+  min-width: 0;
+}
+
+.linhaCategoria {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.linhaCategoria span {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.linhaCategoria small {
+  margin-left: 6px;
+  color: var(--cor-texto-secundario);
+  font-weight: 500;
+}
+
+.trilho {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+}
+
+.trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #10b981;
+}
+
+@media (max-width: 480px) {
+  .cartao {
+    padding: 18px 16px;
+  }
+
+  .meses li {
+    grid-template-columns: 30px minmax(0, 1fr) 90px;
+  }
+}

@@ -1,4 +1,5 @@
 import {
+  BarChartOutlined,
   DashboardOutlined,
   LogoutOutlined,
   MenuOutlined,
@@ -19,6 +20,7 @@ const ITENS_MENU = [
   { key: "/", icon: <DashboardOutlined />, label: "Dashboard" },
   { key: "/lancamentos", icon: <SwapOutlined />, label: "Lançamentos" },
   { key: "/pessoas", icon: <TeamOutlined />, label: "Pessoas" },
+  { key: "/relatorios", icon: <BarChartOutlined />, label: "Relatórios" },
 ];
 
 const ITENS_RODAPE = [{ key: "/configuracoes", icon: <SettingOutlined />, label: "Configurações" }];
