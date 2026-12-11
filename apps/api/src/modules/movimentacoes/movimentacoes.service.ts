@@ -195,3 +195,35 @@ export async function saldosPorConta(): Promise<Map<string, number>> {
     .getRawMany<{ contaId: string; saldo: string }>();
   return new Map(linhas.map((l) => [l.contaId, lerBigint(l.saldo)]));
 }
+
+/** Identificadores do extrato já importados numa conta. */
+export async function idsExternos(manager: EntityManager, contaId: string, ids: string[]) {
+  if (ids.length === 0) return new Set<string>();
+  const linhas = await manager.find(Movimentacao, {
+    where: { contaId, idExterno: In(ids) },
+    select: { idExterno: true },
+  });
+  return new Set(linhas.map((m) => m.idExterno as string));
+}
+
+/**
+ * Movimentos da conta que podem ser a mesma transação do extrato: mesmo valor e direção,
+ * até 3 dias de diferença, ainda sem identificador do banco e não estornados.
+ */
+export async function candidatosDoExtrato(
+  manager: EntityManager,
+  contaId: string,
+  de: string,
+  ate: string,
+) {
+  return manager
+    .createQueryBuilder(Movimentacao, "m")
+    .where("m.conta_id = :contaId AND m.id_externo IS NULL AND m.anulada_em IS NULL", { contaId })
+    .andWhere("m.data BETWEEN (CAST(:de AS date) - 3) AND (CAST(:ate AS date) + 3)", { de, ate })
+    .getMany();
+}
+
+/** Marca o movimento como vindo do extrato (a transação não entra de novo). */
+export async function marcarDoExtrato(manager: EntityManager, id: string, idExterno: string) {
+  await manager.update(Movimentacao, { id }, { idExterno });
+}

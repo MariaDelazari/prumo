@@ -16,3 +16,4 @@ export * from "./relatorios.ts";
 export * from "./orcamentos.ts";
 export * from "./metas.ts";
 export * from "./anexos.ts";
+export * from "./importacao.ts";

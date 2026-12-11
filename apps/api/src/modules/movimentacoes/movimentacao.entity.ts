@@ -32,6 +32,11 @@ export type OrigemMovimentacao = (typeof ORIGENS_MOVIMENTACAO)[number];
  * Nunca é apagada: um estorno marca `anulada_em` e ela sai dos saldos, mas fica no histórico.
  */
 @Entity("movimentacoes")
+// Uma transação do extrato do banco (OFX) entra uma vez só em cada conta.
+@Index("uq_movimentacoes_id_externo", ["contaId", "idExterno"], {
+  unique: true,
+  where: `"id_externo" IS NOT NULL`,
+})
 @Check("ck_movimentacoes_direcao", `"direcao" IN ('entrada', 'saida')`)
 @Check(
   "ck_movimentacoes_origem",
@@ -122,6 +127,10 @@ export class Movimentacao {
 
   @Column({ type: "varchar", length: 500, nullable: true })
   motivoAnulacao: string | null;
+
+  /** Identificador da transação no extrato do banco (FITID do OFX), quando veio de lá. */
+  @Column({ type: "varchar", length: 255, nullable: true })
+  idExterno: string | null;
 
   @CreateDateColumn({ type: "timestamptz" })
   criadaEm: Date;
