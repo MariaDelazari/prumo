@@ -15,3 +15,4 @@ export * from "./cartoes.ts";
 export * from "./relatorios.ts";
 export * from "./orcamentos.ts";
 export * from "./metas.ts";
+export * from "./anexos.ts";

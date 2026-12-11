@@ -1,3 +1,5 @@
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -13,6 +15,8 @@ const ambienteDeTeste = {
   DB_NAME: "prumo_test",
   DB_USER: "prumo_test",
   DB_PASSWORD: "",
+  // Anexos dos testes numa pasta temporária, nunca na pasta de verdade.
+  ANEXOS_DIR: path.join(os.tmpdir(), "prumo-anexos-teste"),
 };
 Object.assign(process.env, ambienteDeTeste);
 

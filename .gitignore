@@ -8,6 +8,9 @@ coverage/
 .env.*
 !.env.example
 
+# Anexos enviados (ficam no servidor, com backup; nunca no Git)
+dados/
+
 # Playwright
 test-results/
 playwright-report/

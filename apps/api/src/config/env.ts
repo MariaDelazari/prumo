@@ -15,6 +15,9 @@ const schema = z.object({
   DB_NAME: z.string().min(1),
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string(),
+
+  /** Pasta onde ficam os anexos (fotos de recibo, PDFs). Em produção, um volume com backup. */
+  ANEXOS_DIR: z.string().min(1).default("dados/anexos"),
 });
 
 type Env = z.infer<typeof schema>;

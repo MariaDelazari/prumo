@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { env } from "./config/env.ts";
 import { dataSource } from "./database/data-source.ts";
 import { ajustesRoutes } from "./modules/ajustes/ajustes.routes.ts";
+import { anexosDoLancamentoRoutes, anexosRoutes } from "./modules/anexos/anexos.routes.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
 import { cartoesRoutes, faturasRoutes } from "./modules/cartoes/cartoes.routes.ts";
@@ -66,7 +67,9 @@ export function criarApp() {
   api.use("/formas-pagamento", formasPagamentoRoutes());
   api.use("/categorias", categoriasRoutes());
   api.use("/pessoas", pessoasRoutes());
+  api.use("/lancamentos/:id/anexos", anexosDoLancamentoRoutes());
   api.use("/lancamentos", lancamentosRoutes());
+  api.use("/anexos", anexosRoutes());
   api.use("/transferencias", transferenciasRoutes());
   api.use("/ajustes", ajustesRoutes());
   api.use("/recorrencias", recorrenciasRoutes());
