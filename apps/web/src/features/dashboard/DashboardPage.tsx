@@ -7,11 +7,12 @@ import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { useContas } from "../contas/api.ts";
 import { LancamentoRapido } from "../lancamentos/LancamentoRapido.tsx";
 import estilos from "./dashboard.module.css";
+import { CartoesResumo, GastosDoMes, MetasResumo, UltimosMeses } from "./Paineis.tsx";
 import { ProximosVencimentos } from "./ProximosVencimentos.tsx";
 import { ResumoMes } from "./ResumoMes.tsx";
 import { ResumoSaldo } from "./ResumoSaldo.tsx";
 
-/** Visão geral: saldo das contas, o mês e o que vence logo. */
+/** Visão geral: saldo, o mês, o que vence logo, gastos, tendência, cartões e metas. */
 export function DashboardPage() {
   const { data: contas, isPending } = useContas();
   const navigate = useNavigate();
@@ -40,6 +41,10 @@ export function DashboardPage() {
           <div className={estilos.grade}>
             <ResumoMes />
             <ProximosVencimentos />
+            <GastosDoMes />
+            <UltimosMeses />
+            <CartoesResumo />
+            <MetasResumo />
           </div>
         </>
       ) : (
