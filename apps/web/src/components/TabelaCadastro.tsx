@@ -1,6 +1,16 @@
 import { PlusOutlined } from "@ant-design/icons";
-import { App, Button, Empty, Input, Result, Switch, Table, type TableColumnsType } from "antd";
-import { Pencil, Search } from "lucide-react";
+import {
+  App,
+  Button,
+  Empty,
+  Input,
+  Result,
+  Switch,
+  Table,
+  type TableColumnsType,
+  Tooltip,
+} from "antd";
+import { Pencil, Search, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { usePodeEditarAqui } from "../features/auth/permissoes.ts";
 import estilos from "./TabelaCadastro.module.css";
@@ -168,12 +178,91 @@ export function EtiquetaTabela({ icone, children }: { icone?: ReactNode; childre
   );
 }
 
-/** Colunas "Ativa" (chave) e "Ações" (Editar), iguais em todas as listagens. */
+/** Botão só de ícone, com a dica ao passar o mouse (e o nome para leitores de tela). */
+export function BotaoIcone(props: {
+  dica: string;
+  icone: ReactNode;
+  onClick: () => void;
+  perigo?: boolean;
+}) {
+  return (
+    <Tooltip title={props.dica}>
+      <Button
+        type="text"
+        aria-label={props.dica}
+        icon={props.icone}
+        danger={props.perigo}
+        className={estilos.botaoIcone}
+        onClick={props.onClick}
+      />
+    </Tooltip>
+  );
+}
+
+interface Exclusao<T> {
+  /** Nome que aparece na confirmação: "Excluir Nubank?". */
+  nome: (item: T) => string;
+  excluir: (item: T) => Promise<unknown>;
+}
+
+/** Editar e excluir (e os extras) de uma linha, só com ícones. */
+function AcoesLinha<T>(props: {
+  item: T;
+  aoEditar: (item: T) => void;
+  extras?: (item: T) => ReactNode;
+  exclusao?: Exclusao<T>;
+}) {
+  const { item, aoEditar, extras, exclusao } = props;
+  const editavel = usePodeEditarAqui();
+  const { modal, message } = App.useApp();
+
+  function confirmarExclusao() {
+    if (!exclusao) return;
+    modal.confirm({
+      title: `Excluir ${exclusao.nome(item)}?`,
+      // O banco recusa excluir o que está em uso; aí a saída é desativar.
+      content:
+        "Só dá para excluir o que não está em uso. Se já tiver lançamentos ou outros cadastros ligados, desative em vez de excluir.",
+      okText: "Excluir",
+      okButtonProps: { danger: true },
+      cancelText: "Cancelar",
+      onOk: () =>
+        exclusao.excluir(item).then(
+          () => message.success("Excluído."),
+          (erro: Error) => message.error(erro.message),
+        ),
+    });
+  }
+
+  return (
+    // O clique nos botões não abre o cadastro.
+    <span className={estilos.acoes} onClick={(e) => e.stopPropagation()}>
+      {editavel && extras?.(item)}
+      <BotaoIcone
+        dica={editavel ? "Editar" : "Ver"}
+        icone={<Pencil aria-hidden />}
+        onClick={() => aoEditar(item)}
+      />
+      {editavel && exclusao && (
+        <BotaoIcone
+          dica="Excluir"
+          icone={<Trash2 aria-hidden />}
+          perigo
+          onClick={confirmarExclusao}
+        />
+      )}
+    </span>
+  );
+}
+
+/** Colunas "Ativa" (chave) e "Ações" (ícones de editar e excluir), iguais em todas as listagens. */
 export function colunasSituacao<T extends { ativa: boolean }>(acoes: {
   aoEditar: (item: T) => void;
   aoAlternarAtiva: (item: T, ativa: boolean) => void;
-  /** Botões antes do Editar, ex.: "Ajustar saldo" nas contas. */
+  /** Botões de ícone antes do Editar, ex.: "Ajustar saldo" nas contas (use BotaoIcone). */
   extras?: (item: T) => ReactNode;
+  /** Sem ela, a linha não tem lixeira (ex.: usuários não são excluídos). */
+  exclusao?: Exclusao<T>;
 }): TableColumnsType<T> {
   return [
     {
@@ -196,20 +285,16 @@ export function colunasSituacao<T extends { ativa: boolean }>(acoes: {
     {
       title: "Ações",
       key: "acoes",
-      align: "center",
-      width: acoes.extras ? undefined : 120,
+      align: "right",
+      width: 140,
       responsive: ["sm"],
       render: (_, item) => (
-        // O clique nos botões não abre o cadastro.
-        <span className={estilos.acoes} onClick={(e) => e.stopPropagation()}>
-          {acoes.extras?.(item)}
-          <Button
-            icon={<Pencil className={estilos.lapis} aria-hidden />}
-            onClick={() => acoes.aoEditar(item)}
-          >
-            Editar
-          </Button>
-        </span>
+        <AcoesLinha
+          item={item}
+          aoEditar={acoes.aoEditar}
+          extras={acoes.extras}
+          exclusao={acoes.exclusao}
+        />
       ),
     },
   ];

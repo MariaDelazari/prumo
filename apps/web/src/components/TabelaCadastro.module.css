@@ -62,12 +62,12 @@
 
 .acoes {
   display: inline-flex;
-  gap: 8px;
+  gap: 2px;
 }
 
-.lapis {
-  width: 14px;
-  height: 14px;
+.botaoIcone svg {
+  width: 17px;
+  height: 17px;
 }
 
 .inativa {

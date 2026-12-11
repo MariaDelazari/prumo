@@ -73,7 +73,9 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
 
   const codigo = codigoDoErro(err);
   if (codigo && ERROS_DO_BANCO[codigo]) {
-    const { status, mensagem } = ERROS_DO_BANCO[codigo];
+    // Excluir algo ainda usado (ex.: conta com lançamentos): a saída é desativar.
+    const emUso = codigo === "23503" && req.method === "DELETE" ? "23001" : codigo;
+    const { status, mensagem } = ERROS_DO_BANCO[emUso] ?? ERROS_DO_BANCO[codigo];
     logger.warn({ err, requestId: id }, "Violação de restrição do banco");
     return responder(status, { mensagem });
   }

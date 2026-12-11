@@ -12,7 +12,7 @@ import {
   useAvisosSituacao,
 } from "../../components/TabelaCadastro.tsx";
 import { formatarDocumento, formatarTelefone } from "../../lib/formatos.ts";
-import { usePessoas, useSalvarPessoa } from "./api.ts";
+import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
 import { GRUPOS_PESSOAS, type GrupoPessoas, grupoPessoas } from "./grupos.ts";
 import estilos from "./PessoasPage.module.css";
 import { OPCOES_RELACIONAMENTO } from "./relacionamentos.tsx";
@@ -36,6 +36,7 @@ function doGrupo(pessoa: Pessoa, grupo: GrupoPessoas): boolean {
 export function PessoasPage() {
   const { data: pessoas, isError, refetch } = usePessoas();
   const salvar = useSalvarPessoa();
+  const excluir = useExcluirPessoa();
   const avisos = useAvisosSituacao();
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
@@ -114,6 +115,10 @@ export function PessoasPage() {
             ),
           },
           ...colunasSituacao<Pessoa>({
+            exclusao: {
+              nome: (pessoa) => pessoa.nome,
+              excluir: (pessoa) => excluir.mutateAsync(pessoa.id),
+            },
             aoEditar: (pessoa) => abrir(pessoa.id),
             aoAlternarAtiva: ({ id, ...dados }, ativa) =>
               salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),

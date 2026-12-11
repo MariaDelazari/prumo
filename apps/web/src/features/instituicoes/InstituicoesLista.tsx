@@ -10,7 +10,7 @@ import {
   useAvisosSituacao,
 } from "../../components/TabelaCadastro.tsx";
 import { useContas } from "../contas/api.ts";
-import { useInstituicoes, useSalvarInstituicao } from "./api.ts";
+import { useExcluirInstituicao, useInstituicoes, useSalvarInstituicao } from "./api.ts";
 import estilos from "./InstituicoesLista.module.css";
 
 const LISTA = "/configuracoes/instituicoes";
@@ -19,6 +19,7 @@ export function InstituicoesLista() {
   const { data: instituicoes, isError, refetch } = useInstituicoes();
   const { data: contas = [] } = useContas();
   const salvar = useSalvarInstituicao();
+  const excluir = useExcluirInstituicao();
   const avisos = useAvisosSituacao();
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
@@ -58,6 +59,10 @@ export function InstituicoesLista() {
           render: (_, instituicao) => quantasContas(instituicao),
         },
         ...colunasSituacao<Instituicao>({
+          exclusao: {
+            nome: (instituicao) => instituicao.nome,
+            excluir: (instituicao) => excluir.mutateAsync(instituicao.id),
+          },
           aoEditar: (instituicao) => navigate(`${LISTA}/${instituicao.id}`),
           aoAlternarAtiva: ({ id, ...dados }, ativa) =>
             salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),

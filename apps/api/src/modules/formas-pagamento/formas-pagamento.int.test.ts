@@ -125,3 +125,12 @@ describe("formas de pagamento", () => {
     expect(res.body.mensagem).toMatch(/em uso/);
   });
 });
+
+describe("excluir o que está em uso", () => {
+  it("conta usada por uma forma de pagamento não sai: a mensagem pede para desativar", async () => {
+    await criar(pix()).expect(201);
+    const res = await api.delete(`/api/contas/${contaId}`);
+    expect(res.status).toBe(409);
+    expect(res.body.mensagem).toMatch(/em uso.*Desative/);
+  });
+});

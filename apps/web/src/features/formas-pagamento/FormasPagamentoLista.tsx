@@ -15,7 +15,7 @@ import {
   useAvisosSituacao,
 } from "../../components/TabelaCadastro.tsx";
 import { useContas } from "../contas/api.ts";
-import { useFormasPagamento, useSalvarFormaPagamento } from "./api.ts";
+import { useExcluirFormaPagamento, useFormasPagamento, useSalvarFormaPagamento } from "./api.ts";
 import estilos from "./FormasPagamentoLista.module.css";
 import { ICONES_FORMA_PAGAMENTO } from "./tipos.tsx";
 
@@ -43,6 +43,7 @@ export function FormasPagamentoLista() {
   const { data: formas, isError, refetch } = useFormasPagamento();
   const { data: contas = [] } = useContas();
   const salvar = useSalvarFormaPagamento();
+  const excluir = useExcluirFormaPagamento();
   const avisos = useAvisosSituacao();
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
@@ -110,6 +111,10 @@ export function FormasPagamentoLista() {
           render: (_, forma) => contas.find((c) => c.id === forma.contaId)?.nome,
         },
         ...colunasSituacao<FormaPagamento>({
+          exclusao: {
+            nome: (forma) => forma.nome,
+            excluir: (forma) => excluir.mutateAsync(forma.id),
+          },
           aoEditar: (forma) => navigate(`${LISTA}/${forma.id}`),
           aoAlternarAtiva: ({ id, ...dados }, ativa) =>
             salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),

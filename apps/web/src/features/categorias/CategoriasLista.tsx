@@ -8,7 +8,7 @@ import {
   TabelaCadastro,
   useAvisosSituacao,
 } from "../../components/TabelaCadastro.tsx";
-import { useCategorias, useSalvarCategoria } from "./api.ts";
+import { useCategorias, useExcluirCategoria, useSalvarCategoria } from "./api.ts";
 import estilos from "./CategoriasLista.module.css";
 import { IconeCategoriaVisual } from "./visual.tsx";
 
@@ -17,6 +17,7 @@ const LISTA = "/configuracoes/categorias";
 export function CategoriasLista() {
   const { data: categorias, isError, refetch } = useCategorias();
   const salvar = useSalvarCategoria();
+  const excluir = useExcluirCategoria();
   const avisos = useAvisosSituacao();
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
@@ -73,6 +74,10 @@ export function CategoriasLista() {
           render: (_, categoria) => subcategorias(categoria) || "Nenhuma",
         },
         ...colunasSituacao<Categoria>({
+          exclusao: {
+            nome: (categoria) => categoria.nome,
+            excluir: (categoria) => excluir.mutateAsync(categoria.id),
+          },
           aoEditar: (categoria) => navigate(`${LISTA}/${categoria.id}`),
           aoAlternarAtiva: ({ id, ...dados }, ativa) =>
             salvar.mutate({ id, dados: { ...dados, ativa } }, avisos(ativa)),
