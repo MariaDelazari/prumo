@@ -1,4 +1,4 @@
-import { centavosSchema, dataSchema } from "./dinheiro.ts";
+import { centavosSchema, dataRealizadaSchema, dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
 const justificativa = z.string().trim().min(3, "Explique o motivo do ajuste.").max(500);
@@ -10,7 +10,7 @@ const justificativa = z.string().trim().min(3, "Explique o motivo do ajuste.").m
 export const ajusteSchema = z
   .object({
     contaId: z.uuid("Selecione a conta."),
-    data: dataSchema,
+    data: dataRealizadaSchema,
     /** Saldo que o banco mostra nessa data, em centavos. Pode ser negativo. */
     saldoReal: centavosSchema,
     justificativa,

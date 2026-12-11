@@ -1,4 +1,4 @@
-import { centavosSchema, dataSchema } from "./dinheiro.ts";
+import { centavosSchema, dataRealizadaSchema, dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
 const descricao = z
@@ -13,7 +13,7 @@ export const transferenciaSchema = z
   .object({
     contaOrigemId: z.uuid("Selecione a conta de onde sai."),
     contaDestinoId: z.uuid("Selecione a conta para onde vai."),
-    data: dataSchema,
+    data: dataRealizadaSchema,
     valor: centavosSchema.min(1, "O valor precisa ser maior que zero."),
     descricao,
   })

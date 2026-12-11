@@ -1,4 +1,4 @@
-import { centavosSchema, dataSchema } from "./dinheiro.ts";
+import { centavosSchema, dataRealizadaSchema, dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
 /**
@@ -25,7 +25,7 @@ export interface Cartao {
 export const pagamentoFaturaSchema = z
   .object({
     contaId: z.uuid("Selecione a conta."),
-    data: dataSchema,
+    data: dataRealizadaSchema,
     valor: centavosSchema.min(1, "O valor precisa ser maior que zero."),
   })
   .strict();

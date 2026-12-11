@@ -63,7 +63,7 @@ const receber = (parcelaId: string, valor: number) =>
   enviar(`/api/lancamentos/parcelas/${parcelaId}/baixas`, {
     contaId,
     formaPagamentoId: null,
-    data: "2027-01-05",
+    data: "2026-12-10",
     valor,
   });
 

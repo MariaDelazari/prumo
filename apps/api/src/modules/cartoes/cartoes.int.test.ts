@@ -68,7 +68,7 @@ const comprar = (valores: number[], dados: object = {}) =>
 const faturas = async () => (await api.get(`/api/faturas?cartaoId=${cartaoId}`)).body;
 const saldo = async () => (await api.get("/api/contas")).body[0].saldoAtual;
 const pagar = (faturaId: string, valor: number) =>
-  enviar(`/api/faturas/${faturaId}/pagamentos`, { contaId, data: "2026-12-15", valor });
+  enviar(`/api/faturas/${faturaId}/pagamentos`, { contaId, data: "2026-12-10", valor });
 
 describe("cartões e faturas", () => {
   it("cadastra com o limite todo disponível", async () => {
@@ -109,7 +109,7 @@ describe("cartões e faturas", () => {
     const res = await enviar(`/api/lancamentos/parcelas/${body.parcelas[0].id}/baixas`, {
       contaId,
       formaPagamentoId: null,
-      data: "2026-12-15",
+      data: "2026-12-10",
       valor: 10000,
     });
     expect(res.status).toBe(422);
@@ -171,7 +171,7 @@ describe("cartões e faturas", () => {
     expect(
       (
         await comprar([1000], {
-          pagamento: { contaId, formaPagamentoId: null, data: "2026-12-20" },
+          pagamento: { contaId, formaPagamentoId: null, data: "2026-12-10" },
         })
       ).status,
     ).toBe(400);

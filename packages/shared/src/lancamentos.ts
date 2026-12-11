@@ -1,4 +1,4 @@
-import { centavosSchema, dataSchema } from "./dinheiro.ts";
+import { centavosSchema, dataRealizadaSchema, dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
 /**
@@ -101,7 +101,7 @@ export const baixaSchema = z
   .object({
     contaId: z.uuid("Selecione a conta."),
     formaPagamentoId: z.uuid().nullable(),
-    data: dataSchema,
+    data: dataRealizadaSchema,
     valor: valorPositivo,
   })
   .strict();

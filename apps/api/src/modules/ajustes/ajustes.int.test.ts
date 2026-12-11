@@ -60,9 +60,9 @@ describe("ajustes", () => {
   });
 
   it("calcula pelo saldo na data, não pelo de hoje", async () => {
-    await ajustar({ data: "2026-12-20", saldoReal: 9000 });
+    await ajustar({ data: "2026-12-10", saldoReal: 9000 });
     expect(await saldoEm("2026-12-05")).toBe(10000);
-    expect(await saldoEm("2026-12-20")).toBe(9000);
+    expect(await saldoEm("2026-12-10")).toBe(9000);
 
     // Ajuste no dia 05 compara com o saldo daquele dia (10.000), não com o de hoje.
     expect((await ajustar({ data: "2026-12-05", saldoReal: 10500 })).body).toMatchObject({

@@ -113,10 +113,10 @@ describe("transferências", () => {
   });
 
   it("lista por período e registra no histórico", async () => {
+    await transferir({ data: "2026-12-05" });
     await transferir({ data: "2026-12-10" });
-    await transferir({ data: "2027-01-05" });
-    const dezembro = await api.get("/api/transferencias?de=2026-12-01&ate=2026-12-31");
-    expect(dezembro.body).toHaveLength(1);
+    const ateDia5 = await api.get("/api/transferencias?de=2026-12-01&ate=2026-12-05");
+    expect(ateDia5.body).toHaveLength(1);
 
     const [{ total }] = await dataSource.query(
       "SELECT COUNT(*)::int AS total FROM auditoria WHERE entidade = $1",

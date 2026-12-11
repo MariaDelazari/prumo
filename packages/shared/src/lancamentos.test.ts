@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { gerarParcelas, lancamentoSchema, situacaoParcela, somarMeses } from "./lancamentos.ts";
+import { hojeNoBrasil } from "./dinheiro.ts";
+import {
+  baixaSchema,
+  gerarParcelas,
+  lancamentoSchema,
+  situacaoParcela,
+  somarMeses,
+} from "./lancamentos.ts";
 
 describe("somarMeses", () => {
   it("mantém o dia e usa o último dia de meses curtos", () => {
@@ -60,5 +67,24 @@ describe("lancamentoSchema", () => {
       });
       expect(r.success).toBe(false);
     }
+  });
+});
+
+describe("data de pagamento", () => {
+  const amanha = new Date(Date.now() + 86_400_000).toLocaleDateString("sv-SE", {
+    timeZone: "America/Sao_Paulo",
+  });
+  const baixa = (data: string) =>
+    baixaSchema.safeParse({
+      contaId: "0193b8a0-0000-7000-8000-000000000000",
+      formaPagamentoId: null,
+      data,
+      valor: 100,
+    }).success;
+
+  it("aceita hoje e datas passadas, recusa data futura", () => {
+    expect(baixa(hojeNoBrasil())).toBe(true);
+    expect(baixa("2026-01-10")).toBe(true);
+    expect(baixa(amanha)).toBe(false);
   });
 });

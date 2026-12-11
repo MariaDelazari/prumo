@@ -11,3 +11,16 @@ export const centavosSchema = z
 
 /** Data de calendário, sem horário nem fuso: "2026-12-09". */
 export const dataSchema = z.iso.date("Informe uma data válida.");
+
+/** Hoje (AAAA-MM-DD) no horário de Brasília, qualquer que seja o fuso da máquina. */
+export const hojeNoBrasil = () =>
+  new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+
+/**
+ * Data de dinheiro que já mexeu na conta (pagamento, transferência, ajuste): não pode ser
+ * futura. Conta agendada fica em aberto até ser paga; senão o saldo de hoje já cairia.
+ */
+export const dataRealizadaSchema = dataSchema.refine(
+  (data) => data <= hojeNoBrasil(),
+  "A data não pode ser depois de hoje. Para agendar, deixe em aberto.",
+);
