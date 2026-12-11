@@ -63,4 +63,26 @@ describe("avisos", () => {
   it("sem nada pendente, nenhum aviso", async () => {
     expect((await api.get("/api/avisos")).body).toEqual([]);
   });
+
+  it("avisa quando o dinheiro da carteira fica negativo", async () => {
+    const conta = await api.post("/api/contas").send({
+      nome: "Carteira",
+      tipo: "carteira",
+      instituicaoId: null,
+      saldoInicial: 1000,
+      dataSaldoInicial: "2026-12-01",
+      ativa: true,
+    });
+    await api
+      .post("/api/ajustes")
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        contaId: conta.body.id,
+        data: "2026-12-05",
+        saldoReal: -500,
+        justificativa: "Teste do aviso",
+      });
+    const { body } = await api.get("/api/avisos");
+    expect(body.map((a: { titulo: string }) => a.titulo)).toContain("Carteira está negativa");
+  });
 });

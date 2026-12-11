@@ -1,6 +1,7 @@
 import { type Aviso, faltaNaFatura, pagamentoSai } from "@prumo/shared";
 import * as faturas from "../cartoes/faturas.service.ts";
 import * as categorias from "../categorias/categorias.service.ts";
+import * as contas from "../contas/contas.service.ts";
 import * as lancamentos from "../lancamentos/lancamentos.service.ts";
 import * as orcamentos from "../orcamentos/orcamentos.service.ts";
 import { hoje } from "../../shared/datas.ts";
@@ -65,6 +66,19 @@ export async function listar(): Promise<Aviso[]> {
         : `Fatura ${f.vencimento === dia ? "vence hoje" : `vence em ${dataBr(f.vencimento)}`}`,
       detalhe: `Falta pagar ${reais(faltaNaFatura(f))}`,
       link: `/lancamentos/faturas/${f.id}`,
+    });
+  }
+
+  // Dinheiro em espécie não fica negativo: falta lançar algo, ou algo foi lançado na conta errada.
+  // Conta de banco pode ficar (cheque especial), então não entra aqui.
+  for (const conta of await contas.listar()) {
+    if (conta.tipo !== "carteira" || !conta.ativa || conta.saldoAtual >= 0) continue;
+    avisos.push({
+      id: `negativa-${conta.id}`,
+      gravidade: "alerta",
+      titulo: `${conta.nome} está negativa`,
+      detalhe: `Saldo de ${reais(conta.saldoAtual)}. Confira os lançamentos ou faça um ajuste.`,
+      link: `/lancamentos?filtro=todos`,
     });
   }
 
