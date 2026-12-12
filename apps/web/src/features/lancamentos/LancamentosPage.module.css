@@ -202,6 +202,8 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   line-height: 1.2;
+  /* O sinal de menos não se separa do valor. */
+  white-space: nowrap;
 }
 
 .cartaoResumo.calmo strong {
@@ -312,4 +314,12 @@
     width: 16px;
     height: 16px;
   }
+}
+
+/* Pagar e o menu "⋯" (editar, cancelar) lado a lado. */
+.acoesLinha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
 }

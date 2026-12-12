@@ -12,7 +12,7 @@ import {
   somarMeses,
   type Transferencia,
 } from "@prumo/shared";
-import { Button, Dropdown, Grid, Select } from "antd";
+import { App, Button, Dropdown, Grid, Select } from "antd";
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -24,7 +24,10 @@ import {
   ChevronLeft,
   ChevronRight,
   FileUp,
+  MoreHorizontal,
+  Pencil,
   Scale,
+  XCircle,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -49,7 +52,10 @@ import { useAjustes } from "../ajustes/api.ts";
 import { useRecorrencias } from "../recorrencias/api.ts";
 import { quandoRepete, situacaoRecorrencia } from "../recorrencias/descricao.ts";
 import { useTransferencias } from "../transferencias/api.ts";
-import { useEmprestimosFeitos, useParcelas } from "./api.ts";
+import type { Lancamento } from "@prumo/shared";
+import { api } from "../../lib/http.ts";
+import { useCancelarLancamento, useEmprestimosFeitos, useParcelas } from "./api.ts";
+import { JanelaMotivo } from "./JanelaMotivo.tsx";
 import { type AlvoBaixa, JanelaBaixa } from "./JanelaBaixa.tsx";
 import estilos from "./LancamentosPage.module.css";
 import {
@@ -226,6 +232,9 @@ export function LancamentosPage() {
   const [busca, setBusca] = useState(() => parametros.get("busca") ?? "");
   const [alvo, setAlvo] = useState<AlvoBaixa | null>(null);
   const [alvoFatura, setAlvoFatura] = useState<AlvoFatura | null>(null);
+  const [cancelando, setCancelando] = useState<{ id: string; parcelas: number } | null>(null);
+  const cancelar = useCancelarLancamento();
+  const { message } = App.useApp();
   const dia = hoje();
   // No celular a data vai para baixo da descrição, para a tabela caber sem rolar.
   const celular = !Grid.useBreakpoint().sm;
@@ -394,6 +403,16 @@ export function LancamentosPage() {
     },
   ].filter((item) => !!item);
   const podePagar = pode("lancamentos", "pagar");
+  const podeEditar = pode("lancamentos", "editar");
+  const podeCancelar = pode("lancamentos", "cancelar");
+
+  /** Editar e cancelar no menu "⋯" da linha (cancelar só sem nada pago). */
+  const menuDa = (l: Extract<Linha, { tipo: "parcela" }>) => [
+    ...(podeEditar ? [{ key: "editar", label: "Editar", icon: <Pencil aria-hidden /> }] : []),
+    ...(podeCancelar && l.situacao !== "cancelada" && l.valorPago === 0
+      ? [{ key: "cancelar", label: "Cancelar", icon: <XCircle aria-hidden />, danger: true }]
+      : []),
+  ];
 
   return (
     <>
@@ -646,53 +665,105 @@ export function LancamentosPage() {
             title: "Ações",
             key: "acoes",
             responsive: ["sm"],
-            align: "center",
-            width: 120,
-            render: (_, l) =>
-              !podePagar
-                ? null
-                : l.tipo === "fatura"
-                  ? faltaNaFatura(l) > 0 && (
-                      <Button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setAlvoFatura({
-                            faturaId: l.id,
-                            titulo: titulo(l),
-                            falta: faltaNaFatura(l),
-                            contaId: cartaoDe(l.cartaoId)?.contaId ?? null,
-                          });
-                        }}
-                      >
-                        Pagar
-                      </Button>
-                    )
-                  : ehParcela(l) &&
-                    emAberto(l) && (
-                      <Button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setAlvo({
-                            parcelaId: l.id,
-                            natureza: l.natureza,
-                            titulo:
-                              l.totalParcelas > 1
-                                ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
-                                : l.descricao,
-                            falta: falta(l),
-                          });
-                        }}
-                      >
-                        {acaoBaixa(l.natureza)}
-                      </Button>
-                    ),
+            align: "right",
+            width: 150,
+            render: (_, l) => (
+              // O clique nos botões não abre a linha.
+              <span className={estilos.acoesLinha} onClick={(e) => e.stopPropagation()}>
+                {botaoPagar(l)}
+                {l.tipo === "parcela" && menuDa(l).length > 0 && (
+                  <Dropdown
+                    trigger={["click"]}
+                    menu={{
+                      items: menuDa(l),
+                      onClick: ({ key }) =>
+                        key === "editar"
+                          ? navigate(`/lancamentos/${l.lancamentoId}`)
+                          : setCancelando({ id: l.lancamentoId, parcelas: l.totalParcelas }),
+                    }}
+                  >
+                    <Button
+                      type="text"
+                      icon={<MoreHorizontal aria-hidden />}
+                      aria-label="Mais ações"
+                    />
+                  </Dropdown>
+                )}
+              </span>
+            ),
           },
         ]}
       />
       <JanelaBaixa alvo={alvo} aoFechar={() => setAlvo(null)} />
       <JanelaPagarFatura alvo={alvoFatura} aoFechar={() => setAlvoFatura(null)} />
+      <JanelaMotivo
+        pedido={
+          cancelando && {
+            titulo: "Cancelar lançamento",
+            explicacao:
+              cancelando.parcelas > 1
+                ? `Cancela o lançamento inteiro, com as ${cancelando.parcelas} parcelas. Sai das listas, mas continua no histórico com o motivo.`
+                : "O lançamento sai das listas, mas continua no histórico com o motivo.",
+            botao: "Cancelar lançamento",
+          }
+        }
+        aoConfirmar={async (motivo, chave) => {
+          if (!cancelando) return;
+          try {
+            // A versão vem na hora: cancela o que está gravado agora, não o da lista.
+            const { versao } = await api<Lancamento>(`/lancamentos/${cancelando.id}`);
+            await cancelar.mutateAsync({ chave, id: cancelando.id, motivo, versao });
+            message.success("Lançamento cancelado.");
+          } catch (erro) {
+            message.error((erro as Error).message);
+            throw erro;
+          }
+        }}
+        aoFechar={() => setCancelando(null)}
+      />
     </>
   );
+
+  /** Pagar (ou receber) o que está em aberto; fatura paga-se pela fatura. */
+  function botaoPagar(l: Linha) {
+    return !podePagar
+      ? null
+      : l.tipo === "fatura"
+        ? faltaNaFatura(l) > 0 && (
+            <Button
+              onClick={(e) => {
+                e.stopPropagation();
+                setAlvoFatura({
+                  faturaId: l.id,
+                  titulo: titulo(l),
+                  falta: faltaNaFatura(l),
+                  contaId: cartaoDe(l.cartaoId)?.contaId ?? null,
+                });
+              }}
+            >
+              Pagar
+            </Button>
+          )
+        : ehParcela(l) &&
+          emAberto(l) && (
+            <Button
+              onClick={(e) => {
+                e.stopPropagation();
+                setAlvo({
+                  parcelaId: l.id,
+                  natureza: l.natureza,
+                  titulo:
+                    l.totalParcelas > 1
+                      ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
+                      : l.descricao,
+                  falta: falta(l),
+                });
+              }}
+            >
+              {acaoBaixa(l.natureza)}
+            </Button>
+          );
+  }
 }
 
 type Mudanca = { filtro?: Aba; situacao?: Situacao; tipo?: Tipo };
