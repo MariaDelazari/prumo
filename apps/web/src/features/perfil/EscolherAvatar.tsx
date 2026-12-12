@@ -78,8 +78,12 @@ async function exportar(r: Recorte): Promise<Blob> {
   throw new ApiError(413, "Não deu para deixar a foto leve o bastante. Tente outra imagem.");
 }
 
-async function enviarFoto(blob: Blob): Promise<{ usuario: UsuarioSessao }> {
-  const resposta = await fetch("/api/auth/foto", {
+/** Manda a imagem crua (foto ou capa) e devolve o usuário atualizado. */
+export async function enviarImagem(
+  caminho: "/api/auth/foto" | "/api/auth/capa/imagem",
+  blob: Blob,
+): Promise<{ usuario: UsuarioSessao }> {
+  const resposta = await fetch(caminho, {
     method: "PUT",
     headers: { "Content-Type": blob.type },
     body: blob,
@@ -91,7 +95,7 @@ async function enviarFoto(blob: Blob): Promise<{ usuario: UsuarioSessao }> {
     mensagem?: string;
   } | null;
   if (!resposta.ok || !dados?.usuario) {
-    throw new ApiError(resposta.status, dados?.mensagem ?? "Não foi possível enviar a foto.");
+    throw new ApiError(resposta.status, dados?.mensagem ?? "Não foi possível enviar a imagem.");
   }
   return { usuario: dados.usuario };
 }
@@ -121,7 +125,7 @@ export function EscolherAvatar(props: { usuario: UsuarioSessao; aoFechar: () => 
     mutationFn: async (): Promise<{ usuario: UsuarioSessao }> => {
       if (aba === "foto") {
         if (!recorte) throw new ApiError(400, "Escolha uma imagem primeiro.");
-        return enviarFoto(await exportar(recorte));
+        return enviarImagem("/api/auth/foto", await exportar(recorte));
       }
       const avatar: AvatarInput =
         aba === "icone" ? { tipo: "icone", icone, cor } : { tipo: "iniciais", cor };

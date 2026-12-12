@@ -52,3 +52,29 @@ describe("foto e avatar do perfil", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("capa do perfil", () => {
+  const enviarCapa = (dados: Buffer) =>
+    api.put("/api/auth/capa/imagem").set("Content-Type", "application/octet-stream").send(dados);
+
+  it("guarda a imagem, mostra pelo endereço próprio e troca por um fundo pronto", async () => {
+    const res = await enviarCapa(PNG);
+    expect(res.status).toBe(200);
+    expect(res.body.usuario.capa).toEqual({ tipo: "imagem", versao: expect.any(Number) });
+    const id = res.body.usuario.id as string;
+    const imagem = await api.get(`/api/auth/capas/${id}`);
+    expect(imagem.headers["content-type"]).toBe("image/png");
+
+    const fundo = await api.put("/api/auth/capa").send({ tipo: "fundo", fundo: "oceano" });
+    expect(fundo.body.usuario.capa).toEqual({ tipo: "fundo", fundo: "oceano" });
+    expect((await api.get(`/api/auth/capas/${id}`)).status).toBe(404);
+  });
+
+  it("recusa o que não é imagem, imagem grande demais e fundo inventado", async () => {
+    expect((await enviarCapa(Buffer.from("texto"))).status).toBe(422);
+    expect((await enviarCapa(Buffer.concat([PNG, Buffer.alloc(1024 * 1024)]))).status).toBe(413);
+    expect((await api.put("/api/auth/capa").send({ tipo: "fundo", fundo: "neon" })).status).toBe(
+      400,
+    );
+  });
+});

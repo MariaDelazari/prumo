@@ -119,6 +119,8 @@
   flex: 1;
   min-width: 0;
   padding: 40px 48px;
+  /* Tamanho do texto escolhido em Perfil › Conforto (1 = normal). */
+  zoom: var(--zoom-conteudo, 1);
 }
 
 @media (max-width: 991px) {

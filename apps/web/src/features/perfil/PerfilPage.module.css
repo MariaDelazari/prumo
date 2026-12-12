@@ -1,50 +1,59 @@
-/* Cartão de perfil e menu à esquerda; a seção escolhida à direita. */
+/* Capa com a foto e quem você é em cima; as seções em abas; o conteúdo embaixo. */
 .pagina {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-  max-width: 1120px;
+  max-width: 1180px;
+  margin: 0 auto;
 }
 
-.lateral {
-  position: sticky;
-  top: 24px;
-  display: grid;
-  gap: 16px;
-}
+/* ---------- Topo: capa, identidade e abas ---------- */
 
-/* ---------- Cartão ---------- */
-
-.cartao {
-  position: relative;
-  display: grid;
-  justify-items: center;
+.topo {
   overflow: hidden;
-  padding: 0 20px 20px;
+  margin-bottom: 24px;
   border: 1px solid var(--cor-borda);
   border-radius: 20px;
   background: var(--cor-superficie);
   box-shadow: 0 1px 2px var(--cor-sombra);
-  text-align: center;
 }
 
 .capa {
-  width: calc(100% + 40px);
-  height: 84px;
-  margin: 0 -20px;
-  background:
-    radial-gradient(circle at 20% 20%, #34d39966, transparent 55%),
-    linear-gradient(135deg, #047857, #10b981);
+  position: relative;
+  aspect-ratio: 4 / 1;
+  min-height: 150px;
+  max-height: 240px;
+  width: 100%;
+}
+
+.trocarCapa {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  border: 0;
+  background: #0f172acc !important;
+  color: #fff !important;
+  backdrop-filter: blur(6px);
+}
+
+.trocarCapa:hover {
+  background: #0f172a !important;
+}
+
+.identidade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 24px;
+  padding: 0 28px 20px;
 }
 
 .avatar {
   position: relative;
-  margin-top: -48px;
+  flex: none;
+  margin-top: -66px;
   padding: 0;
-  border: 4px solid var(--cor-superficie);
+  border: 5px solid var(--cor-superficie);
   border-radius: 50%;
   background: var(--cor-superficie);
+  box-shadow: 0 8px 24px var(--cor-sombra);
   cursor: pointer;
   line-height: 0;
 }
@@ -61,269 +70,408 @@
 /* O selo de câmera avisa que dá para trocar a foto. */
 .camera {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
+  right: 4px;
+  bottom: 4px;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border: 3px solid var(--cor-superficie);
   border-radius: 50%;
   background: #10b981;
-  color: #ffffff;
+  color: #fff;
   transition: transform 0.15s;
 }
 
 .camera svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .avatar:hover .camera {
-  transform: scale(1.1);
+  transform: scale(1.08);
 }
 
-.cartao h1 {
-  margin: 12px 0 0;
-  font-size: 22px;
+.quem {
+  flex: 1;
+  min-width: 240px;
+  padding-top: 14px;
+}
+
+.quem h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 28px;
   font-weight: 800;
+  line-height: 1.2;
 }
 
 .nomeCompleto {
   margin: 2px 0 0;
   color: var(--cor-texto-secundario);
-  font-size: 13px;
 }
 
 .grupo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  padding: 3px 12px;
+  gap: 5px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--cor-suave-fundo);
-  color: var(--cor-suave-texto);
+  background: #10b9811a;
+  color: #059669;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .grupo svg {
-  width: 13px;
-  height: 13px;
-}
-
-.contatos {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-  margin: 18px 0 0;
-  padding: 16px 0 0;
-  border-top: 1px solid var(--cor-borda);
-  list-style: none;
-  font-size: 13px;
-  text-align: left;
-}
-
-.contatos li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--cor-texto-secundario);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.contatos svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-
-.alerta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin-top: 16px;
-  padding: 10px 12px;
-  border: 1px solid #f59e0b55;
-  border-radius: 12px;
-  background: #f59e0b14;
-  color: var(--cor-texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.alerta svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  color: #f59e0b;
-}
-
-.alerta span {
-  display: grid;
-}
-
-.alerta small {
-  color: var(--cor-texto-secundario);
-  font-size: 12px;
-}
-
-/* Quanto do perfil está completo, e o que falta. */
-.completo {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--cor-borda);
-  text-align: left;
-}
-
-.completoTopo {
-  display: flex;
-  justify-content: space-between;
-  color: var(--cor-texto-secundario);
-  font-size: 12px;
-}
-
-.completoTopo b {
-  color: var(--cor-texto);
-}
-
-.barra {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--cor-fundo);
-}
-
-.barra span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #047857, #10b981);
-}
-
-.faltam {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.faltam button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border: 1px dashed var(--cor-borda);
-  border-radius: 999px;
-  background: none;
-  color: var(--cor-texto-secundario);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.faltam button:hover {
-  border-color: #10b981;
-  color: var(--cor-texto);
-}
-
-.faltam button svg {
   width: 12px;
   height: 12px;
 }
 
-.faltam button.importante {
-  border-style: solid;
-  border-color: #f59e0b66;
-  color: #d97706;
-}
-
-/* ---------- Menu das seções ---------- */
-
-.menu {
-  display: grid;
-  gap: 2px;
-  padding: 8px;
-  border: 1px solid var(--cor-borda);
-  border-radius: 16px;
-  background: var(--cor-superficie);
-}
-
-.menu button {
+.contatos {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.contatos li {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: none;
-  border-radius: 10px;
-  background: none;
-  color: var(--cor-texto);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
+  gap: 6px;
 }
 
-.menu button:hover {
-  background: var(--cor-fundo);
+.contatos svg {
+  width: 15px;
+  height: 15px;
 }
 
-.menu button svg {
+.sair {
+  align-self: center;
+}
+
+/* Abas das seções: uma linha embaixo da identidade, rolando no celular. */
+.abas {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 0 20px;
+  border-top: 1px solid var(--cor-borda);
+  scrollbar-width: none;
+}
+
+.abas button {
+  position: relative;
+  display: inline-flex;
   flex: none;
-  width: 18px;
-  height: 18px;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
   color: var(--cor-texto-secundario);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
 }
 
-.textos {
-  display: grid;
-  min-width: 0;
+.abas button:hover {
+  color: var(--cor-texto);
 }
 
-.textos small {
-  overflow: hidden;
-  color: var(--cor-texto-secundario);
-  font-size: 12px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.abas button svg {
+  width: 17px;
+  height: 17px;
 }
 
-.menu button.ativa {
-  background: var(--cor-suave-fundo);
-  color: var(--cor-suave-texto);
+.abas button.ativa {
+  border-bottom-color: #10b981;
+  color: var(--cor-texto);
   font-weight: 600;
 }
 
-.menu button.ativa svg {
-  color: var(--cor-suave-texto);
+.abas button.ativa svg {
+  color: #10b981;
 }
 
 .ponto {
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #f59e0b;
 }
 
-.menu .sair {
-  margin-top: 6px;
-  border-top: 1px solid var(--cor-borda);
-  border-radius: 0 0 10px 10px;
-  color: #e11d48;
+/* ---------- Corpo ---------- */
+
+.corpo {
+  display: grid;
 }
 
-.menu .sair svg {
-  color: #e11d48;
+/* Nos dados pessoais, o "complete seu perfil" acompanha ao lado. */
+.comLado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+}
+
+.lado {
+  position: sticky;
+  top: 24px;
+}
+
+/* Quanto do perfil está completo: um anel e a lista do que falta. */
+.completo {
+  padding: 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.completo header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.completo header div {
+  display: grid;
+}
+
+.completo header small {
+  color: var(--cor-texto-secundario);
+}
+
+.anel {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: conic-gradient(#10b981 var(--parte), var(--cor-borda) 0);
+}
+
+.anel b {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cor-superficie);
+  font-size: 13px;
+}
+
+.completo ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.completo li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  font-size: 13px;
+}
+
+.completo li.feito {
+  color: var(--cor-texto-secundario);
+  text-decoration: line-through;
+  text-decoration-color: var(--cor-borda);
+}
+
+.completo li.feito svg {
+  color: #10b981;
+}
+
+.completo li svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.completo li button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 16px);
+  margin: -7px -8px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cor-texto);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+}
+
+.completo li button:hover {
+  background: #10b98114;
+}
+
+.completo li button svg {
+  color: #10b981;
+}
+
+.completo li button.importante,
+.completo li button.importante svg {
+  color: #d97706;
+}
+
+/* ---------- Conforto ---------- */
+
+.temas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.temas button {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  cursor: pointer;
+  font: inherit;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.temas button:hover {
+  border-color: #10b98199;
+}
+
+.temas button.escolhido {
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px #10b98126;
+}
+
+/* Miniatura da tela em cada tema: menu, título e um cartão. */
+.miniatura {
+  position: relative;
+  display: block;
+  height: 74px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #f6f8f7;
+}
+
+.miniatura i {
+  position: absolute;
+  border-radius: 4px;
+}
+
+.miniatura i:nth-child(1) {
+  inset: 0 auto 0 0;
+  width: 26%;
+  border-radius: 0;
+  background: #0a0a0a;
+}
+
+.miniatura i:nth-child(2) {
+  top: 12px;
+  left: 34%;
+  width: 40%;
+  height: 8px;
+  background: #0a0f0d;
+}
+
+.miniatura i:nth-child(3) {
+  top: 28px;
+  left: 34%;
+  right: 10%;
+  height: 32px;
+  border: 1px solid #e3e8e5;
+  background: #fff;
+}
+
+.miniatura.escuro {
+  background: #09090b;
+}
+
+.miniatura.escuro i:nth-child(2) {
+  background: #fafafa;
+}
+
+.miniatura.escuro i:nth-child(3) {
+  border-color: #27272a;
+  background: #18181b;
+}
+
+/* Igual ao aparelho: metade clara, metade escura. */
+.miniatura.sistema {
+  background: linear-gradient(90deg, #f6f8f7 50%, #09090b 50%);
+}
+
+.miniatura.sistema i:nth-child(3) {
+  border-color: #27272a;
+  background: linear-gradient(90deg, #fff 50%, #18181b 50%);
+}
+
+.miniatura.sistema i:nth-child(2) {
+  background: linear-gradient(90deg, #0a0f0d 50%, #fafafa 50%);
+}
+
+.rotuloTema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rotuloTema svg {
+  width: 15px;
+  height: 15px;
+}
+
+.exemploTexto {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--cor-fundo);
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+.opcao span {
+  display: grid;
+}
+
+.opcao small {
+  color: var(--cor-texto-secundario);
 }
 
 /* ---------- Seções ---------- */
@@ -547,36 +695,64 @@
   font-size: 13px;
 }
 
-@media (max-width: 960px) {
-  .pagina {
+@media (max-width: 1100px) {
+  .comLado {
     grid-template-columns: 1fr;
   }
 
-  .lateral {
+  .lado {
     position: static;
   }
+}
 
-  /* No celular, as seções viram abas roláveis abaixo do cartão. */
-  .menu {
-    display: flex;
-    overflow-x: auto;
-    padding: 6px;
-    scrollbar-width: none;
+@media (max-width: 720px) {
+  .capa {
+    aspect-ratio: 5 / 2;
+    min-height: 120px;
   }
 
-  .menu button {
-    flex: none;
+  .identidade {
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 16px;
+    text-align: center;
   }
 
-  /* Nas abas do celular, só o nome de cada seção. */
-  .textos small {
-    display: none;
+  .avatar {
+    margin-top: -56px;
   }
 
-  .menu .sair {
-    margin-top: 0;
-    border-top: none;
-    border-radius: 10px;
+  .avatar > :first-child {
+    width: 104px !important;
+    height: 104px !important;
+  }
+
+  .quem {
+    min-width: 0;
+    padding-top: 0;
+  }
+
+  .quem h1 {
+    justify-content: center;
+    font-size: 24px;
+  }
+
+  .contatos {
+    justify-content: center;
+  }
+
+  .trocarCapa {
+    top: 12px;
+    right: 12px;
+    bottom: auto;
+  }
+
+  .abas {
+    padding: 0 8px;
+  }
+
+  .temas {
+    grid-template-columns: 1fr;
   }
 }
 

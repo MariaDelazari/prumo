@@ -1,8 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
   type AvatarInput,
+  type CapaInput,
   type Endereco,
   type LoginInput,
+  TAMANHO_MAXIMO_CAPA,
   TAMANHO_MAXIMO_FOTO,
   TODAS_AS_PERMISSOES,
   type UsuarioSessao,
@@ -85,6 +87,7 @@ export function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
     nascimento: usuario.nascimento,
     endereco: usuario.endereco,
     avatar: usuario.avatar,
+    capa: usuario.capa,
     membroDesde: usuario.criadoEm.toISOString(),
   };
 }
@@ -433,13 +436,19 @@ export async function definirAvatar(
   return comGrupo(usuarioId);
 }
 
-/** Foto nova: só JPG, PNG ou WebP (pelo conteúdo) e até 400 KB. */
-export async function definirFoto(usuarioId: string, dados: Buffer): Promise<UsuarioSessao> {
+/** Só JPG, PNG ou WebP (pelo conteúdo, não pelo nome) e dentro do limite. */
+function tipoDaImagem(dados: Buffer, limite: number, grande: string) {
   const mime = tipoPeloConteudo(dados);
   if (!mime || mime === "application/pdf") {
-    throw new AppError("Envie uma foto em JPG, PNG ou WebP.", 422);
+    throw new AppError("Envie uma imagem em JPG, PNG ou WebP.", 422);
   }
-  if (dados.length > TAMANHO_MAXIMO_FOTO) throw new AppError("A foto passou de 400 KB.", 413);
+  if (dados.length > limite) throw new AppError(grande, 413);
+  return mime;
+}
+
+/** Foto nova: até 400 KB. */
+export async function definirFoto(usuarioId: string, dados: Buffer): Promise<UsuarioSessao> {
+  const mime = tipoDaImagem(dados, TAMANHO_MAXIMO_FOTO, "A foto passou de 400 KB.");
   await dataSource.getRepository(Usuario).update(usuarioId, {
     foto: dados,
     fotoMime: mime,
@@ -459,6 +468,36 @@ export async function fotoDe(usuarioId: string): Promise<{ dados: Buffer; mime: 
     .getOne();
   if (!usuario?.foto || !usuario.fotoMime) throw new AppError("Foto não encontrada.", 404);
   return { dados: usuario.foto, mime: usuario.fotoMime };
+}
+
+/** Um fundo pronto na capa (a imagem, se havia, é apagada). */
+export async function definirCapa(usuarioId: string, capa: CapaInput): Promise<UsuarioSessao> {
+  await dataSource
+    .getRepository(Usuario)
+    .update(usuarioId, { capa, capaImagem: null, capaMime: null });
+  return comGrupo(usuarioId);
+}
+
+/** Imagem nova na capa: até 1 MB. */
+export async function definirCapaImagem(usuarioId: string, dados: Buffer): Promise<UsuarioSessao> {
+  const mime = tipoDaImagem(dados, TAMANHO_MAXIMO_CAPA, "A imagem da capa passou de 1 MB.");
+  await dataSource.getRepository(Usuario).update(usuarioId, {
+    capaImagem: dados,
+    capaMime: mime,
+    capa: { tipo: "imagem", versao: Date.now() },
+  });
+  return comGrupo(usuarioId);
+}
+
+export async function capaDe(usuarioId: string): Promise<{ dados: Buffer; mime: string }> {
+  const usuario = await dataSource
+    .getRepository(Usuario)
+    .createQueryBuilder("u")
+    .addSelect("u.capaImagem")
+    .where("u.id = :usuarioId", { usuarioId })
+    .getOne();
+  if (!usuario?.capaImagem || !usuario.capaMime) throw new AppError("Capa não encontrada.", 404);
+  return { dados: usuario.capaImagem, mime: usuario.capaMime };
 }
 
 /** Encerra todas as sessões do usuário (desativado ou com a senha redefinida). */

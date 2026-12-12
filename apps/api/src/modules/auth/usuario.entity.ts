@@ -1,4 +1,4 @@
-import type { Avatar, Endereco } from "@prumo/shared";
+import type { Avatar, Capa, Endereco } from "@prumo/shared";
 import {
   Column,
   CreateDateColumn,
@@ -48,6 +48,17 @@ export class Usuario {
 
   @Column({ type: "varchar", length: 20, nullable: true })
   fotoMime: string | null;
+
+  /** A capa atrás da foto: um fundo pronto ou uma imagem. */
+  @Column({ type: "jsonb", nullable: true })
+  capa: Capa | null;
+
+  /** A imagem da capa (até 1 MB). Como a foto, só a rota da capa lê. */
+  @Column({ type: "bytea", nullable: true, select: false })
+  capaImagem: Buffer | null;
+
+  @Column({ type: "varchar", length: 20, nullable: true })
+  capaMime: string | null;
 
   @Column({ type: "text" })
   senhaHash: string;

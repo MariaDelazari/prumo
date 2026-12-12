@@ -47,3 +47,27 @@ export type AvatarInput = z.infer<typeof avatarSchema>;
 
 /** Como a pessoa aparece: sem nada, as iniciais na cor padrão. `versao` muda a cada foto nova. */
 export type Avatar = AvatarInput | { tipo: "foto"; versao: number };
+
+/** Fundos prontos da capa do perfil; a tela transforma cada um num degradê. */
+export const FUNDOS_CAPA = [
+  "esmeralda",
+  "oceano",
+  "aurora",
+  "por_do_sol",
+  "lavanda",
+  "floresta",
+  "areia",
+  "noite",
+] as const;
+
+/** Imagem da capa: até 1 MB (a tela reduz para 1500×500 antes de mandar). */
+export const TAMANHO_MAXIMO_CAPA = 1024 * 1024;
+
+export const capaSchema = z
+  .object({ tipo: z.literal("fundo"), fundo: z.enum(FUNDOS_CAPA) })
+  .strict();
+
+export type CapaInput = z.infer<typeof capaSchema>;
+
+/** A capa atrás da foto: um fundo pronto ou uma imagem (`versao` muda a cada imagem nova). */
+export type Capa = z.infer<typeof capaSchema> | { tipo: "imagem"; versao: number };

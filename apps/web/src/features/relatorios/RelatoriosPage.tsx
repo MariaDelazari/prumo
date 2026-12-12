@@ -6,11 +6,21 @@ import {
   somarMeses,
 } from "@prumo/shared";
 import { Button, Dropdown, Empty, Segmented, Skeleton } from "antd";
-import { ChartColumn, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarRange,
+  ChartColumn,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  PiggyBank,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
 import { BotaoPdf } from "../../components/BotaoPdf.tsx";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
+import { CartaoMetrica, GradeMetricas } from "../../components/CartaoMetrica.tsx";
 import { formatarData, formatarReais, hoje, nomeMes, periodoDoMes } from "../../lib/formatos.ts";
 import { useFaturas } from "../cartoes/api.ts";
 import { useCategorias } from "../categorias/api.ts";
@@ -62,63 +72,135 @@ function Cartao(props: { titulo: string; acoes?: ReactNode; children: ReactNode 
   );
 }
 
-/** Receitas e despesas de cada mês do ano, com o resultado. */
-function MesAMes({ ano }: { ano: number }) {
+type Mes = { mes: string; nome: string; receitas: number; despesas: number };
+
+/** Os 12 meses do ano, com receitas e despesas (zero onde não houve nada). */
+function useMeses(ano: number) {
   const { data, isPending } = useRelatorioMensal({ de: `${ano}-01-01`, ate: `${ano}-12-31` });
-  const meses = MESES.map((nome, i) => {
+  const meses: Mes[] = MESES.map((nome, i) => {
     const mes = `${ano}-${String(i + 1).padStart(2, "0")}`;
     const linha = data?.find((d) => d.mes === mes);
-    return { nome, receitas: linha?.receitas ?? 0, despesas: linha?.despesas ?? 0 };
+    return { mes, nome, receitas: linha?.receitas ?? 0, despesas: linha?.despesas ?? 0 };
   });
-  const maior = Math.max(1, ...meses.flatMap((m) => [m.receitas, m.despesas]));
+  return { meses, isPending };
+}
+
+/** O ano num relance: quanto entrou, saiu, sobrou e a média de gastos por mês. */
+function ResumoDoAno({ meses }: { meses: Mes[] }) {
   const receitas = meses.reduce((s, m) => s + m.receitas, 0);
   const despesas = meses.reduce((s, m) => s + m.despesas, 0);
+  const resultado = receitas - despesas;
+  const comGasto = meses.filter((m) => m.despesas > 0);
+  const media = comGasto.length ? despesas / comGasto.length : 0;
+  const maisCaro = comGasto.toSorted((a, b) => b.despesas - a.despesas)[0];
+  const guardado = receitas ? Math.round((resultado / receitas) * 100) : 0;
 
-  if (isPending) return <Skeleton active />;
+  return (
+    <GradeMetricas>
+      <CartaoMetrica
+        tom="entrada"
+        icone={<ArrowDownLeft aria-hidden />}
+        rotulo="Receitas no ano"
+        valor={formatarReais(receitas)}
+        detalhe="Tudo o que entrou, pelo vencimento"
+      />
+      <CartaoMetrica
+        tom="saida"
+        icone={<ArrowUpRight aria-hidden />}
+        rotulo="Despesas no ano"
+        valor={formatarReais(despesas)}
+        detalhe="Tudo o que saiu, pelo vencimento"
+      />
+      <CartaoMetrica
+        tom={resultado < 0 ? "saida" : "entrada"}
+        icone={<PiggyBank aria-hidden />}
+        rotulo="Resultado"
+        valor={formatarReais(resultado)}
+        detalhe={
+          receitas ? (
+            resultado >= 0 ? (
+              <>
+                Sobrou <b>{guardado}%</b> do que entrou
+              </>
+            ) : (
+              "Saiu mais do que entrou"
+            )
+          ) : (
+            "Nada recebido no ano"
+          )
+        }
+      />
+      <CartaoMetrica
+        tom="destaque"
+        icone={<CalendarRange aria-hidden />}
+        rotulo="Gasto médio por mês"
+        valor={formatarReais(Math.round(media))}
+        detalhe={
+          maisCaro ? (
+            <>
+              Mês mais caro: <b className={estilos.capitalizado}>{maisCaro.nome}</b> (
+              {formatarReais(maisCaro.despesas)})
+            </>
+          ) : (
+            "Nenhum gasto no ano"
+          )
+        }
+      />
+    </GradeMetricas>
+  );
+}
+
+/** Receitas e despesas de cada mês em colunas lado a lado, com o resultado embaixo. */
+function MesAMes({ meses }: { meses: Mes[] }) {
+  const maior = Math.max(1, ...meses.flatMap((m) => [m.receitas, m.despesas]));
+  const atual = hoje().slice(0, 7);
+  const altura = (valor: number) => `${(valor / maior) * 100}%`;
+
   return (
     <>
-      <dl className={estilos.totais}>
-        <div>
-          <dt>Receitas</dt>
-          <dd className={estilos.entrada}>{formatarReais(receitas)}</dd>
+      <div className={estilos.grafico} role="img" aria-label="Receitas e despesas de cada mês">
+        {/* Linhas de referência: o maior valor do ano e a metade dele. */}
+        <div className={estilos.guias} aria-hidden>
+          <span>{formatarReais(maior)}</span>
+          <span>{formatarReais(maior / 2)}</span>
+          <span />
         </div>
-        <div>
-          <dt>Despesas</dt>
-          <dd className={estilos.saida}>{formatarReais(despesas)}</dd>
-        </div>
-        <div>
-          <dt>Resultado</dt>
-          <dd className={receitas - despesas < 0 ? estilos.saida : estilos.entrada}>
-            {formatarReais(receitas - despesas)}
-          </dd>
-        </div>
-      </dl>
-      <ul className={estilos.meses}>
-        {meses.map((m) => (
-          <li key={m.nome}>
-            <span className={estilos.nomeMes}>{m.nome}</span>
-            <div className={estilos.barras}>
-              <span
-                className={estilos.barraEntrada}
-                style={{ width: `${(m.receitas / maior) * 100}%` }}
-              />
-              <span
-                className={estilos.barraSaida}
-                style={{ width: `${(m.despesas / maior) * 100}%` }}
-              />
+        {meses.map((m) => {
+          const resultado = m.receitas - m.despesas;
+          return (
+            <div
+              key={m.mes}
+              className={`${estilos.coluna} ${m.mes === atual ? estilos.mesAtual : ""}`}
+              title={`${nomeMes(m.mes)}\nReceitas: ${formatarReais(m.receitas)}\nDespesas: ${formatarReais(m.despesas)}\nResultado: ${formatarReais(resultado)}`}
+            >
+              <div className={estilos.par}>
+                <span className={estilos.barraEntrada} style={{ height: altura(m.receitas) }} />
+                <span className={estilos.barraSaida} style={{ height: altura(m.despesas) }} />
+              </div>
+              <span className={estilos.nomeMes}>{m.nome}</span>
+              <small className={resultado < 0 ? estilos.saida : estilos.entrada}>
+                {m.receitas || m.despesas ? formatarCurto(resultado) : "—"}
+              </small>
             </div>
-            <span className={m.receitas - m.despesas < 0 ? estilos.saida : estilos.entrada}>
-              {m.receitas || m.despesas ? formatarReais(m.receitas - m.despesas) : ""}
-            </span>
-          </li>
-        ))}
-      </ul>
+          );
+        })}
+      </div>
       <p className={estilos.legenda}>
         <span className={estilos.pontoEntrada} /> Receitas <span className={estilos.pontoSaida} />{" "}
-        Despesas · pelo vencimento das parcelas; à direita, o resultado do mês.
+        Despesas · embaixo de cada mês, o que sobrou (ou faltou). Passe o mouse para ver os valores.
       </p>
     </>
   );
+}
+
+/** "R$ 1.250,00" → "+1,3 mil"; valores pequenos ficam inteiros ("−350"). */
+function formatarCurto(centavos: number): string {
+  const reais = centavos / 100;
+  const sinal = reais < 0 ? "−" : "+";
+  const abs = Math.abs(reais);
+  return abs >= 1000
+    ? `${sinal}${(abs / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`
+    : `${sinal}${Math.round(abs).toLocaleString("pt-BR")}`;
 }
 
 /** Despesas por categoria principal no mês ou no ano. */
@@ -318,10 +400,16 @@ export function RelatoriosPage() {
 function VisaoGeral() {
   const [ano, setAno] = useState(Number(hoje().slice(0, 4)));
   const podeExportar = useAcesso()("relatorios", "exportar");
+  const { meses, isPending } = useMeses(ano);
 
   return (
     <>
-      <div className={estilos.filtros}>
+      <div className={estilos.barraAno}>
+        <Navegador
+          rotulo={String(ano)}
+          aoVoltar={() => setAno(ano - 1)}
+          aoAvancar={() => setAno(ano + 1)}
+        />
         <span className={estilos.espaco} />
         {podeExportar && (
           <Dropdown
@@ -345,19 +433,17 @@ function VisaoGeral() {
       <p className="so-impressao">
         Visão geral de {ano} · gerado em {formatarData(hoje())}
       </p>
+      {isPending ? (
+        <Skeleton active />
+      ) : (
+        <>
+          <ResumoDoAno meses={meses} />
+          <Cartao titulo={`Mês a mês em ${ano}`}>
+            <MesAMes meses={meses} />
+          </Cartao>
+        </>
+      )}
       <div className={estilos.grade}>
-        <Cartao
-          titulo="Mês a mês"
-          acoes={
-            <Navegador
-              rotulo={String(ano)}
-              aoVoltar={() => setAno(ano - 1)}
-              aoAvancar={() => setAno(ano + 1)}
-            />
-          }
-        >
-          <MesAMes ano={ano} />
-        </Cartao>
         <PorCategoria ano={ano} />
         <Previsao />
       </div>

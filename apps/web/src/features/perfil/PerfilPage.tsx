@@ -9,27 +9,37 @@ import {
   type UsuarioSessao,
 } from "@prumo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Button, Form, Input, Skeleton } from "antd";
+import { App, Button, Form, Input, Segmented, Skeleton, Switch } from "antd";
 import {
+  Armchair,
   CalendarHeart,
   Camera,
-  DatabaseBackup,
   Check,
+  CircleCheck,
+  CirclePlus,
+  DatabaseBackup,
+  ImagePlus,
   KeyRound,
   Lock,
-  MapPin,
   LogOut,
   Mail,
+  MapPin,
   MonitorSmartphone,
+  Moon,
+  Palette,
   Phone,
-  Plus,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Sun,
+  Type,
   UserRound,
+  Wind,
   X,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
+import { type EscolhaTema, type TamanhoTexto, useTema, ZOOM_TEXTO } from "../../app/modo-tema.tsx";
+import { estiloDaCapa } from "../../components/CapaPerfil.ts";
 import { useSearchParams } from "react-router";
 import { formatarTelefone } from "../../lib/formatos.ts";
 import { api } from "../../lib/http.ts";
@@ -40,60 +50,42 @@ import { Aparelhos } from "./Aparelhos.tsx";
 import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import { Backup } from "./Backup.tsx";
 import { EscolherAvatar } from "./EscolherAvatar.tsx";
+import { EscolherCapa } from "./EscolherCapa.tsx";
 import { AvatarUsuario } from "../../components/AvatarUsuario.tsx";
 import estilos from "./PerfilPage.module.css";
 
-type Secao = "dados" | "seguranca" | "aparelhos" | "acesso" | "backup";
+type Secao = "dados" | "seguranca" | "aparelhos" | "conforto" | "acesso" | "backup";
 
-const SECOES: { chave: Secao; rotulo: string; descricao: string; icone: ReactNode }[] = [
-  {
-    chave: "dados",
-    rotulo: "Dados pessoais",
-    descricao: "Nome, contato e endereço",
-    icone: <UserRound aria-hidden />,
-  },
-  {
-    chave: "seguranca",
-    rotulo: "Senha e 2FA",
-    descricao: "O que protege a sua conta",
-    icone: <KeyRound aria-hidden />,
-  },
-  {
-    chave: "aparelhos",
-    rotulo: "Aparelhos",
-    descricao: "Onde a conta está aberta",
-    icone: <MonitorSmartphone aria-hidden />,
-  },
-  {
-    chave: "acesso",
-    rotulo: "O que eu acesso",
-    descricao: "O que o seu grupo libera",
-    icone: <ShieldCheck aria-hidden />,
-  },
-  {
-    chave: "backup",
-    rotulo: "Backup",
-    descricao: "Uma cópia de tudo o que é seu",
-    icone: <DatabaseBackup aria-hidden />,
-  },
+const SECOES: { chave: Secao; rotulo: string; icone: ReactNode }[] = [
+  { chave: "dados", rotulo: "Dados pessoais", icone: <UserRound aria-hidden /> },
+  { chave: "seguranca", rotulo: "Senha e 2FA", icone: <KeyRound aria-hidden /> },
+  { chave: "aparelhos", rotulo: "Aparelhos", icone: <MonitorSmartphone aria-hidden /> },
+  { chave: "conforto", rotulo: "Conforto", icone: <Armchair aria-hidden /> },
+  { chave: "acesso", rotulo: "O que eu acesso", icone: <ShieldCheck aria-hidden /> },
+  { chave: "backup", rotulo: "Backup", icone: <DatabaseBackup aria-hidden /> },
 ];
 
 /** "2026-12-09T..." → "dezembro de 2026". */
 const membroDesde = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
+/** "1998-04-12" → "12 de abril". */
+const aniversario = (data: string) =>
+  new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+
 /**
- * Quanto do perfil está preenchido, e o que falta (cada item leva à seção onde se resolve).
- * Lembra o 2FA junto: é o que mais protege a conta.
+ * Quanto do perfil está preenchido, num anel, e a lista do que falta (cada item leva aonde
+ * se resolve). Lembra o 2FA junto: é o que mais protege a conta.
  */
 function Completo(props: {
   usuario: UsuarioSessao;
   sem2fa: boolean;
-  aoIr: (s: Secao | "foto") => void;
+  aoIr: (s: Secao | "foto" | "capa") => void;
 }) {
   const { usuario, sem2fa, aoIr } = props;
-  const itens: { feito: boolean; rotulo: string; secao: Secao | "foto" }[] = [
-    { feito: !!usuario.avatar, rotulo: "Foto", secao: "foto" },
+  const itens: { feito: boolean; rotulo: string; secao: Secao | "foto" | "capa" }[] = [
+    { feito: !!usuario.avatar, rotulo: "Foto do perfil", secao: "foto" },
+    { feito: !!usuario.capa, rotulo: "Capa", secao: "capa" },
     { feito: !!usuario.apelido, rotulo: "Apelido", secao: "dados" },
     { feito: !!usuario.telefone, rotulo: "Telefone", secao: "dados" },
     { feito: !!usuario.nascimento, rotulo: "Aniversário", secao: "dados" },
@@ -101,42 +93,54 @@ function Completo(props: {
     { feito: !sem2fa, rotulo: "Verificação em duas etapas", secao: "seguranca" },
   ];
   const feitos = itens.filter((i) => i.feito).length;
-  const percentual = Math.round(((feitos + 2) / (itens.length + 2)) * 100);
-  const faltam = itens.filter((i) => !i.feito);
+  const percentual = Math.round((feitos / itens.length) * 100);
 
   return (
-    <div className={estilos.completo}>
-      <div className={estilos.completoTopo}>
-        <span>Perfil {percentual}% completo</span>
-        <b>{percentual}%</b>
-      </div>
-      <div className={estilos.barra}>
-        <span style={{ width: `${percentual}%` }} />
-      </div>
-      {faltam.length > 0 && (
-        <div className={estilos.faltam}>
-          {faltam.map((i) => (
-            <button
-              key={i.rotulo}
-              type="button"
-              className={i.secao === "seguranca" ? estilos.importante : undefined}
-              onClick={() => aoIr(i.secao)}
-            >
-              {i.secao === "seguranca" ? <ShieldAlert aria-hidden /> : <Plus aria-hidden />}
-              {i.rotulo}
-            </button>
-          ))}
+    <section className={estilos.completo}>
+      <header>
+        <span
+          className={estilos.anel}
+          style={{ "--parte": `${percentual * 3.6}deg` } as CSSProperties}
+          aria-hidden
+        >
+          <b>{percentual}%</b>
+        </span>
+        <div>
+          <strong>{percentual === 100 ? "Perfil completo" : "Complete seu perfil"}</strong>
+          <small>
+            {feitos} de {itens.length} itens
+          </small>
         </div>
-      )}
-    </div>
+      </header>
+      <ul>
+        {itens.map((i) => (
+          <li key={i.rotulo} className={i.feito ? estilos.feito : undefined}>
+            {i.feito ? (
+              <>
+                <CircleCheck aria-hidden />
+                {i.rotulo}
+              </>
+            ) : (
+              <button
+                type="button"
+                className={i.secao === "seguranca" ? estilos.importante : undefined}
+                onClick={() => aoIr(i.secao)}
+              >
+                {i.secao === "seguranca" ? <ShieldAlert aria-hidden /> : <CirclePlus aria-hidden />}
+                {i.rotulo}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-/** "1998-04-12" → "12 de abril". */
-const aniversario = (data: string) =>
-  new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
-
-/** O seu perfil: um cartão com quem você é e, ao lado, uma seção de cada vez. */
+/**
+ * O seu perfil: a capa com a foto e quem você é em cima, as seções em abas logo abaixo e,
+ * nos dados pessoais, o quanto falta para completar ao lado.
+ */
 export function PerfilPage() {
   const { data: usuario } = useSessao();
   const [parametros, setParametros] = useSearchParams();
@@ -146,127 +150,144 @@ export function PerfilPage() {
     queryFn: () => api<Situacao2fa>("/auth/2fa"),
   });
   const logout = useLogout();
-  const [trocandoFoto, setTrocandoFoto] = useState(false);
+  const [trocando, setTrocando] = useState<"foto" | "capa" | null>(null);
 
   if (!usuario) return <Skeleton active />;
-  const sem2fa = doisFatores && !doisFatores.ativo;
+  const sem2fa = !!doisFatores && !doisFatores.ativo;
+  const ir = (s: Secao) => setParametros(s === "dados" ? {} : { secao: s });
 
   return (
     <div className={estilos.pagina}>
-      <aside className={estilos.lateral}>
-        <section className={estilos.cartao}>
-          <div className={estilos.capa} />
+      <header className={estilos.topo}>
+        <div className={estilos.capa} style={estiloDaCapa(usuario)}>
+          <Button
+            className={estilos.trocarCapa}
+            icon={<ImagePlus aria-hidden />}
+            onClick={() => setTrocando("capa")}
+          >
+            Editar capa
+          </Button>
+        </div>
+
+        <div className={estilos.identidade}>
           <button
             type="button"
             className={estilos.avatar}
             aria-label="Trocar a foto do perfil"
             title="Trocar a foto"
-            onClick={() => setTrocandoFoto(true)}
+            onClick={() => setTrocando("foto")}
           >
-            <AvatarUsuario usuario={usuario} tamanho={96} />
+            <AvatarUsuario usuario={usuario} tamanho={132} />
             <span className={estilos.camera} aria-hidden>
               <Camera />
             </span>
           </button>
-          <h1>{usuario.apelido || usuario.nome}</h1>
-          {usuario.apelido && <p className={estilos.nomeCompleto}>{usuario.nome}</p>}
-          <span className={estilos.grupo}>
-            {usuario.administrador && <Lock aria-hidden />}
-            {usuario.grupo}
-          </span>
-          <ul className={estilos.contatos}>
-            <li>
-              <Mail aria-hidden /> {usuario.email}
-            </li>
-            {usuario.telefone && (
+          <div className={estilos.quem}>
+            <h1>
+              {usuario.apelido || usuario.nome}
+              <span className={estilos.grupo}>
+                {usuario.administrador && <Lock aria-hidden />}
+                {usuario.grupo}
+              </span>
+            </h1>
+            {usuario.apelido && <p className={estilos.nomeCompleto}>{usuario.nome}</p>}
+            <ul className={estilos.contatos}>
               <li>
-                <Phone aria-hidden /> {formatarTelefone(usuario.telefone)}
+                <Mail aria-hidden /> {usuario.email}
               </li>
-            )}
-            {usuario.nascimento && (
+              {usuario.telefone && (
+                <li>
+                  <Phone aria-hidden /> {formatarTelefone(usuario.telefone)}
+                </li>
+              )}
+              {usuario.nascimento && (
+                <li>
+                  <CalendarHeart aria-hidden /> {aniversario(usuario.nascimento)}
+                </li>
+              )}
+              {usuario.endereco?.cidade && (
+                <li>
+                  <MapPin aria-hidden /> {usuario.endereco.cidade}
+                  {usuario.endereco.uf && ` · ${usuario.endereco.uf}`}
+                </li>
+              )}
               <li>
-                <CalendarHeart aria-hidden /> Aniversário em {aniversario(usuario.nascimento)}
+                <Sparkles aria-hidden /> No Prumo desde {membroDesde(usuario.membroDesde)}
               </li>
-            )}
-            {usuario.endereco?.cidade && (
-              <li>
-                <MapPin aria-hidden /> {usuario.endereco.cidade}
-                {usuario.endereco.uf && ` · ${usuario.endereco.uf}`}
-              </li>
-            )}
-            <li>
-              <Sparkles aria-hidden /> No Prumo desde {membroDesde(usuario.membroDesde)}
-            </li>
-          </ul>
-          <Completo
-            usuario={usuario}
-            sem2fa={!!sem2fa}
-            aoIr={(secao) =>
-              secao === "foto"
-                ? setTrocandoFoto(true)
-                : setParametros(secao === "dados" ? {} : { secao })
-            }
-          />
-        </section>
+            </ul>
+          </div>
+          <Button
+            className={estilos.sair}
+            icon={<LogOut aria-hidden />}
+            onClick={() => logout.mutate()}
+            loading={logout.isPending}
+          >
+            Sair
+          </Button>
+        </div>
 
-        <nav className={estilos.menu} aria-label="Seções do perfil">
+        <nav className={estilos.abas} aria-label="Seções do perfil">
           {SECOES.map((s) => (
             <button
               key={s.chave}
               type="button"
               aria-current={s.chave === secao ? "page" : undefined}
               className={s.chave === secao ? estilos.ativa : undefined}
-              onClick={() => setParametros(s.chave === "dados" ? {} : { secao: s.chave })}
+              onClick={() => ir(s.chave)}
             >
               {s.icone}
-              <span className={estilos.textos}>
-                {s.rotulo}
-                <small>{s.descricao}</small>
-              </span>
+              {s.rotulo}
               {s.chave === "seguranca" && sem2fa && <i className={estilos.ponto} aria-hidden />}
             </button>
           ))}
-          <button
-            type="button"
-            className={estilos.sair}
-            onClick={() => logout.mutate()}
-            disabled={logout.isPending}
-          >
-            <LogOut aria-hidden />
-            Sair da conta
-          </button>
         </nav>
-      </aside>
+      </header>
 
-      {trocandoFoto && <EscolherAvatar usuario={usuario} aoFechar={() => setTrocandoFoto(false)} />}
-      <div className={estilos.conteudo}>
-        {secao === "dados" && <DadosPessoais usuario={usuario} />}
-        {secao === "seguranca" && (
-          <Painel
-            titulo="Senha e verificação em duas etapas"
-            descricao="O que protege a sua conta."
-          >
-            <SegurancaAba />
-          </Painel>
-        )}
-        {secao === "aparelhos" && (
-          <Painel
-            titulo="Aparelhos conectados"
-            descricao="Onde a sua conta está aberta. Não reconhece algum? Tire ele e troque a senha."
-          >
-            <div className={estilos.caixa}>
-              <Aparelhos />
-            </div>
-          </Painel>
-        )}
-        {secao === "acesso" && <Acesso usuario={usuario} />}
-        {secao === "backup" && (
-          <Painel
-            titulo="Backup dos seus dados"
-            descricao="Uma cópia de tudo o que é seu, para guardar ou levar para outro servidor."
-          >
-            <Backup />
-          </Painel>
+      {trocando === "foto" && (
+        <EscolherAvatar usuario={usuario} aoFechar={() => setTrocando(null)} />
+      )}
+      {trocando === "capa" && <EscolherCapa usuario={usuario} aoFechar={() => setTrocando(null)} />}
+
+      <div className={secao === "dados" ? estilos.comLado : estilos.corpo}>
+        <div className={estilos.conteudo}>
+          {secao === "dados" && <DadosPessoais usuario={usuario} />}
+          {secao === "seguranca" && (
+            <Painel
+              titulo="Senha e verificação em duas etapas"
+              descricao="O que protege a sua conta."
+            >
+              <SegurancaAba />
+            </Painel>
+          )}
+          {secao === "aparelhos" && (
+            <Painel
+              titulo="Aparelhos conectados"
+              descricao="Onde a sua conta está aberta. Não reconhece algum? Tire ele e troque a senha."
+            >
+              <div className={estilos.caixa}>
+                <Aparelhos />
+              </div>
+            </Painel>
+          )}
+          {secao === "conforto" && <ConfortoAba />}
+          {secao === "acesso" && <Acesso usuario={usuario} />}
+          {secao === "backup" && (
+            <Painel
+              titulo="Backup dos seus dados"
+              descricao="Uma cópia de tudo o que é seu, para guardar ou levar para outro servidor."
+            >
+              <Backup />
+            </Painel>
+          )}
+        </div>
+        {secao === "dados" && (
+          <aside className={estilos.lado}>
+            <Completo
+              usuario={usuario}
+              sem2fa={sem2fa}
+              aoIr={(s) => (s === "foto" || s === "capa" ? setTrocando(s) : ir(s))}
+            />
+          </aside>
         )}
       </div>
     </div>
@@ -435,6 +456,74 @@ function Acesso({ usuario }: { usuario: UsuarioSessao }) {
             </section>
           );
         })}
+      </div>
+    </Painel>
+  );
+}
+
+/** O jeito de ver o Prumo neste aparelho: tema, tamanho do texto e movimento. */
+function ConfortoAba() {
+  const conforto = useTema();
+  const temas: { valor: EscolhaTema; rotulo: string; icone: ReactNode }[] = [
+    { valor: "claro", rotulo: "Claro", icone: <Sun aria-hidden /> },
+    { valor: "escuro", rotulo: "Escuro", icone: <Moon aria-hidden /> },
+    { valor: "sistema", rotulo: "Igual ao aparelho", icone: <MonitorSmartphone aria-hidden /> },
+  ];
+  return (
+    <Painel
+      titulo="Conforto"
+      descricao="Deixe o Prumo do jeito que é bom para os seus olhos. Vale para este aparelho."
+    >
+      <div className={estilos.blocos}>
+        <Bloco icone={<Palette aria-hidden />} titulo="Tema">
+          <div className={estilos.temas} role="radiogroup" aria-label="Tema">
+            {temas.map((t) => (
+              <button
+                key={t.valor}
+                type="button"
+                role="radio"
+                aria-checked={conforto.tema === t.valor}
+                className={conforto.tema === t.valor ? estilos.escolhido : undefined}
+                onClick={() => conforto.definirTema(t.valor)}
+              >
+                <span className={`${estilos.miniatura} ${estilos[t.valor]}`} aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className={estilos.rotuloTema}>
+                  {t.icone}
+                  {t.rotulo}
+                </span>
+              </button>
+            ))}
+          </div>
+        </Bloco>
+
+        <Bloco icone={<Type aria-hidden />} titulo="Tamanho do texto">
+          <Segmented<TamanhoTexto>
+            value={conforto.texto}
+            onChange={conforto.definirTexto}
+            options={[
+              { value: "normal", label: "Normal" },
+              { value: "grande", label: "Grande" },
+              { value: "maior", label: "Maior" },
+            ]}
+          />
+          <p className={estilos.exemploTexto} style={{ zoom: ZOOM_TEXTO[conforto.texto] }}>
+            Aluguel vence amanhã · <strong>R$ 1.800,00</strong>
+          </p>
+        </Bloco>
+
+        <Bloco icone={<Wind aria-hidden />} titulo="Movimento">
+          <label className={estilos.opcao}>
+            <span>
+              <strong>Menos animações</strong>
+              <small>Janelas e menus aparecem na hora, sem deslizar.</small>
+            </span>
+            <Switch checked={conforto.menosMovimento} onChange={conforto.definirMenosMovimento} />
+          </label>
+        </Bloco>
       </div>
     </Painel>
   );

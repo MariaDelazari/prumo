@@ -72,6 +72,7 @@ export const NOMES_ACAO: Record<string, string> = {
   ativar_2fa: "Ativou a verificação em 2 etapas",
   desativar_2fa: "Desativou a verificação em 2 etapas",
   mudar_avatar: "Trocou a foto do perfil",
+  mudar_capa: "Trocou a capa do perfil",
 };
 
 /** Filtros da tela de logs (Configurações › Logs). */

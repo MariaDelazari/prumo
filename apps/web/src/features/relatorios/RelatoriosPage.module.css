@@ -12,6 +12,30 @@
   }
 }
 
+/* O ano escolhido à esquerda; exportar e PDF à direita. */
+.barraAno {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.barraAno .navegador {
+  padding: 4px 6px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* O "mês a mês" ocupa a largura toda; embaixo, categorias e previsão lado a lado. */
+.grade {
+  margin-top: 20px;
+}
+
 .cartao {
   display: flex;
   flex-direction: column;
@@ -58,28 +82,6 @@
   height: 16px;
 }
 
-.totais {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--cor-fundo);
-}
-
-.totais dt {
-  color: var(--cor-texto-secundario);
-  font-size: 12px;
-}
-
-.totais dd {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .entrada {
   color: #059669;
 }
@@ -96,45 +98,88 @@
   color: #fb7185;
 }
 
-/* Um mês por linha: duas barras finas (receitas em cima, despesas embaixo) e o resultado. */
-.meses {
+/* Mês a mês: uma coluna por mês, com receitas e despesas lado a lado. */
+.grafico {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  padding-left: 76px;
+}
+
+/* Linhas de referência atrás das colunas, com o valor à esquerda. */
+.guias {
+  position: absolute;
+  inset: 0 0 44px 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  justify-content: space-between;
+  pointer-events: none;
 }
 
-.meses li {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 110px;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-}
-
-.meses li > span:last-child {
-  font-weight: 600;
+.guias span {
+  border-top: 1px dashed var(--cor-borda);
+  color: var(--cor-texto-secundario);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  line-height: 0;
+}
+
+.guias span:last-child {
+  border-top-style: solid;
+}
+
+.coluna {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  border-radius: 10px;
+  cursor: default;
+  transition: background 0.15s;
+}
+
+.coluna:hover,
+.mesAtual {
+  background: color-mix(in srgb, #10b981 7%, transparent);
+}
+
+.par {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 200px;
+}
+
+.par span {
+  width: 12px;
+  min-height: 2px;
+  border-radius: 5px 5px 2px 2px;
+  transition: filter 0.15s;
+}
+
+.coluna:hover .par span {
+  filter: brightness(1.1);
 }
 
 .nomeMes {
   color: var(--cor-texto-secundario);
+  font-size: 12px;
   text-transform: capitalize;
 }
 
-.barras {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+.mesAtual .nomeMes {
+  color: var(--cor-texto);
+  font-weight: 700;
 }
 
-.barras span {
-  height: 7px;
-  min-width: 2px;
-  border-radius: 999px;
+.coluna small {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .barraEntrada,
@@ -220,10 +265,6 @@
   .cartao {
     padding: 18px 16px;
   }
-
-  .meses li {
-    grid-template-columns: 30px minmax(0, 1fr) 90px;
-  }
 }
 
 .icone {
@@ -301,31 +342,6 @@
 
 .espaco {
   flex: 1;
-}
-
-.resumoValores {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-}
-
-.resumoValores > div {
-  display: grid;
-  gap: 2px;
-  padding: 14px 18px;
-  border: 1px solid var(--cor-borda);
-  border-radius: 14px;
-  background: var(--cor-superficie);
-}
-
-.resumoValores small {
-  color: var(--cor-texto-secundario);
-  font-size: 12px;
-}
-
-.resumoValores strong {
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
 }
 
 .positivo {
@@ -514,4 +530,27 @@
   .abas {
     display: none;
   }
+}
+
+@media (max-width: 900px) {
+  .grafico {
+    gap: 2px;
+    padding-left: 0;
+  }
+
+  .guias span {
+    font-size: 0;
+  }
+
+  .par span {
+    width: 7px;
+  }
+
+  .coluna small {
+    display: none;
+  }
+}
+
+.capitalizado {
+  text-transform: capitalize;
 }

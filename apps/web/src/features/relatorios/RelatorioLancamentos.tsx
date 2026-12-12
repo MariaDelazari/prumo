@@ -5,6 +5,7 @@ import {
   pagamentoSai,
 } from "@prumo/shared";
 import { Empty, Input, Select, Skeleton } from "antd";
+import { ArrowDownLeft, ArrowUpRight, Hourglass, Scale } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { BotaoPdf } from "../../components/BotaoPdf.tsx";
@@ -13,6 +14,7 @@ import { useCategorias } from "../categorias/api.ts";
 import { useParcelas } from "../lancamentos/api.ts";
 import { EtiquetaSituacao, situacaoNaTela, type SituacaoTela } from "../lancamentos/situacao.tsx";
 import { usePessoas } from "../pessoas/api.ts";
+import { CartaoMetrica, GradeMetricas } from "../../components/CartaoMetrica.tsx";
 import estilos from "./RelatoriosPage.module.css";
 
 const SITUACOES: { value: SituacaoTela; label: string }[] = [
@@ -150,26 +152,36 @@ export function RelatorioLancamentos() {
         <Skeleton active />
       ) : (
         <>
-          <div className={estilos.resumoValores}>
-            <div>
-              <small>Entradas</small>
-              <strong className={estilos.positivo}>{formatarReais(entradas)}</strong>
-            </div>
-            <div>
-              <small>Saídas</small>
-              <strong className={estilos.negativo}>{formatarReais(saidas)}</strong>
-            </div>
-            <div>
-              <small>Resultado</small>
-              <strong className={entradas - saidas < 0 ? estilos.negativo : estilos.positivo}>
-                {formatarReais(entradas - saidas)}
-              </strong>
-            </div>
-            <div>
-              <small>Ainda em aberto</small>
-              <strong>{formatarReais(emAberto)}</strong>
-            </div>
-          </div>
+          <GradeMetricas>
+            <CartaoMetrica
+              tom="entrada"
+              icone={<ArrowDownLeft aria-hidden />}
+              rotulo="Entradas"
+              valor={formatarReais(entradas)}
+              detalhe="Receitas no período"
+            />
+            <CartaoMetrica
+              tom="saida"
+              icone={<ArrowUpRight aria-hidden />}
+              rotulo="Saídas"
+              valor={formatarReais(saidas)}
+              detalhe="Despesas no período"
+            />
+            <CartaoMetrica
+              tom={entradas - saidas < 0 ? "saida" : "entrada"}
+              icone={<Scale aria-hidden />}
+              rotulo="Resultado"
+              valor={formatarReais(entradas - saidas)}
+              detalhe="Entradas menos saídas"
+            />
+            <CartaoMetrica
+              tom="neutro"
+              icone={<Hourglass aria-hidden />}
+              rotulo="Ainda em aberto"
+              valor={formatarReais(emAberto)}
+              detalhe="O que falta pagar ou receber"
+            />
+          </GradeMetricas>
           {!lista.length ? (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nada com esses filtros." />
           ) : (

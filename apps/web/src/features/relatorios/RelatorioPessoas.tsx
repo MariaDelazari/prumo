@@ -1,9 +1,10 @@
 import { NOMES_TIPO_CHAVE_PIX, type Pessoa } from "@prumo/shared";
 import { Button, Empty, Segmented, Select, Skeleton } from "antd";
-import { Copy } from "lucide-react";
+import { Copy, HandCoins, Scale, Users, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { BotaoPdf } from "../../components/BotaoPdf.tsx";
+import { CartaoMetrica, GradeMetricas } from "../../components/CartaoMetrica.tsx";
 import { useCopiar } from "../../lib/copiar.ts";
 import { diasEntre, formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { useParcelas } from "../lancamentos/api.ts";
@@ -84,22 +85,36 @@ export function RelatorioPessoas() {
         <Skeleton active />
       ) : (
         <>
-          <div className={estilos.resumoValores}>
-            <div>
-              <small>Me devem</small>
-              <strong className={estilos.positivo}>{formatarReais(meDevem)}</strong>
-            </div>
-            <div>
-              <small>Eu devo</small>
-              <strong className={estilos.negativo}>{formatarReais(devo)}</strong>
-            </div>
-            <div>
-              <small>Saldo</small>
-              <strong className={meDevem - devo < 0 ? estilos.negativo : estilos.positivo}>
-                {formatarReais(meDevem - devo)}
-              </strong>
-            </div>
-          </div>
+          <GradeMetricas>
+            <CartaoMetrica
+              tom="entrada"
+              icone={<HandCoins aria-hidden />}
+              rotulo="Me devem"
+              valor={formatarReais(meDevem)}
+              detalhe="O que falta receber das pessoas"
+            />
+            <CartaoMetrica
+              tom="saida"
+              icone={<Wallet aria-hidden />}
+              rotulo="Eu devo"
+              valor={formatarReais(devo)}
+              detalhe="O que falta pagar às pessoas"
+            />
+            <CartaoMetrica
+              tom={meDevem - devo < 0 ? "saida" : "entrada"}
+              icone={<Scale aria-hidden />}
+              rotulo="Saldo"
+              valor={formatarReais(meDevem - devo)}
+              detalhe="Me devem menos eu devo"
+            />
+            <CartaoMetrica
+              tom="neutro"
+              icone={<Users aria-hidden />}
+              rotulo="Pessoas"
+              valor={String(dividas.length)}
+              detalhe={dividas.length === 1 ? "com conta em aberto" : "com contas em aberto"}
+            />
+          </GradeMetricas>
           {!dividas.length ? (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}

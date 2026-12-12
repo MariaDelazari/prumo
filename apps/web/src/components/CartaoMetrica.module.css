@@ -1,0 +1,122 @@
+.grade {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.cartao {
+  --tom: #10b981;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  gap: 2px 12px;
+  overflow: hidden;
+  padding: 18px 20px 16px 22px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background:
+    linear-gradient(140deg, color-mix(in srgb, var(--tom) 13%, transparent), transparent 55%),
+    var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+/* Filete na cor do cartão, à esquerda. */
+.cartao::before {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tom);
+  content: "";
+}
+
+.saida {
+  --tom: #f43f5e;
+}
+
+.neutro {
+  --tom: #64748b;
+}
+
+.destaque {
+  --tom: #6366f1;
+}
+
+.icone {
+  display: grid;
+  grid-row: span 2;
+  grid-column: 2;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tom) 16%, transparent);
+  color: var(--tom);
+}
+
+.icone svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cartao small {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--cor-texto-secundario);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* O valor encolhe um pouco em telas menores, sem quebrar o sinal do número. */
+.cartao strong {
+  grid-row: 2;
+  grid-column: 1;
+  margin-top: 2px;
+  color: var(--tom);
+  font-size: clamp(19px, 1.1vw + 9px, 26px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.neutro strong,
+.destaque strong {
+  color: var(--cor-texto);
+}
+
+.detalhe {
+  grid-column: 1 / -1;
+  align-self: end;
+  margin-top: 8px;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.detalhe b {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .cartao {
+    padding: 14px 14px 12px 16px;
+  }
+
+  .icone {
+    width: 32px;
+    height: 32px;
+  }
+}

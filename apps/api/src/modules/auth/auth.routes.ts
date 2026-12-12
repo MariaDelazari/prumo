@@ -1,11 +1,13 @@
 import {
   avatarSchema,
+  capaSchema,
   codigo2faSchema,
   desativar2faSchema,
   esqueciSenhaSchema,
   loginSchema,
   recuperarSenhaSchema,
   perfilSchema,
+  TAMANHO_MAXIMO_CAPA,
   TAMANHO_MAXIMO_FOTO,
   trocarSenhaSchema,
 } from "@prumo/shared";
@@ -22,6 +24,7 @@ import { gravarCookieSessao, lerTokenSessao, limparCookieSessao } from "./cookie
 
 /** A foto chega crua no corpo, como os anexos; o tipo é conferido pelo conteúdo. */
 const corpoFoto = express.raw({ type: () => true, limit: TAMANHO_MAXIMO_FOTO });
+const corpoCapa = express.raw({ type: () => true, limit: TAMANHO_MAXIMO_CAPA });
 
 /** De onde vem o pedido de entrar ou sair (ainda sem sessão). */
 const contextoLogin = (req: Request) => ({
@@ -107,6 +110,25 @@ export function authRoutes(limitadorLogin: RequestHandler): Router {
   router.get("/fotos/:id", autenticar, async (req, res) => {
     const { dados, mime } = await authService.fotoDe(idDaRota(req));
     // O endereço muda a cada foto nova (?v=versão): pode guardar no cache sem medo.
+    res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
+    res.type(mime).send(dados);
+  });
+
+  router.put("/capa", autenticar, async (req, res) => {
+    const usuario = await authService.definirCapa(usuarioAtual(req).id, capaSchema.parse(req.body));
+    await evento(req, "mudar_capa");
+    res.json({ usuario });
+  });
+
+  router.put("/capa/imagem", autenticar, corpoCapa, async (req, res) => {
+    const dados = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const usuario = await authService.definirCapaImagem(usuarioAtual(req).id, dados);
+    await evento(req, "mudar_capa");
+    res.json({ usuario });
+  });
+
+  router.get("/capas/:id", autenticar, async (req, res) => {
+    const { dados, mime } = await authService.capaDe(idDaRota(req));
     res.setHeader("Cache-Control", "private, max-age=31536000, immutable");
     res.type(mime).send(dados);
   });

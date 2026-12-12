@@ -1,4 +1,4 @@
-import type { Avatar } from "./avatar.ts";
+import type { Avatar, Capa } from "./avatar.ts";
 import type { Endereco, Permissoes } from "./usuarios.ts";
 import { z } from "./zod.ts";
 
@@ -61,6 +61,8 @@ export interface UsuarioSessao {
   nascimento: string | null;
   endereco: Endereco | null;
   avatar: Avatar | null;
+  /** Sem capa escolhida: o degradê esmeralda. */
+  capa: Capa | null;
   /** Quando a conta foi criada. */
   membroDesde: string;
 }
