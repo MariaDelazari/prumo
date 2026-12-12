@@ -9,3 +9,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* CNPJ com o botão Buscar ao lado. */
+.documento {
+  display: flex;
+  gap: 6px;
+}

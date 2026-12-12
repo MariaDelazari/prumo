@@ -35,7 +35,7 @@ import { validarFormulario } from "../../lib/formulario.ts";
 import { CHAVE_SESSAO, useLogout, useSessao } from "../auth/api.ts";
 import { SegurancaAba } from "../auth/SegurancaAba.tsx";
 import { Aparelhos } from "./Aparelhos.tsx";
-import { CamposEndereco, enderecoInicial } from "./CamposEndereco.tsx";
+import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import { Backup } from "./Backup.tsx";
 import estilos from "./PerfilPage.module.css";
 

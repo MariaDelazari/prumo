@@ -1,4 +1,5 @@
 import {
+  type EmpresaDoCnpj,
   EXEMPLO_CHAVE_PIX,
   NOMES_TIPO_CHAVE_PIX,
   NOMES_TIPO_PESSOA,
@@ -9,9 +10,13 @@ import {
   TIPOS_PESSOA,
   type TipoChavePix,
 } from "@prumo/shared";
-import { App, Form, Input, Segmented, Select, Switch } from "antd";
+import { App, Button, Form, Input, Segmented, Select, Switch } from "antd";
+import { Search } from "lucide-react";
+import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
+import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
+import { api } from "../../lib/http.ts";
 import { formatarDocumento, formatarTelefone } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
@@ -96,6 +101,42 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
   const salvar = useSalvarPessoa();
   const { message } = App.useApp();
   const empresa = tipo === "juridica";
+  const [buscandoCnpj, setBuscandoCnpj] = useState(false);
+
+  /**
+   * Busca o CNPJ na Receita (API Minha Receita, pela nossa API) e preenche razão social,
+   * contato e endereço. Telefone, e-mail e observação só são preenchidos se estiverem vazios.
+   */
+  async function buscarCnpj() {
+    const digitos = String(form.getFieldValue("documento") ?? "").replace(/\D/g, "");
+    if (digitos.length !== 14) {
+      message.warning("Digite o CNPJ com 14 números.");
+      return;
+    }
+    setBuscandoCnpj(true);
+    try {
+      const empresa = await api<EmpresaDoCnpj>(`/consultas/cnpj/${digitos}`);
+      const atual = form.getFieldsValue();
+      form.setFieldsValue({
+        nome: empresa.razaoSocial || atual.nome,
+        telefone: atual.telefone || formatarTelefone(empresa.telefone),
+        email: atual.email || empresa.email,
+        observacao:
+          atual.observacao ||
+          (empresa.nomeFantasia ? `Nome fantasia: ${empresa.nomeFantasia}` : atual.observacao),
+        ...(empresa.endereco && { endereco: enderecoInicial(empresa.endereco) }),
+      });
+      if (empresa.situacao && empresa.situacao !== "ATIVA") {
+        message.warning(`Atenção: na Receita, a empresa está ${empresa.situacao.toLowerCase()}.`);
+      } else {
+        message.success("Dados da Receita preenchidos. Confira antes de salvar.");
+      }
+    } catch (erro) {
+      message.error((erro as Error).message);
+    } finally {
+      setBuscandoCnpj(false);
+    }
+  }
 
   function enviar(valores: PessoaInput) {
     // Campos opcionais vazios chegam como "" ou undefined; a API espera null.
@@ -135,8 +176,9 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
               ...pessoa,
               documento: formatarDocumento(pessoa.documento),
               telefone: formatarTelefone(pessoa.telefone),
+              endereco: enderecoInicial(pessoa.endereco),
             }
-          : inicial
+          : { ...inicial, endereco: enderecoInicial(null) }
       }
       onFinish={enviar}
       // O documento de um tipo não serve para o outro (CPF × CNPJ).
@@ -162,14 +204,33 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
           </Form.Item>
           <Form.Item
             label={empresa ? "CNPJ" : "CPF"}
-            name="documento"
-            extra="Opcional. Evita cadastrar a mesma pessoa duas vezes."
-            normalize={(valor: string) => formatarDocumento(valor) || null}
+            extra={
+              empresa
+                ? "Opcional. Com o CNPJ, Buscar traz os dados da Receita."
+                : "Opcional. Evita cadastrar a mesma pessoa duas vezes."
+            }
           >
-            <Input
-              inputMode="numeric"
-              placeholder={empresa ? "00.000.000/0000-00" : "000.000.000-00"}
-            />
+            <div className={estilos.documento}>
+              <Form.Item
+                name="documento"
+                noStyle
+                normalize={(valor: string) => formatarDocumento(valor) || null}
+              >
+                <Input
+                  inputMode="numeric"
+                  placeholder={empresa ? "00.000.000/0000-00" : "000.000.000-00"}
+                />
+              </Form.Item>
+              {empresa && (
+                <Button
+                  icon={<Search aria-hidden />}
+                  loading={buscandoCnpj}
+                  onClick={() => void buscarCnpj()}
+                >
+                  Buscar
+                </Button>
+              )}
+            </div>
           </Form.Item>
         </div>
       </SecaoFormulario>
@@ -204,6 +265,10 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
             placeholder="Ex.: fornece o sistema de gestão; contrato renova em março."
           />
         </Form.Item>
+      </SecaoFormulario>
+
+      <SecaoFormulario titulo="Endereço" descricao="Opcional. O CEP busca a rua e a cidade.">
+        <CamposEndereco />
       </SecaoFormulario>
 
       <SecaoFormulario

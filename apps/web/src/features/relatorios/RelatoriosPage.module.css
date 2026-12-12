@@ -274,7 +274,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 4px;
+  margin-bottom: 20px;
+}
+
+/* Dentro dos relatórios com tabela, o espaço já vem da grade. */
+.relatorio .filtros {
+  margin-bottom: 0;
 }
 
 .filtroSelect {

@@ -1,0 +1,31 @@
+.endereco {
+  display: grid;
+  grid-template-columns: 250px 1fr 140px;
+  gap: 0 16px;
+}
+
+.endereco .rua,
+.endereco .cidade {
+  grid-column: span 2;
+}
+
+.endereco .cep {
+  grid-column: 1;
+}
+
+.buscaCep {
+  display: flex;
+  gap: 6px;
+}
+
+@media (max-width: 720px) {
+  .endereco {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .endereco .rua,
+  .endereco .cidade,
+  .endereco .cep {
+    grid-column: 1 / -1;
+  }
+}

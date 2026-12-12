@@ -8,7 +8,7 @@ import { formatarTelefone } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { gerarSenha } from "../../lib/senha.ts";
 import { useSessao } from "../auth/api.ts";
-import { CamposEndereco, enderecoInicial } from "../perfil/CamposEndereco.tsx";
+import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import estilosForm from "../lancamentos/formulario.module.css";
 import { useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
 import estilos from "./usuarios.module.css";

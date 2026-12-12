@@ -17,7 +17,11 @@ export function useSessao() {
         throw erro;
       }
     },
-    staleTime: Infinity,
+    // Permissões e dados mudam (ex.: o grupo foi editado): a sessão se atualiza ao voltar
+    // para a aba e de 5 em 5 minutos, sem precisar recarregar a página.
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5 * 60_000,
     retry: false,
   });
 }

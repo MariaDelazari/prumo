@@ -1,6 +1,9 @@
-import { type Endereco, UFS } from "@prumo/shared";
-import { Form, Input, Select } from "antd";
-import estilos from "./PerfilPage.module.css";
+import { type Endereco, type EnderecoDoCep, UFS } from "@prumo/shared";
+import { App, Button, Form, Input, Select } from "antd";
+import { Search } from "lucide-react";
+import { useState } from "react";
+import { api } from "../lib/http.ts";
+import estilos from "./CamposEndereco.module.css";
 
 /** "90010000" → "90010-000". */
 export const formatarCep = (texto: string | null | undefined) => {
@@ -21,15 +24,59 @@ export const enderecoInicial = (e: Endereco | null | undefined) => ({
 
 /** CEP, rua, número, complemento, bairro, cidade e estado, em `endereco.*` do formulário. */
 export function CamposEndereco() {
+  const form = Form.useFormInstance();
+  const { message } = App.useApp();
+  const [buscando, setBuscando] = useState(false);
+
+  /** Busca o CEP (ViaCEP, pela nossa API) e preenche rua, bairro, cidade e estado. */
+  async function buscarCep() {
+    const digitos = String(form.getFieldValue(["endereco", "cep"]) ?? "").replace(/\D/g, "");
+    if (digitos.length !== 8) {
+      message.warning("Digite o CEP com 8 números.");
+      return;
+    }
+    setBuscando(true);
+    try {
+      const achado = await api<EnderecoDoCep>(`/consultas/cep/${digitos}`);
+      // Só preenche o que veio: número e complemento ficam como estão.
+      form.setFieldsValue({
+        endereco: {
+          ...(achado.logradouro && { logradouro: achado.logradouro }),
+          ...(achado.bairro && { bairro: achado.bairro }),
+          ...(achado.cidade && { cidade: achado.cidade }),
+          ...(achado.uf && { uf: achado.uf }),
+        },
+      });
+    } catch (erro) {
+      message.error((erro as Error).message);
+    } finally {
+      setBuscando(false);
+    }
+  }
+
   return (
     <div className={estilos.endereco}>
-      <Form.Item
-        label="CEP"
-        name={["endereco", "cep"]}
-        normalize={(valor: string) => formatarCep(valor)}
-        className={estilos.cep}
-      >
-        <Input inputMode="numeric" placeholder="00000-000" autoComplete="postal-code" />
+      <Form.Item label="CEP" className={estilos.cep}>
+        <div className={estilos.buscaCep}>
+          <Form.Item
+            name={["endereco", "cep"]}
+            normalize={(valor: string) => formatarCep(valor)}
+            noStyle
+          >
+            <Input
+              inputMode="numeric"
+              placeholder="00000-000"
+              autoComplete="postal-code"
+              onPressEnter={(e) => {
+                e.preventDefault();
+                void buscarCep();
+              }}
+            />
+          </Form.Item>
+          <Button icon={<Search aria-hidden />} loading={buscando} onClick={() => void buscarCep()}>
+            Buscar
+          </Button>
+        </div>
       </Form.Item>
       <Form.Item label="Rua" name={["endereco", "logradouro"]} className={estilos.rua}>
         <Input maxLength={150} autoComplete="address-line1" />

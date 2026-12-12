@@ -360,24 +360,6 @@
   font-weight: 400;
 }
 
-.endereco {
-  display: grid;
-  grid-template-columns: 160px 1fr 140px;
-  gap: 0 16px;
-}
-
-.endereco .rua {
-  grid-column: span 2;
-}
-
-.endereco .cep {
-  grid-column: 1;
-}
-
-.endereco .cidade {
-  grid-column: span 2;
-}
-
 /* O Salvar acompanha a rolagem: dá para salvar sem descer até o fim. */
 .salvarFixo {
   position: sticky;
@@ -546,17 +528,6 @@
     margin-top: 0;
     border-top: none;
     border-radius: 10px;
-  }
-}
-
-@media (max-width: 720px) {
-  .endereco {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .endereco .rua,
-  .endereco .cidade {
-    grid-column: 1 / -1;
   }
 }
 
