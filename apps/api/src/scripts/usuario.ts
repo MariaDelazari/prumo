@@ -25,20 +25,24 @@ function perguntarSenha(pergunta: string): Promise<string> {
     stdin.resume();
     stdin.setEncoding("utf8");
 
-    const aoDigitar = (tecla: string) => {
-      if (tecla === "\u0003") {
-        stdout.write("\n");
-        process.exit(130);
-      } else if (tecla === "\r" || tecla === "\n") {
-        stdin.setRawMode(false);
-        stdin.pause();
-        stdin.off("data", aoDigitar);
-        stdout.write("\n");
-        resolve(senha);
-      } else if (tecla === "\u007f" || tecla === "\b") {
-        senha = senha.slice(0, -1);
-      } else {
-        senha += tecla;
+    // Senha colada chega num pedaço só (às vezes com o Enter junto): lê tecla por tecla.
+    const aoDigitar = (pedaco: string) => {
+      for (const tecla of pedaco) {
+        if (tecla === "\u0003") {
+          stdout.write("\n");
+          process.exit(130);
+        } else if (tecla === "\r" || tecla === "\n") {
+          stdin.setRawMode(false);
+          stdin.pause();
+          stdin.off("data", aoDigitar);
+          stdout.write("\n");
+          resolve(senha);
+          return;
+        } else if (tecla === "\u007f" || tecla === "\b") {
+          senha = senha.slice(0, -1);
+        } else {
+          senha += tecla;
+        }
       }
     };
     stdin.on("data", aoDigitar);
