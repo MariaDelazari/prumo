@@ -3,7 +3,9 @@ import { Button, Result, Skeleton } from "antd";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { usePodeEditarAqui } from "../features/auth/permissoes.ts";
+import type { Acao } from "@prumo/shared";
+import { useLocation } from "react-router";
+import { usePodeAqui } from "../features/auth/permissoes.ts";
 import estilos from "./PaginaCadastro.module.css";
 
 interface Props {
@@ -17,6 +19,8 @@ interface Props {
   estado: "carregando" | "nao-encontrado" | "pronto";
   /** Só consulta, sem Salvar nem Excluir (ex.: o grupo Administrador, que não muda). */
   somenteLeitura?: boolean;
+  /** A ação que o Salvar pede. Padrão: cadastrar em /novo e /nova; editar no resto. */
+  acao?: Acao;
   children: ReactNode;
 }
 
@@ -37,8 +41,10 @@ export function PaginaCadastro(props: Props) {
   const { voltar, titulo, formulario, aoExcluir, estado, children } = props;
   // Enquanto algo é gravado ou excluído, o Salvar fica ocupado (evita envio duplo).
   const salvando = useIsMutating() > 0;
-  // Quem só pode ver a área abre o cadastro para consultar, sem salvar nem excluir.
-  const editavel = usePodeEditarAqui() && !props.somenteLeitura;
+  // Sem a ação liberada, o cadastro abre só para consultar, sem salvar nem excluir.
+  const novo = /\/nov[oa]$/.test(useLocation().pathname);
+  const editavel = usePodeAqui(props.acao ?? (novo ? "criar" : "editar")) && !props.somenteLeitura;
+  const podeExcluir = usePodeAqui("excluir") && !props.somenteLeitura;
 
   return (
     <div>
@@ -63,7 +69,7 @@ export function PaginaCadastro(props: Props) {
           <div className={estilos.corpo}>{children}</div>
           {/* Ações presas ao pé do cartão (e da tela, em formulários longos). */}
           <footer className={estilos.rodape}>
-            {editavel && aoExcluir && (
+            {podeExcluir && aoExcluir && (
               <Button danger size="large" icon={<Trash2 />} onClick={aoExcluir}>
                 Excluir
               </Button>

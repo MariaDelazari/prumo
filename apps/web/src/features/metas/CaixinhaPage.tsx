@@ -17,7 +17,7 @@ import { LinkVoltar } from "../../components/PaginaCadastro.tsx";
 import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useSessao } from "../auth/api.ts";
-import { usePodeEditarAqui } from "../auth/permissoes.ts";
+import { usePodeAqui } from "../auth/permissoes.ts";
 import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import {
   useCompartilharMeta,
@@ -43,7 +43,10 @@ import estilos from "./MetasPage.module.css";
 export function CaixinhaPage() {
   const { id } = useParams();
   const { data: metas, isPending } = useMetas();
-  const editavel = usePodeEditarAqui();
+  // Guardar/retirar, editar e compartilhar são liberados um a um no grupo.
+  const editavel = usePodeAqui("guardar");
+  const podeEditar = usePodeAqui("editar");
+  const podeCompartilhar = usePodeAqui("compartilhar");
   const meta = metas?.find((m) => m.id === id);
 
   if (isPending) return <Skeleton active />;
@@ -77,7 +80,7 @@ export function CaixinhaPage() {
             {meta.motivo && <p className={estilos.motivo}>“{meta.motivo}”</p>}
             <Compartilhamento meta={meta} />
           </div>
-          {meta.souDono && editavel && (
+          {meta.souDono && podeEditar && (
             <Link to={`/metas/${meta.id}/editar`}>
               <Button icon={<Pencil aria-hidden />}>Editar</Button>
             </Link>
@@ -98,7 +101,7 @@ export function CaixinhaPage() {
           {editavel && <Movimentar meta={meta} p={p} />}
           <Marcos p={p} />
           {compartilhada && <CadaUm meta={meta} p={p} editavel={editavel} />}
-          {meta.souDono && editavel && <Compartilhar meta={meta} />}
+          {meta.souDono && podeCompartilhar && <Compartilhar meta={meta} />}
         </div>
       </div>
     </div>

@@ -29,6 +29,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
+import { useAcesso } from "../auth/permissoes.ts";
 import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useContas } from "../contas/api.ts";
@@ -540,6 +541,8 @@ function FormularioEdicao({
   const cancelar = useCancelarLancamento();
   const perda = usePerdaEmprestimo();
   const { data: contas } = useContas();
+  // Pagar, estornar e cancelar só aparecem para quem tem a ação liberada.
+  const pode = useAcesso();
   const { message } = App.useApp();
   const dia = hoje();
   const cancelado = !!lancamento.canceladoEm;
@@ -625,9 +628,11 @@ function FormularioEdicao({
           message={`Dado como perdido em ${formatarData(lancamento.perda.data)}`}
           description={`${formatarReais(lancamento.perda.valor)} do emprestado não voltou e entrou como despesa. Motivo: ${lancamento.perda.motivo}`}
           action={
-            <Button size="small" loading={perda.isPending} onClick={desfazerPerda}>
-              Desfazer
-            </Button>
+            pode("lancamentos", "cancelar") && (
+              <Button size="small" loading={perda.isPending} onClick={desfazerPerda}>
+                Desfazer
+              </Button>
+            )
           }
         />
       )}
@@ -746,6 +751,7 @@ function FormularioEdicao({
                         </Link>
                       ) : (
                         emAberto(parcela) &&
+                        pode("lancamentos", "pagar") &&
                         !cancelado &&
                         !perdido && (
                           <Button
@@ -792,7 +798,7 @@ function FormularioEdicao({
                               {nomeConta(b.contaId)}
                               {b.anuladaEm && <small>Estornado: {b.motivoAnulacao}</small>}
                             </span>
-                            {!b.anuladaEm && (
+                            {!b.anuladaEm && pode("lancamentos", "estornar") && (
                               <Button
                                 size="small"
                                 type="link"
@@ -824,7 +830,7 @@ function FormularioEdicao({
           <HistoricoLista entidade="lancamento" entidadeId={lancamento.id} />
         </SecaoFormulario>
 
-        {podePerder && (
+        {podePerder && pode("lancamentos", "cancelar") && (
           <SecaoFormulario
             titulo="Dar como perdido"
             descricao="Quando a pessoa não vai pagar. O que falta receber é encerrado e a parte emprestada que não voltou entra como despesa hoje. Dá para desfazer."
@@ -835,7 +841,7 @@ function FormularioEdicao({
           </SecaoFormulario>
         )}
 
-        {!cancelado && !perdido && (
+        {!cancelado && !perdido && pode("lancamentos", "cancelar") && (
           <SecaoFormulario
             titulo="Cancelar lançamento"
             descricao={

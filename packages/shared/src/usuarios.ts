@@ -15,6 +15,7 @@ export const AREAS = [
   "instituicoes",
   "usuarios",
   "grupos",
+  "logs",
 ] as const;
 export type Area = (typeof AREAS)[number];
 
@@ -22,7 +23,7 @@ export type Area = (typeof AREAS)[number];
 export const GRUPOS_DE_AREAS: { nome: string; areas: Area[] }[] = [
   { nome: "Dia a dia", areas: ["lancamentos", "pessoas", "orcamento", "metas", "relatorios"] },
   { nome: "Cadastros", areas: ["contas", "formas_pagamento", "categorias", "instituicoes"] },
-  { nome: "Administração", areas: ["usuarios", "grupos"] },
+  { nome: "Administração", areas: ["usuarios", "grupos", "logs"] },
 ];
 
 export const NOMES_AREA: Record<Area, { nome: string; descricao: string }> = {
@@ -43,64 +44,117 @@ export const NOMES_AREA: Record<Area, { nome: string; descricao: string }> = {
   instituicoes: { nome: "Instituições", descricao: "Os bancos." },
   usuarios: { nome: "Usuários", descricao: "Quem usa o Prumo." },
   grupos: { nome: "Grupos de permissões", descricao: "O que cada grupo pode fazer." },
+  logs: { nome: "Logs", descricao: "Quem fez o quê, quando e de onde." },
 };
+
+/** Cada coisa que se pode fazer numa tela; o grupo libera uma a uma. */
+export const ACOES = [
+  "ver",
+  "criar",
+  "editar",
+  "excluir",
+  "cancelar",
+  "pagar",
+  "estornar",
+  "transferir",
+  "ajustar",
+  "importar",
+  "recorrencias",
+  "guardar",
+  "compartilhar",
+  "exportar",
+] as const;
+export type Acao = (typeof ACOES)[number];
 
 /**
- * O que cada nível libera, escrito por extenso para as caixinhas de marcar dos grupos.
- * Sem `editar`, a tela só tem o que consultar.
+ * As ações de cada tela, escritas por extenso para as caixinhas do grupo. "Ver" sempre vem
+ * primeiro: sem ele, a tela nem aparece (e marcar qualquer outra marca o ver junto).
  */
-export const PERMISSOES_AREA: Record<Area, { ver: string; editar?: string }> = {
-  lancamentos: {
-    ver: "Ver contas a pagar e a receber, faturas e o histórico",
-    editar: "Lançar, pagar, estornar, transferir, ajustar e importar extrato",
-  },
-  pessoas: {
-    ver: "Ver as pessoas e quanto devem",
-    editar: "Cadastrar, editar e excluir pessoas",
-  },
-  orcamento: { ver: "Ver o orçamento do mês", editar: "Montar e mudar o orçamento" },
-  metas: {
-    ver: "Ver as metas",
-    editar: "Criar metas, guardar e retirar nas caixinhas",
-  },
-  relatorios: { ver: "Ver relatórios, baixar PDF e exportar" },
-  contas: { ver: "Ver as contas e os saldos", editar: "Cadastrar, editar e excluir contas" },
-  formas_pagamento: {
-    ver: "Ver as formas de pagamento e os cartões",
-    editar: "Cadastrar, editar e excluir formas de pagamento",
-  },
-  categorias: {
-    ver: "Ver categorias e subcategorias",
-    editar: "Cadastrar, editar e excluir categorias",
-  },
-  instituicoes: {
-    ver: "Ver as instituições",
-    editar: "Cadastrar, editar e excluir instituições",
-  },
-  usuarios: { ver: "Ver os usuários", editar: "Cadastrar e editar usuários" },
-  grupos: {
-    ver: "Ver os grupos de permissões",
-    editar: "Criar grupos e mexer nas permissões",
-  },
+export const ACOES_DA_AREA: Record<Area, { acao: Acao; nome: string }[]> = {
+  lancamentos: [
+    { acao: "ver", nome: "Ver contas a pagar e a receber e as faturas" },
+    { acao: "criar", nome: "Lançar contas" },
+    { acao: "editar", nome: "Editar contas e anexos" },
+    { acao: "cancelar", nome: "Cancelar contas (e dar empréstimo como perdido)" },
+    { acao: "pagar", nome: "Pagar e receber (inclusive faturas)" },
+    { acao: "estornar", nome: "Estornar pagamentos, transferências e ajustes" },
+    { acao: "transferir", nome: "Transferir entre contas" },
+    { acao: "ajustar", nome: "Ajustar saldo" },
+    { acao: "recorrencias", nome: "Criar e editar contas recorrentes" },
+    { acao: "importar", nome: "Importar extrato e criar regras" },
+  ],
+  pessoas: [
+    { acao: "ver", nome: "Ver as pessoas" },
+    { acao: "criar", nome: "Cadastrar pessoas" },
+    { acao: "editar", nome: "Editar pessoas" },
+    { acao: "excluir", nome: "Excluir pessoas" },
+  ],
+  orcamento: [
+    { acao: "ver", nome: "Ver o orçamento do mês" },
+    { acao: "editar", nome: "Montar e mudar o orçamento" },
+  ],
+  metas: [
+    { acao: "ver", nome: "Ver as metas" },
+    { acao: "criar", nome: "Criar metas" },
+    { acao: "editar", nome: "Editar metas" },
+    { acao: "excluir", nome: "Excluir metas" },
+    { acao: "guardar", nome: "Guardar e retirar nas caixinhas" },
+    { acao: "compartilhar", nome: "Compartilhar caixinhas" },
+  ],
+  relatorios: [
+    { acao: "ver", nome: "Ver relatórios" },
+    { acao: "exportar", nome: "Baixar PDF e exportar planilhas" },
+  ],
+  contas: [
+    { acao: "ver", nome: "Ver as contas e os saldos" },
+    { acao: "criar", nome: "Cadastrar contas" },
+    { acao: "editar", nome: "Editar contas" },
+    { acao: "excluir", nome: "Excluir contas" },
+  ],
+  formas_pagamento: [
+    { acao: "ver", nome: "Ver as formas de pagamento e os cartões" },
+    { acao: "criar", nome: "Cadastrar formas de pagamento" },
+    { acao: "editar", nome: "Editar formas de pagamento" },
+    { acao: "excluir", nome: "Excluir formas de pagamento" },
+  ],
+  categorias: [
+    { acao: "ver", nome: "Ver categorias e subcategorias" },
+    { acao: "criar", nome: "Cadastrar categorias" },
+    { acao: "editar", nome: "Editar categorias" },
+    { acao: "excluir", nome: "Excluir categorias" },
+  ],
+  instituicoes: [
+    { acao: "ver", nome: "Ver as instituições" },
+    { acao: "criar", nome: "Cadastrar instituições" },
+    { acao: "editar", nome: "Editar instituições" },
+    { acao: "excluir", nome: "Excluir instituições" },
+  ],
+  usuarios: [
+    { acao: "ver", nome: "Ver os usuários" },
+    { acao: "criar", nome: "Cadastrar usuários" },
+    { acao: "editar", nome: "Editar e desativar usuários" },
+  ],
+  grupos: [
+    { acao: "ver", nome: "Ver os grupos de permissões" },
+    { acao: "criar", nome: "Criar grupos" },
+    { acao: "editar", nome: "Mudar as permissões dos grupos" },
+    { acao: "excluir", nome: "Excluir grupos" },
+  ],
+  logs: [{ acao: "ver", nome: "Ver os logs (quem fez o quê)" }],
 };
 
-/** "ver" só consulta; "editar" também cria, altera e exclui. Sem nível: sem acesso. */
-export const NIVEIS = ["ver", "editar"] as const;
-export type Nivel = (typeof NIVEIS)[number];
-export type Permissoes = Partial<Record<Area, Nivel>>;
+/** Uma permissão é "tela.ação", ex.: "lancamentos.pagar". */
+export type Permissao = `${Area}.${Acao}`;
+export type Permissoes = Permissao[];
 
-export const NOMES_NIVEL: Record<Nivel, string> = { ver: "Ver", editar: "Editar" };
+export const TODAS_AS_PERMISSOES: Permissoes = AREAS.flatMap((area) =>
+  ACOES_DA_AREA[area].map(({ acao }) => `${area}.${acao}` as Permissao),
+);
 
-/** Editar inclui ver. */
-export function pode(permissoes: Permissoes, area: Area, nivel: Nivel = "ver"): boolean {
-  const tem = permissoes[area];
-  return nivel === "ver" ? !!tem : tem === "editar";
+/** A tela libera essa ação? */
+export function pode(permissoes: readonly string[], area: Area, acao: Acao = "ver"): boolean {
+  return permissoes.includes(`${area}.${acao}`);
 }
-
-/** O grupo Administrador tem tudo e não muda. */
-export const TODAS_AS_PERMISSOES: Permissoes = Object.fromEntries(
-  AREAS.map((a) => [a, "editar"]),
-) as Permissoes;
 
 const nome = (max: number) => z.string().trim().min(1, "Informe o nome.").max(max);
 const email = z.string().trim().toLowerCase().pipe(z.email("Informe um e-mail válido.").max(254));
@@ -109,7 +163,14 @@ const senha = z.string().min(1, "Informe a senha.").max(SENHA_TAMANHO_MAXIMO);
 export const grupoSchema = z
   .object({
     nome: nome(60),
-    permissoes: z.partialRecord(z.enum(AREAS), z.enum(NIVEIS)),
+    // Só as permissões que existem, sem repetir; qualquer ação de uma tela libera o "ver" dela.
+    permissoes: z
+      .array(z.enum(TODAS_AS_PERMISSOES as [Permissao, ...Permissao[]]))
+      .max(TODAS_AS_PERMISSOES.length)
+      .transform((lista) => {
+        const comVer = lista.flatMap((p) => [p, `${p.split(".")[0]}.ver` as Permissao]);
+        return TODAS_AS_PERMISSOES.filter((p) => comVer.includes(p));
+      }),
   })
   .strict();
 export type GrupoInput = z.infer<typeof grupoSchema>;

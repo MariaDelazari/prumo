@@ -12,6 +12,7 @@ import { IconeCategoriaVisual } from "../categorias/visual.tsx";
 import { useRelatorioCategorias } from "../relatorios/api.ts";
 import { useOrcamento, useSalvarOrcamento } from "./api.ts";
 import estilos from "./OrcamentoPage.module.css";
+import { useAcesso } from "../auth/permissoes.ts";
 
 /** Limite por categoria (em centavos); sem valor, a categoria fica fora do orçamento. */
 type Limites = Record<string, number | null>;
@@ -25,6 +26,7 @@ export function OrcamentoPage() {
   const { data: salvo, isPending } = useOrcamento(mes);
   const { data: gastos } = useRelatorioCategorias(periodoDoMes(mes));
   const salvar = useSalvarOrcamento();
+  const podeEditar = useAcesso()("orcamento", "editar");
   const { message } = App.useApp();
   // O que foi editado vale só para o mês em que foi editado; sem edição, mostra o gravado.
   const [editado, setEditado] = useState<{ mes: string; limites: Limites } | null>(null);
@@ -60,30 +62,35 @@ export function OrcamentoPage() {
         titulo="Orçamento"
         descricao="Quanto você quer gastar em cada categoria no mês, e quanto já foi."
         acoes={
-          <>
-            <Button icon={<Copy className={estilos.icone} aria-hidden />} onClick={copiarAnterior}>
-              Copiar do mês anterior
-            </Button>
-            <Button
-              type="primary"
-              disabled={!mudou}
-              loading={salvar.isPending}
-              onClick={() =>
-                salvar.mutate(
-                  { mes, dados: { itens } },
-                  {
-                    onSuccess: () => {
-                      setEditado(null);
-                      message.success("Orçamento salvo.");
+          podeEditar && (
+            <>
+              <Button
+                icon={<Copy className={estilos.icone} aria-hidden />}
+                onClick={copiarAnterior}
+              >
+                Copiar do mês anterior
+              </Button>
+              <Button
+                type="primary"
+                disabled={!mudou}
+                loading={salvar.isPending}
+                onClick={() =>
+                  salvar.mutate(
+                    { mes, dados: { itens } },
+                    {
+                      onSuccess: () => {
+                        setEditado(null);
+                        message.success("Orçamento salvo.");
+                      },
+                      onError: (erro) => message.error(erro.message),
                     },
-                    onError: (erro) => message.error(erro.message),
-                  },
-                )
-              }
-            >
-              Salvar
-            </Button>
-          </>
+                  )
+                }
+              >
+                Salvar
+              </Button>
+            </>
+          )
         }
       />
 
@@ -145,6 +152,7 @@ export function OrcamentoPage() {
                   </div>
                   <div className={estilos.campo}>
                     <CampoDinheiro
+                      disabled={!podeEditar}
                       value={limite}
                       onChange={(valor) => setLimites({ ...limites, [c.id]: valor || null })}
                     />

@@ -65,7 +65,7 @@ function FormularioGrupo({ grupo, aoSalvar }: { grupo: Grupo | null; aoSalvar: (
 
   const iniciais: Valores = {
     nome: grupo?.nome ?? "",
-    permissoes: fixo ? TODAS_AS_PERMISSOES : (grupo?.permissoes ?? {}),
+    permissoes: fixo ? TODAS_AS_PERMISSOES : (grupo?.permissoes ?? []),
   };
 
   function enviar({ nome, permissoes }: Valores) {

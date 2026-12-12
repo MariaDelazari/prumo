@@ -30,6 +30,7 @@ import { type ReactNode, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { NomeTabela, normalizar, TabelaCadastro } from "../../components/TabelaCadastro.tsx";
+import { useAcesso } from "../auth/permissoes.ts";
 import {
   formatarData,
   formatarReais,
@@ -219,6 +220,7 @@ const deFaturas = (faturas: Fatura[] | undefined): Linha[] =>
 
 export function LancamentosPage() {
   const navigate = useNavigate();
+  const pode = useAcesso();
   const [parametros, setParametros] = useSearchParams();
   // Vindo de outra tela (ex.: "Ver lançamentos" de uma conta), a busca já chega preenchida.
   const [busca, setBusca] = useState(() => parametros.get("busca") ?? "");
@@ -373,6 +375,26 @@ export function LancamentosPage() {
       ? (linhas ?? []).reduce((soma, l) => soma + (l.tipo === "fatura" ? faltaNaFatura(l) : 0), 0)
       : 0);
 
+  // Cada operação aparece só para quem tem a ação liberada no grupo.
+  const mais = [
+    pode("lancamentos", "transferir") && {
+      key: "/lancamentos/transferencias/nova",
+      label: "Transferência entre contas",
+      icon: <ArrowLeftRight className={estilos.iconeBotao} aria-hidden />,
+    },
+    pode("lancamentos", "ajustar") && {
+      key: "/lancamentos/ajustes/novo",
+      label: "Ajuste de saldo",
+      icon: <Scale className={estilos.iconeBotao} aria-hidden />,
+    },
+    pode("lancamentos", "importar") && {
+      key: "/lancamentos/importar",
+      label: "Importar extrato (OFX)",
+      icon: <FileUp className={estilos.iconeBotao} aria-hidden />,
+    },
+  ].filter((item) => !!item);
+  const podePagar = pode("lancamentos", "pagar");
+
   return (
     <>
       <CabecalhoPagina
@@ -455,33 +477,16 @@ export function LancamentosPage() {
             >
               {emRecorrentes ? "Voltar ao mês" : "Recorrentes"}
             </Button>
-            <Dropdown
-              trigger={["click"]}
-              menu={{
-                items: [
-                  {
-                    key: "/lancamentos/transferencias/nova",
-                    label: "Transferência entre contas",
-                    icon: <ArrowLeftRight className={estilos.iconeBotao} aria-hidden />,
-                  },
-                  {
-                    key: "/lancamentos/ajustes/novo",
-                    label: "Ajuste de saldo",
-                    icon: <Scale className={estilos.iconeBotao} aria-hidden />,
-                  },
-                  {
-                    key: "/lancamentos/importar",
-                    label: "Importar extrato (OFX)",
-                    icon: <FileUp className={estilos.iconeBotao} aria-hidden />,
-                  },
-                ],
-                onClick: ({ key }) => navigate(key),
-              }}
-            >
-              <Button>
-                Mais <ChevronDown className={estilos.iconeBotao} aria-hidden />
-              </Button>
-            </Dropdown>
+            {!!mais.length && (
+              <Dropdown
+                trigger={["click"]}
+                menu={{ items: mais, onClick: ({ key }) => navigate(key) }}
+              >
+                <Button>
+                  Mais <ChevronDown className={estilos.iconeBotao} aria-hidden />
+                </Button>
+              </Dropdown>
+            )}
           </>
         }
         novo={{ rotulo: novo.rotulo, aoClicar: () => navigate(novo.para) }}
@@ -644,41 +649,43 @@ export function LancamentosPage() {
             align: "center",
             width: 120,
             render: (_, l) =>
-              l.tipo === "fatura"
-                ? faltaNaFatura(l) > 0 && (
-                    <Button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setAlvoFatura({
-                          faturaId: l.id,
-                          titulo: titulo(l),
-                          falta: faltaNaFatura(l),
-                          contaId: cartaoDe(l.cartaoId)?.contaId ?? null,
-                        });
-                      }}
-                    >
-                      Pagar
-                    </Button>
-                  )
-                : ehParcela(l) &&
-                  emAberto(l) && (
-                    <Button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setAlvo({
-                          parcelaId: l.id,
-                          natureza: l.natureza,
-                          titulo:
-                            l.totalParcelas > 1
-                              ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
-                              : l.descricao,
-                          falta: falta(l),
-                        });
-                      }}
-                    >
-                      {acaoBaixa(l.natureza)}
-                    </Button>
-                  ),
+              !podePagar
+                ? null
+                : l.tipo === "fatura"
+                  ? faltaNaFatura(l) > 0 && (
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAlvoFatura({
+                            faturaId: l.id,
+                            titulo: titulo(l),
+                            falta: faltaNaFatura(l),
+                            contaId: cartaoDe(l.cartaoId)?.contaId ?? null,
+                          });
+                        }}
+                      >
+                        Pagar
+                      </Button>
+                    )
+                  : ehParcela(l) &&
+                    emAberto(l) && (
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAlvo({
+                            parcelaId: l.id,
+                            natureza: l.natureza,
+                            titulo:
+                              l.totalParcelas > 1
+                                ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
+                                : l.descricao,
+                            falta: falta(l),
+                          });
+                        }}
+                      >
+                        {acaoBaixa(l.natureza)}
+                      </Button>
+                    ),
           },
         ]}
       />

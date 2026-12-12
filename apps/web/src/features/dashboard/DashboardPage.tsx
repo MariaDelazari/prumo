@@ -79,7 +79,7 @@ export function DashboardPage() {
         titulo={primeiroNome ? `${saudacao()}, ${primeiroNome}` : "Dashboard"}
         descricao={hojePorExtenso()}
         acoes={
-          contas?.length && pode("lancamentos", "editar") ? (
+          contas?.length && pode("lancamentos", "criar") ? (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => setRapido(true)}>
               Lançamento rápido
             </Button>
@@ -107,12 +107,12 @@ export function DashboardPage() {
       ) : (
         <Empty
           description={
-            pode("contas", "editar")
+            pode("contas", "criar")
               ? "Cadastre suas contas para ver aqui o seu saldo."
               : "Você ainda não tem contas. Peça a quem administra o Prumo para liberar os cadastros."
           }
         >
-          {pode("contas", "editar") && (
+          {pode("contas", "criar") && (
             <Button
               type="primary"
               size="large"

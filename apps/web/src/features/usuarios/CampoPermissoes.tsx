@@ -1,97 +1,101 @@
 import {
-  AREAS,
+  type Acao,
+  ACOES_DA_AREA,
   type Area,
   GRUPOS_DE_AREAS,
   NOMES_AREA,
-  PERMISSOES_AREA,
+  type Permissao,
   type Permissoes,
+  TODAS_AS_PERMISSOES,
 } from "@prumo/shared";
-import { Checkbox } from "antd";
+import { Button, Checkbox } from "antd";
 import estilos from "./usuarios.module.css";
 
-/** Cada caixinha é uma área num nível: "lancamentos.ver", "lancamentos.editar"... */
-const itensDa = (area: Area) =>
-  PERMISSOES_AREA[area].editar ? (["ver", "editar"] as const) : (["ver"] as const);
-const TOTAL = AREAS.reduce((s, a) => s + itensDa(a).length, 0);
-
-const marcados = (p: Permissoes, area: Area) =>
-  p[area] === "editar" ? itensDa(area).length : p[area] === "ver" ? 1 : 0;
+const chave = (area: Area, acao: Acao) => `${area}.${acao}` as Permissao;
+const daArea = (area: Area) => ACOES_DA_AREA[area].map(({ acao }) => chave(area, acao));
+const VER_TUDO = TODAS_AS_PERMISSOES.filter((p) => p.endsWith(".ver"));
 
 /**
- * As permissões do grupo em caixinhas de marcar, uma área por cartão (como no LookOS e no
- * Arena Fácil). Editar inclui ver: marcar editar marca ver; desmarcar ver tira editar.
+ * As permissões do grupo: uma caixinha por ação, um cartão por tela (como no LookOS e no
+ * Arena Fácil). Nada é liberado sem marcar. Marcar uma ação marca "ver" a tela; desmarcar
+ * "ver" tira a tela inteira.
  */
 export function CampoPermissoes(props: {
   value?: Permissoes;
   onChange?: (valor: Permissoes) => void;
   disabled?: boolean;
 }) {
-  const valor = props.value ?? {};
-  const total = AREAS.reduce((s, a) => s + marcados(valor, a), 0);
-  const mudar = (area: Area, nivel: "ver" | "editar" | null) => {
-    const novo = { ...valor };
-    if (nivel) novo[area] = nivel;
-    else delete novo[area];
-    props.onChange?.(novo);
-  };
-  const todas = (marcar: boolean) =>
-    props.onChange?.(marcar ? Object.fromEntries(AREAS.map((a) => [a, itensDa(a).at(-1)])) : {});
+  const valor = props.value ?? [];
+  const tem = (p: Permissao) => valor.includes(p);
+  const total = TODAS_AS_PERMISSOES.length;
+
+  // Sempre na ordem do catálogo, sem repetir.
+  const mudar = (novas: Permissao[]) =>
+    props.onChange?.(TODAS_AS_PERMISSOES.filter((p) => novas.includes(p)));
+  const sem = (tirar: Permissao[]) => valor.filter((p) => !tirar.includes(p));
+
+  function marcar(area: Area, acao: Acao, marcado: boolean) {
+    if (!marcado) mudar(acao === "ver" ? sem(daArea(area)) : sem([chave(area, acao)]));
+    else mudar([...valor, chave(area, acao), chave(area, "ver")]);
+  }
+  const marcarArea = (area: Area, marcado: boolean) =>
+    mudar(marcado ? [...valor, ...daArea(area)] : sem(daArea(area)));
 
   return (
     <div className={estilos.permissoes}>
       <div className={estilos.contagem}>
         <span>
-          {total} de {TOTAL} permissões marcadas
+          <strong>{valor.length}</strong> de {total} ações liberadas
         </span>
-        <Checkbox
-          disabled={props.disabled}
-          checked={total === TOTAL}
-          indeterminate={total > 0 && total < TOTAL}
-          onChange={(e) => todas(e.target.checked)}
-        >
-          Marcar todas
-        </Checkbox>
+        {!props.disabled && (
+          <span className={estilos.atalhos}>
+            <Button size="small" onClick={() => mudar(VER_TUDO)}>
+              Só consultar
+            </Button>
+            <Button size="small" onClick={() => mudar(TODAS_AS_PERMISSOES)}>
+              Liberar tudo
+            </Button>
+            <Button size="small" type="text" disabled={!valor.length} onClick={() => mudar([])}>
+              Limpar
+            </Button>
+          </span>
+        )}
       </div>
       {GRUPOS_DE_AREAS.map((grupo) => (
         <section key={grupo.nome} className={estilos.grupoAreas}>
           <h3>{grupo.nome}</h3>
           <div className={estilos.cartoesPermissao}>
             {grupo.areas.map((area) => {
-              const itens = itensDa(area);
-              const feitos = marcados(valor, area);
+              const acoes = ACOES_DA_AREA[area];
+              const feitos = acoes.filter(({ acao }) => tem(chave(area, acao))).length;
               return (
                 <fieldset key={area} className={feitos ? estilos.comPermissao : undefined}>
                   <legend>
                     <Checkbox
                       disabled={props.disabled}
-                      checked={feitos === itens.length}
-                      indeterminate={feitos > 0 && feitos < itens.length}
-                      onChange={(e) =>
-                        mudar(area, e.target.checked ? (itens.at(-1) ?? "ver") : null)
-                      }
+                      checked={feitos === acoes.length}
+                      indeterminate={feitos > 0 && feitos < acoes.length}
+                      onChange={(e) => marcarArea(area, e.target.checked)}
                     >
                       <strong>{NOMES_AREA[area].nome}</strong>
                     </Checkbox>
-                    <small>
-                      {feitos}/{itens.length}
+                    <small className={estilos.feitos}>
+                      {feitos}/{acoes.length}
                     </small>
                   </legend>
-                  <Checkbox
-                    disabled={props.disabled}
-                    checked={feitos >= 1}
-                    onChange={(e) => mudar(area, e.target.checked ? "ver" : null)}
-                  >
-                    {PERMISSOES_AREA[area].ver}
-                  </Checkbox>
-                  {PERMISSOES_AREA[area].editar && (
-                    <Checkbox
-                      disabled={props.disabled}
-                      checked={valor[area] === "editar"}
-                      onChange={(e) => mudar(area, e.target.checked ? "editar" : "ver")}
-                    >
-                      {PERMISSOES_AREA[area].editar}
-                    </Checkbox>
-                  )}
+                  <p className={estilos.descricaoArea}>{NOMES_AREA[area].descricao}</p>
+                  <div className={estilos.acoesArea}>
+                    {acoes.map(({ acao, nome }) => (
+                      <Checkbox
+                        key={acao}
+                        disabled={props.disabled}
+                        checked={tem(chave(area, acao))}
+                        onChange={(e) => marcar(area, acao, e.target.checked)}
+                      >
+                        {nome}
+                      </Checkbox>
+                    ))}
+                  </div>
                 </fieldset>
               );
             })}

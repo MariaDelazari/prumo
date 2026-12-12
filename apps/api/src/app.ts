@@ -8,7 +8,7 @@ import { anexosDoLancamentoRoutes, anexosRoutes } from "./modules/anexos/anexos.
 import { avisosRoutes } from "./modules/avisos/avisos.routes.ts";
 import { authRoutes } from "./modules/auth/auth.routes.ts";
 import { autenticar } from "./modules/auth/autenticar.ts";
-import { exigir } from "./modules/auth/permissoes.ts";
+import { exigir, type Regra } from "./modules/auth/permissoes.ts";
 import { backupRoutes } from "./modules/backup/backup.routes.ts";
 import { consultasRoutes } from "./modules/consultas/consultas.routes.ts";
 import { historicoRoutes } from "./modules/historico/historico.routes.ts";
@@ -73,26 +73,92 @@ export function criarApp() {
   api.use(autenticar, definirDono);
   // Listas usadas pelas outras telas (ex.: as contas no lançamento) ficam livres para ler.
   const lista = (area: Parameters<typeof exigir>[0]) => exigir(area, { listasLivres: true });
-  const lancamentos = exigir("lancamentos");
+  // Em Lançamentos, cada operação especial tem a sua permissão (o resto segue o método).
+  const lancamentos = (...regras: Regra[]) => exigir("lancamentos", { regras });
+  const qualquer = /.*/;
   api.use("/instituicoes", lista("instituicoes"), instituicoesRoutes());
   api.use("/contas", lista("contas"), contasRoutes());
   api.use("/formas-pagamento", lista("formas_pagamento"), formasPagamentoRoutes());
   api.use("/categorias", lista("categorias"), categoriasRoutes());
   api.use("/cartoes", lista("formas_pagamento"), cartoesRoutes());
   api.use("/pessoas", exigir("pessoas", { listasLivres: true }), pessoasRoutes());
-  api.use("/lancamentos/:id/anexos", lancamentos, anexosDoLancamentoRoutes());
-  api.use("/lancamentos", lancamentos, lancamentosRoutes());
-  api.use("/anexos", lancamentos, anexosRoutes());
-  api.use("/transferencias", lancamentos, transferenciasRoutes());
-  api.use("/ajustes", lancamentos, ajustesRoutes());
-  api.use("/recorrencias", lancamentos, recorrenciasRoutes());
-  api.use("/faturas", lancamentos, faturasRoutes());
-  api.use("/importacao", lancamentos, importacaoRoutes());
-  api.use("/avisos", lancamentos, avisosRoutes());
+  // Anexar e remover anexo é editar o lançamento.
+  api.use(
+    "/lancamentos/:id/anexos",
+    lancamentos(["POST", qualquer, "editar"]),
+    anexosDoLancamentoRoutes(),
+  );
+  api.use(
+    "/lancamentos",
+    lancamentos(
+      ["POST", /^\/[^/]+\/(cancelar|perder|desfazer-perda)$/, "cancelar"],
+      ["POST", /^\/parcelas\/[^/]+\/baixas$/, "pagar"],
+      ["POST", /^\/baixas\/[^/]+\/estornar$/, "estornar"],
+    ),
+    lancamentosRoutes(),
+  );
+  api.use("/anexos", lancamentos(["DELETE", qualquer, "editar"]), anexosRoutes());
+  api.use(
+    "/transferencias",
+    lancamentos(
+      ["POST", /\/estornar$/, "estornar"],
+      ["POST", qualquer, "transferir"],
+      ["PUT", qualquer, "transferir"],
+    ),
+    transferenciasRoutes(),
+  );
+  api.use(
+    "/ajustes",
+    lancamentos(
+      ["POST", /\/estornar$/, "estornar"],
+      ["POST", qualquer, "ajustar"],
+      ["PUT", qualquer, "ajustar"],
+    ),
+    ajustesRoutes(),
+  );
+  api.use(
+    "/recorrencias",
+    lancamentos(["POST", qualquer, "recorrencias"], ["PUT", qualquer, "recorrencias"]),
+    recorrenciasRoutes(),
+  );
+  api.use(
+    "/faturas",
+    lancamentos(
+      ["POST", /^\/pagamentos\/[^/]+\/estornar$/, "estornar"],
+      ["POST", /\/pagamentos$/, "pagar"],
+    ),
+    faturasRoutes(),
+  );
+  // Importar (ler o extrato, confirmar e as regras): tudo é a mesma permissão.
+  api.use(
+    "/importacao",
+    lancamentos(
+      ["GET", qualquer, "importar"],
+      ["POST", qualquer, "importar"],
+      ["DELETE", qualquer, "importar"],
+    ),
+    importacaoRoutes(),
+  );
+  api.use("/avisos", lancamentos(), avisosRoutes());
   api.use("/relatorios", exigir("relatorios"), relatoriosRoutes());
-  api.use("/exportacao", exigir("relatorios"), exportacaoRoutes());
+  api.use(
+    "/exportacao",
+    exigir("relatorios", { regras: [["GET", qualquer, "exportar"]] }),
+    exportacaoRoutes(),
+  );
   api.use("/orcamentos", exigir("orcamento"), orcamentosRoutes());
-  api.use("/metas", exigir("metas"), metasRoutes());
+  api.use(
+    "/metas",
+    exigir("metas", {
+      regras: [
+        ["PUT", /\/participantes$/, "compartilhar"],
+        ["PUT", /\/minha-parte$/, "guardar"],
+        ["POST", /\/movimentos$/, "guardar"],
+        ["DELETE", /^\/movimentos\//, "guardar"],
+      ],
+    }),
+    metasRoutes(),
+  );
   // Usuários e grupos têm permissões separadas (exigidas dentro das rotas).
   api.use("/usuarios", usuariosRoutes());
   // Cada um vê o que fez: sem área própria.

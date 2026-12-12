@@ -36,6 +36,7 @@ export function RecorrenciaCadastroPage() {
       voltar={{ para: LISTA, rotulo: "Lançamentos" }}
       titulo={nova ? "Conta recorrente" : (recorrencia?.descricao ?? "Conta recorrente")}
       formulario="form-recorrencia"
+      acao="recorrencias"
       estado={estado}
     >
       {(nova || recorrencia) && (

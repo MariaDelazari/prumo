@@ -19,8 +19,8 @@ export class GrupoPermissao {
   @Column({ type: "boolean", default: false })
   administrador: boolean;
 
-  /** Área → "ver" ou "editar". Área ausente: sem acesso. No Administrador, ignorado. */
-  @Column({ type: "jsonb", default: () => "'{}'" })
+  /** Ações liberadas, como "contas.criar". Ausente: sem acesso. No Administrador, ignorado. */
+  @Column({ type: "jsonb", default: () => "'[]'" })
   permissoes: Permissoes;
 
   @CreateDateColumn({ type: "timestamptz" })

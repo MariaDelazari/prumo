@@ -1,8 +1,9 @@
 import { type Grupo, type Usuario, usuarioSchema } from "@prumo/shared";
 import { App, Button, Form, Input, Modal, Select } from "antd";
-import { Copy, ShieldCheck, Zap } from "lucide-react";
+import { Copy, Lock, ShieldCheck, Smartphone, UserCheck, Users, Zap } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { Sigla } from "../../components/Sigla.tsx";
 import {
   colunasSituacao,
   EtiquetaTabela,
@@ -34,29 +35,54 @@ export function UsuariosAba() {
   const [busca, setBusca] = useState("");
   const [rapido, setRapido] = useState(false);
   // Grupos de permissões são uma tela à parte, com permissão própria.
-  const podeVerGrupos = useAcesso()("grupos");
+  const pode = useAcesso();
   const navigate = useNavigate();
 
-  const nomeDoGrupo = (id: string) => grupos.find((g) => g.id === id)?.nome ?? "";
+  const grupoDe = (id: string) => grupos.find((g) => g.id === id);
   const termo = normalizar(busca);
   const linhas = usuarios
     ?.filter((u) => normalizar(`${u.nome} ${u.email}`).includes(termo))
     .map((u) => ({ ...u, ativa: u.ativo }));
 
+  const todos = usuarios ?? [];
+  const resumo = [
+    { icone: <Users />, rotulo: "Usuários", valor: todos.length },
+    { icone: <UserCheck />, rotulo: "Ativos", valor: todos.filter((u) => u.ativo).length },
+    {
+      icone: <Smartphone />,
+      rotulo: "Com 2FA",
+      valor: todos.filter((u) => u.doisFatores).length,
+    },
+    { icone: <ShieldCheck />, rotulo: "Grupos", valor: grupos.length },
+  ];
+
   return (
     <>
+      {usuarios && (
+        <div className={estilos.resumoUsuarios}>
+          {resumo.map((r) => (
+            <div key={r.rotulo}>
+              <span aria-hidden>{r.icone}</span>
+              <strong>{r.valor}</strong>
+              <small>{r.rotulo}</small>
+            </div>
+          ))}
+        </div>
+      )}
       <TabelaCadastro<Linha>
         busca={{ valor: busca, aoMudar: setBusca, placeholder: "Buscar usuário" }}
         acoes={
           <>
-            {podeVerGrupos && (
+            {pode("grupos") && (
               <Button icon={<ShieldCheck aria-hidden />} onClick={() => navigate(LISTA_GRUPOS)}>
                 Grupos de permissões
               </Button>
             )}
-            <Button icon={<Zap aria-hidden />} onClick={() => setRapido(true)}>
-              Cadastro rápido
-            </Button>
+            {pode("usuarios", "criar") && (
+              <Button icon={<Zap aria-hidden />} onClick={() => setRapido(true)}>
+                Cadastro rápido
+              </Button>
+            )}
           </>
         }
         novo={{ rotulo: "Novo usuário", aoClicar: () => navigate(`${LISTA}/novo`) }}
@@ -74,20 +100,42 @@ export function UsuariosAba() {
             title: "Usuário",
             key: "nome",
             render: (_, u) => (
-              <NomeTabela nome={u.id === eu?.id ? `${u.nome} (você)` : u.nome} detalhe={u.email} />
+              <span className={estilos.pessoa}>
+                <Sigla nome={u.nome} />
+                <NomeTabela
+                  nome={u.id === eu?.id ? `${u.nome} (você)` : u.nome}
+                  detalhe={u.apelido ? `${u.apelido} · ${u.email}` : u.email}
+                />
+              </span>
             ),
           },
           {
             title: "Grupo",
             key: "grupo",
             responsive: ["sm"],
-            render: (_, u) => <EtiquetaTabela>{nomeDoGrupo(u.grupoId)}</EtiquetaTabela>,
+            render: (_, u) => {
+              const grupo = grupoDe(u.grupoId);
+              return (
+                <EtiquetaTabela
+                  icone={grupo?.administrador ? <Lock aria-hidden /> : <ShieldCheck aria-hidden />}
+                >
+                  {grupo?.nome ?? ""}
+                </EtiquetaTabela>
+              );
+            },
           },
           {
-            title: "2FA",
+            title: "Verificação em 2 etapas",
             key: "doisFatores",
             responsive: ["md"],
-            render: (_, u) => (u.doisFatores ? "Ativo" : "—"),
+            render: (_, u) =>
+              u.doisFatores ? (
+                <span className={estilos.doisFatores}>
+                  <Smartphone aria-hidden /> Ativa
+                </span>
+              ) : (
+                <span className={estilos.semDoisFatores}>Desligada</span>
+              ),
           },
           ...colunasSituacao<Linha>({
             aoEditar: (u) => navigate(`${LISTA}/${u.id}`),

@@ -22,6 +22,7 @@ import {
   useEstornarTransferencia,
   useTransferencia,
 } from "./api.ts";
+import { useAcesso } from "../auth/permissoes.ts";
 
 const LISTA = "/lancamentos?filtro=transferencias";
 
@@ -38,6 +39,7 @@ export function TransferenciaCadastroPage() {
       voltar={{ para: LISTA, rotulo: "Lançamentos" }}
       titulo={nova ? "Nova transferência" : (transferencia?.descricao ?? "Transferência")}
       formulario="form-transferencia"
+      acao="transferir"
       estado={estado}
     >
       {nova ? (
@@ -119,6 +121,7 @@ function FormularioDetalhe(props: { transferencia: Transferencia; aoSalvar: () =
   const [estornando, setEstornando] = useState(false);
   const editar = useEditarTransferencia();
   const estornar = useEstornarTransferencia();
+  const pode = useAcesso();
   const { data: contas } = useContas();
   const { message } = App.useApp();
   const estornada = !!t.anuladaEm;
@@ -197,7 +200,7 @@ function FormularioDetalhe(props: { transferencia: Transferencia; aoSalvar: () =
           </Form.Item>
         </SecaoFormulario>
 
-        {!estornada && (
+        {!estornada && pode("lancamentos", "estornar") && (
           <SecaoFormulario
             titulo="Estornar"
             descricao="O dinheiro volta para a conta de origem. Fica no histórico com o motivo."

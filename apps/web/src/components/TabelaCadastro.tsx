@@ -12,7 +12,7 @@ import {
 } from "antd";
 import { Pencil, Search, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { usePodeEditarAqui } from "../features/auth/permissoes.ts";
+import { usePodeAqui } from "../features/auth/permissoes.ts";
 import estilos from "./TabelaCadastro.module.css";
 
 interface Filtro {
@@ -48,9 +48,9 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
   const { filtros, extra, busca, acoes, novo, colunas, dados, erro, vazio, aoAbrir, rodape } =
     props;
   const [singular, plural] = props.contagem ?? ["cadastro", "cadastros"];
-  // Quem só pode ver a área consulta a lista, sem cadastrar nem ativar/inativar.
-  const editavel = usePodeEditarAqui();
-  const visiveis = editavel ? colunas : colunas.filter((c) => c.key !== "ativa");
+  // Cadastrar e ativar/inativar só aparecem para quem tem a ação liberada.
+  const podeCriar = usePodeAqui("criar");
+  const visiveis = usePodeAqui("editar") ? colunas : colunas.filter((c) => c.key !== "ativa");
   const trilho = useRef<HTMLElement>(null);
   // Quando os filtros não cabem (celular), as bordas esmaecem do lado em que há mais.
   const [mais, setMais] = useState({ antes: false, depois: false });
@@ -110,8 +110,8 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
             value={busca.valor}
             onChange={(e) => busca.aoMudar(e.target.value)}
           />
-          {editavel && acoes}
-          {editavel && (
+          {acoes}
+          {podeCriar && (
             <Button type="primary" icon={<PlusOutlined />} onClick={novo.aoClicar}>
               {novo.rotulo}
             </Button>
@@ -213,7 +213,8 @@ function AcoesLinha<T>(props: {
   exclusao?: Exclusao<T>;
 }) {
   const { item, aoEditar, extras, exclusao } = props;
-  const editavel = usePodeEditarAqui();
+  const editavel = usePodeAqui("editar");
+  const podeExcluir = usePodeAqui("excluir");
   const { modal, message } = App.useApp();
 
   function confirmarExclusao() {
@@ -243,7 +244,7 @@ function AcoesLinha<T>(props: {
         icone={<Pencil aria-hidden />}
         onClick={() => aoEditar(item)}
       />
-      {editavel && exclusao && (
+      {podeExcluir && exclusao && (
         <BotaoIcone
           dica="Excluir"
           icone={<Trash2 aria-hidden />}

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { formatarReais, hoje } from "../../lib/formatos.ts";
-import { usePodeEditarAqui } from "../auth/permissoes.ts";
+import { usePodeAqui } from "../auth/permissoes.ts";
 import { useMetas } from "./api.ts";
 import { CartaoMeta, meses } from "./componentes.tsx";
 import { GuardarRapido } from "./GuardarRapido.tsx";
@@ -17,7 +17,8 @@ type Filtro = "ativas" | "alcancadas" | "inativas";
 /** Todas as caixinhas: as minhas e as compartilhadas comigo. Cada uma abre na sua tela. */
 export function MetasPage() {
   const { data: metas, isPending } = useMetas();
-  const editavel = usePodeEditarAqui();
+  const podeCriar = usePodeAqui("criar");
+  const podeGuardar = usePodeAqui("guardar");
   const navigate = useNavigate();
   const [filtro, setFiltro] = useState<Filtro>("ativas");
   const [rapido, setRapido] = useState(false);
@@ -37,13 +38,13 @@ export function MetasPage() {
         titulo="Metas"
         descricao="Caixinhas para o que você quer conquistar. O dinheiro continua nas contas."
         acoes={
-          editavel && (
-            <>
-              {!!metas?.some((m) => m.ativa) && (
-                <Button icon={<PiggyBank aria-hidden />} onClick={() => setRapido(true)}>
-                  Guardar rápido
-                </Button>
-              )}
+          <>
+            {podeGuardar && !!metas?.some((m) => m.ativa) && (
+              <Button icon={<PiggyBank aria-hidden />} onClick={() => setRapido(true)}>
+                Guardar rápido
+              </Button>
+            )}
+            {podeCriar && (
               <Button
                 type="primary"
                 icon={<PlusOutlined />}
@@ -51,8 +52,8 @@ export function MetasPage() {
               >
                 Nova meta
               </Button>
-            </>
-          )
+            )}
+          </>
         }
       />
       <GuardarRapido aberto={rapido} aoFechar={() => setRapido(false)} />
@@ -61,7 +62,7 @@ export function MetasPage() {
         <Skeleton active />
       ) : !metas?.length ? (
         <Empty description="Nenhuma meta ainda. Que tal começar por uma reserva de emergência?">
-          {editavel && (
+          {podeCriar && (
             <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/metas/nova")}>
               Criar a primeira meta
             </Button>

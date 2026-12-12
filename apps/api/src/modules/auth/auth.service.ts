@@ -58,7 +58,7 @@ export function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
     email: usuario.email,
     nome: usuario.nome,
     administrador,
-    permissoes: administrador ? TODAS_AS_PERMISSOES : (usuario.grupo?.permissoes ?? {}),
+    permissoes: administrador ? TODAS_AS_PERMISSOES : (usuario.grupo?.permissoes ?? []),
     grupo: usuario.grupo?.nome ?? "",
     apelido: usuario.apelido,
     telefone: usuario.telefone,

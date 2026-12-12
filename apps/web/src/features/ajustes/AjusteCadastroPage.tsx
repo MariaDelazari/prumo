@@ -18,6 +18,7 @@ import {
   useEstornarAjuste,
   useSaldoEm,
 } from "./api.ts";
+import { useAcesso } from "../auth/permissoes.ts";
 
 const LISTA = "/lancamentos?filtro=ajustes";
 
@@ -39,6 +40,7 @@ export function AjusteCadastroPage() {
       voltar={{ para: LISTA, rotulo: "Lançamentos" }}
       titulo="Ajuste de saldo"
       formulario="form-ajuste"
+      acao="ajustar"
       estado={estado}
     >
       {novo ? (
@@ -148,6 +150,7 @@ function FormularioDetalhe(props: { ajuste: Ajuste; aoSalvar: () => void }) {
   const [estornando, setEstornando] = useState(false);
   const editar = useEditarAjuste();
   const estornar = useEstornarAjuste();
+  const pode = useAcesso();
   const { data: contas } = useContas();
   const { message } = App.useApp();
   const estornado = !!ajuste.anuladaEm;
@@ -221,7 +224,7 @@ function FormularioDetalhe(props: { ajuste: Ajuste; aoSalvar: () => void }) {
           </Form.Item>
         </SecaoFormulario>
 
-        {!estornado && (
+        {!estornado && pode("lancamentos", "estornar") && (
           <SecaoFormulario
             titulo="Estornar"
             descricao="O saldo volta a ser o de antes do ajuste. Fica no histórico com o motivo."

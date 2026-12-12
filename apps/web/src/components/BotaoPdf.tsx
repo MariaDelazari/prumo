@@ -1,6 +1,7 @@
 import { Button } from "antd";
 import { FileDown } from "lucide-react";
 import { useTema } from "../app/modo-tema.tsx";
+import { usePodeAqui } from "../features/auth/permissoes.ts";
 
 /**
  * Gera o PDF pela impressão do navegador ("Salvar como PDF"), sem biblioteca extra.
@@ -8,6 +9,8 @@ import { useTema } from "../app/modo-tema.tsx";
  */
 export function BotaoPdf({ titulo }: { titulo: string }) {
   const { escuro, alternar } = useTema();
+  // Baixar o PDF é a ação "exportar" da tela (ex.: Relatórios).
+  const podeExportar = usePodeAqui("exportar");
 
   function imprimir() {
     const tituloAntes = document.title;
@@ -22,6 +25,7 @@ export function BotaoPdf({ titulo }: { titulo: string }) {
     }, 300);
   }
 
+  if (!podeExportar) return null;
   return (
     <Button icon={<FileDown aria-hidden />} onClick={imprimir}>
       Baixar PDF

@@ -1,7 +1,8 @@
 import {
   AREAS,
   NOMES_AREA,
-  PERMISSOES_AREA,
+  ACOES_DA_AREA,
+  pode,
   perfilSchema,
   type PerfilInput,
   type Situacao2fa,
@@ -372,22 +373,20 @@ function Acesso({ usuario }: { usuario: UsuarioSessao }) {
     >
       <div className={estilos.acessos}>
         {AREAS.map((area) => {
-          const nivel = usuario.permissoes[area];
-          const editar = PERMISSOES_AREA[area].editar;
-          const itens = [
-            { texto: PERMISSOES_AREA[area].ver, pode: !!nivel },
-            ...(editar ? [{ texto: editar, pode: nivel === "editar" }] : []),
-          ];
+          const liberada = pode(usuario.permissoes, area);
           return (
-            <section key={area} className={nivel ? estilos.liberada : undefined}>
+            <section key={area} className={liberada ? estilos.liberada : undefined}>
               <h3>{NOMES_AREA[area].nome}</h3>
               <ul>
-                {itens.map((i) => (
-                  <li key={i.texto} className={i.pode ? undefined : estilos.negada}>
-                    {i.pode ? <Check aria-label="Pode" /> : <X aria-label="Não pode" />}
-                    {i.texto}
-                  </li>
-                ))}
+                {ACOES_DA_AREA[area].map(({ acao, nome }) => {
+                  const liberado = pode(usuario.permissoes, area, acao);
+                  return (
+                    <li key={acao} className={liberado ? undefined : estilos.negada}>
+                      {liberado ? <Check aria-label="Pode" /> : <X aria-label="Não pode" />}
+                      {nome}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           );

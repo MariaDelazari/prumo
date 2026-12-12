@@ -185,7 +185,7 @@ export function CartoesResumo() {
 export function MetasResumo() {
   const { data } = useMetas();
   const [rapido, setRapido] = useState(false);
-  const podeGuardar = useAcesso()("metas", "editar");
+  const podeGuardar = useAcesso()("metas", "guardar");
   const ativas = data?.filter((m) => m.ativa) ?? [];
   if (!ativas.length) return null;
 

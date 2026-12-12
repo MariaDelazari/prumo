@@ -1,4 +1,9 @@
-import { type Usuario, usuarioEdicaoSchema, usuarioSchema } from "@prumo/shared";
+import {
+  TODAS_AS_PERMISSOES,
+  type Usuario,
+  usuarioEdicaoSchema,
+  usuarioSchema,
+} from "@prumo/shared";
 import { App, Button, Form, Input, Select, Switch } from "antd";
 import { Copy, KeyRound } from "lucide-react";
 import { useNavigate, useParams } from "react-router";
@@ -11,6 +16,7 @@ import { useSessao } from "../auth/api.ts";
 import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import estilosForm from "../lancamentos/formulario.module.css";
 import { useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
+import { TelasLiberadas } from "./GruposPage.tsx";
 import estilos from "./usuarios.module.css";
 
 const LISTA = "/configuracoes/usuarios";
@@ -55,6 +61,8 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
   const { message } = App.useApp();
   const souEu = usuario?.id === eu?.id;
   const senha = Form.useWatch("senha", form);
+  const grupoId = Form.useWatch("grupoId", form);
+  const grupo = grupos.find((g) => g.id === grupoId);
 
   function enviar(v: Valores) {
     const comuns = {
@@ -190,6 +198,14 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
             <Switch disabled={souEu} />
           </Form.Item>
         </div>
+        {grupo && (
+          <div className={estilos.previa}>
+            <span>O que o grupo {grupo.nome} libera</span>
+            <TelasLiberadas
+              permissoes={grupo.administrador ? TODAS_AS_PERMISSOES : grupo.permissoes}
+            />
+          </div>
+        )}
       </SecaoFormulario>
     </Form>
   );

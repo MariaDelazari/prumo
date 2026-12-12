@@ -1,4 +1,4 @@
-import { type Area, type Nivel, pode } from "@prumo/shared";
+import { type Acao, type Area, pode } from "@prumo/shared";
 import { useLocation } from "react-router";
 import { useSessao } from "./api.ts";
 
@@ -26,15 +26,15 @@ export function areaDoCaminho(caminho: string): Area | null {
   return DA_ABA[aba] ?? null;
 }
 
-/** `pode(area, nivel)`: o grupo do usuário libera a área nesse nível? */
+/** `pode(area, acao)`: o grupo do usuário libera essa ação nessa tela? Sem área, é livre. */
 export function useAcesso() {
   const { data: usuario } = useSessao();
-  const permissoes = usuario?.permissoes ?? {};
-  return (area: Area | null, nivel: Nivel = "ver") => !area || pode(permissoes, area, nivel);
+  const permissoes = usuario?.permissoes ?? [];
+  return (area: Area | null, acao: Acao = "ver") => !area || pode(permissoes, area, acao);
 }
 
-/** Quem só vê a área da tela atual não recebe os botões de salvar, excluir e cadastrar. */
-export function usePodeEditarAqui(): boolean {
+/** A ação na tela atual (pelo caminho), ex.: `usePodeAqui("excluir")`. */
+export function usePodeAqui(acao: Acao): boolean {
   const { pathname } = useLocation();
-  return useAcesso()(areaDoCaminho(pathname), "editar");
+  return useAcesso()(areaDoCaminho(pathname), acao);
 }

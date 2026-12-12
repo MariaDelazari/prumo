@@ -23,6 +23,7 @@ import { useRelatorioCategorias, useRelatorioMensal } from "./api.ts";
 import { RelatorioLancamentos } from "./RelatorioLancamentos.tsx";
 import { RelatorioPessoas } from "./RelatorioPessoas.tsx";
 import estilos from "./RelatoriosPage.module.css";
+import { useAcesso } from "../auth/permissoes.ts";
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
@@ -316,26 +317,29 @@ export function RelatoriosPage() {
 
 function VisaoGeral() {
   const [ano, setAno] = useState(Number(hoje().slice(0, 4)));
+  const podeExportar = useAcesso()("relatorios", "exportar");
 
   return (
     <>
       <div className={estilos.filtros}>
         <span className={estilos.espaco} />
-        <Dropdown
-          trigger={["click"]}
-          menu={{
-            // Baixa direto da API (o cookie da sessão vai junto): CSV que abre no Excel.
-            items: [
-              { key: "parcelas", label: `Parcelas de ${ano} (pagas e a pagar)` },
-              { key: "extrato", label: `Extrato de ${ano} (entradas e saídas)` },
-            ],
-            onClick: ({ key }) => {
-              window.location.href = `/api/exportacao/${key}.csv?de=${ano}-01-01&ate=${ano}-12-31`;
-            },
-          }}
-        >
-          <Button icon={<Download className={estilos.icone} aria-hidden />}>Exportar CSV</Button>
-        </Dropdown>
+        {podeExportar && (
+          <Dropdown
+            trigger={["click"]}
+            menu={{
+              // Baixa direto da API (o cookie da sessão vai junto): CSV que abre no Excel.
+              items: [
+                { key: "parcelas", label: `Parcelas de ${ano} (pagas e a pagar)` },
+                { key: "extrato", label: `Extrato de ${ano} (entradas e saídas)` },
+              ],
+              onClick: ({ key }) => {
+                window.location.href = `/api/exportacao/${key}.csv?de=${ano}-01-01&ate=${ano}-12-31`;
+              },
+            }}
+          >
+            <Button icon={<Download className={estilos.icone} aria-hidden />}>Exportar CSV</Button>
+          </Dropdown>
+        )}
         <BotaoPdf titulo={`Relatório ${ano}`} />
       </div>
       <p className="so-impressao">

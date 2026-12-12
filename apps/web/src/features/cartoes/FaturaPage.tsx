@@ -14,6 +14,7 @@ import { useCartoes, useEstornarPagamentoFatura, useFatura } from "./api.ts";
 import estilos from "./FaturaPage.module.css";
 import { type AlvoFatura, JanelaPagarFatura } from "./JanelaPagarFatura.tsx";
 import { EtiquetaFatura, tituloFatura } from "./situacao.tsx";
+import { useAcesso } from "../auth/permissoes.ts";
 
 const LISTA = "/lancamentos?filtro=faturas";
 
@@ -24,6 +25,7 @@ export function FaturaPage() {
   const { data: contas } = useContas();
   const { data: categorias } = useCategorias();
   const estornar = useEstornarPagamentoFatura();
+  const pode = useAcesso();
   const navigate = useNavigate();
   const { message } = App.useApp();
   const [alvo, setAlvo] = useState<AlvoFatura | null>(null);
@@ -73,18 +75,20 @@ export function FaturaPage() {
         descricao={`Fecha em ${formatarData(fatura.fechamento)} · vence em ${formatarData(fatura.vencimento)}`}
         acoes={
           <>
-            <Button
-              icon={<Plus className={estilos.icone} aria-hidden />}
-              // Um dia antes do fechamento: a compra cai exatamente nesta fatura.
-              onClick={() =>
-                navigate(
-                  `/lancamentos/novo?cartao=${fatura.cartaoId}&data=${somarDias(fatura.fechamento, -1)}&filtro=faturas`,
-                )
-              }
-            >
-              Lançar na fatura
-            </Button>
-            {falta > 0 && (
+            {pode("lancamentos", "criar") && (
+              <Button
+                icon={<Plus className={estilos.icone} aria-hidden />}
+                // Um dia antes do fechamento: a compra cai exatamente nesta fatura.
+                onClick={() =>
+                  navigate(
+                    `/lancamentos/novo?cartao=${fatura.cartaoId}&data=${somarDias(fatura.fechamento, -1)}&filtro=faturas`,
+                  )
+                }
+              >
+                Lançar na fatura
+              </Button>
+            )}
+            {falta > 0 && pode("lancamentos", "pagar") && (
               <Button
                 type="primary"
                 onClick={() =>
@@ -190,7 +194,7 @@ export function FaturaPage() {
                     {formatarReais(p.valor)} em {formatarData(p.data)} · {nomeConta(p.contaId)}
                     {p.anuladaEm && <small>Estornado: {p.motivoAnulacao}</small>}
                   </span>
-                  {!p.anuladaEm && (
+                  {!p.anuladaEm && pode("lancamentos", "estornar") && (
                     <Button size="small" type="link" danger onClick={() => setEstornando(p.id)}>
                       Estornar
                     </Button>
