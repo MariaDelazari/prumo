@@ -14,7 +14,7 @@ const schema = z.object({
   DB_PORT: z.coerce.number().int().positive().default(5432),
   DB_NAME: z.string().min(1),
   DB_USER: z.string().min(1),
-  DB_PASSWORD: z.string(),
+  DB_PASSWORD: z.string().default(""),
 
   /** Pasta onde ficam os anexos (fotos de recibo, PDFs). Em produção, um volume com backup. */
   ANEXOS_DIR: z.string().min(1).default("dados/anexos"),
@@ -55,7 +55,9 @@ function encerrar(problemas: string[]): never {
 }
 
 function carregarEnv(): Env {
-  const resultado = schema.safeParse(process.env);
+  // Variável vazia no .env (ex.: "SMTP_HOST=") vale como não informada.
+  const informadas = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ""));
+  const resultado = schema.safeParse(informadas);
   if (!resultado.success) {
     encerrar(resultado.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`));
   }
