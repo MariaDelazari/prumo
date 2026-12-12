@@ -6,6 +6,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 
@@ -18,7 +19,7 @@ export class Auditoria {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   @Column({ type: "uuid" })
   usuarioId: string;

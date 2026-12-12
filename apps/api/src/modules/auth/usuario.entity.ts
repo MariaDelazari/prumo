@@ -7,6 +7,7 @@ import {
   ManyToOne,
   PrimaryColumn,
   UpdateDateColumn,
+  type Relation,
 } from "typeorm";
 import { GrupoPermissao } from "../usuarios/grupo.entity.ts";
 
@@ -42,7 +43,7 @@ export class Usuario {
 
   @ManyToOne(() => GrupoPermissao, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "grupo_id" })
-  grupo?: GrupoPermissao;
+  grupo?: Relation<GrupoPermissao>;
 
   @Column({ type: "uuid" })
   grupoId: string;

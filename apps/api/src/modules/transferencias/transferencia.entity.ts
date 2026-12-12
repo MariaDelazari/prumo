@@ -7,6 +7,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Conta } from "../contas/conta.entity.ts";
@@ -25,7 +26,7 @@ export class Transferencia {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -34,7 +35,7 @@ export class Transferencia {
 
   @ManyToOne(() => Conta, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "conta_origem_id" })
-  contaOrigem?: Conta;
+  contaOrigem?: Relation<Conta>;
 
   @Index()
   @Column({ type: "uuid" })
@@ -42,7 +43,7 @@ export class Transferencia {
 
   @ManyToOne(() => Conta, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "conta_destino_id" })
-  contaDestino?: Conta;
+  contaDestino?: Relation<Conta>;
 
   @Index()
   @Column({ type: "uuid" })

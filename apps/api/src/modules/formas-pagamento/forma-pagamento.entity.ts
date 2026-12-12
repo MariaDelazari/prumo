@@ -15,6 +15,7 @@ import {
   ManyToOne,
   PrimaryColumn,
   UpdateDateColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Conta } from "../contas/conta.entity.ts";
@@ -34,7 +35,7 @@ export class FormaPagamento {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -52,7 +53,7 @@ export class FormaPagamento {
 
   @ManyToOne(() => Conta, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "conta_id" })
-  conta?: Conta;
+  conta?: Relation<Conta>;
 
   @Index()
   @Column({ type: "uuid" })

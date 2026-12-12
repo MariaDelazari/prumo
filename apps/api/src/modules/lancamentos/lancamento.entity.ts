@@ -16,6 +16,7 @@ import {
   PrimaryColumn,
   Unique,
   UpdateDateColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
@@ -57,7 +58,7 @@ export class Lancamento {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -77,7 +78,7 @@ export class Lancamento {
 
   @ManyToOne(() => Categoria, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "categoria_id" })
-  categoria?: Categoria;
+  categoria?: Relation<Categoria>;
 
   @Index()
   @Column({ type: "uuid", nullable: true })
@@ -85,7 +86,7 @@ export class Lancamento {
 
   @ManyToOne(() => Pessoa, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "pessoa_id" })
-  pessoa?: Pessoa;
+  pessoa?: Relation<Pessoa>;
 
   @Index()
   @Column({ type: "uuid", nullable: true })
@@ -123,7 +124,7 @@ export class Lancamento {
 
   @ManyToOne(() => Recorrencia, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "recorrencia_id" })
-  recorrencia?: Recorrencia;
+  recorrencia?: Relation<Recorrencia>;
 
   /** Só nos gerados por uma recorrência. */
   @Column({ type: "uuid", nullable: true })
@@ -135,7 +136,7 @@ export class Lancamento {
 
   @ManyToOne(() => FormaPagamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "cartao_id" })
-  cartao?: FormaPagamento;
+  cartao?: Relation<FormaPagamento>;
 
   /** Compra no cartão de crédito (forma do tipo crédito): as parcelas vão para as faturas. */
   @Index()
@@ -147,7 +148,7 @@ export class Lancamento {
   versao: number;
 
   @OneToMany(() => Parcela, (parcela) => parcela.lancamento)
-  parcelas?: Parcela[];
+  parcelas?: Relation<Parcela[]>;
 
   @CreateDateColumn({ type: "timestamptz" })
   criadoEm: Date;

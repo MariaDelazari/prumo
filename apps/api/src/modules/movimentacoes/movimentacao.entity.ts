@@ -7,6 +7,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Fatura } from "../cartoes/fatura.entity.ts";
@@ -58,7 +59,7 @@ export class Movimentacao {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -67,7 +68,7 @@ export class Movimentacao {
 
   @ManyToOne(() => Conta, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "conta_id" })
-  conta?: Conta;
+  conta?: Relation<Conta>;
 
   @Index()
   @Column({ type: "uuid" })
@@ -88,7 +89,7 @@ export class Movimentacao {
 
   @ManyToOne(() => Parcela, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "parcela_id" })
-  parcela?: Parcela;
+  parcela?: Relation<Parcela>;
 
   @Index()
   @Column({ type: "uuid", nullable: true })
@@ -96,7 +97,7 @@ export class Movimentacao {
 
   @ManyToOne(() => Lancamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "lancamento_id" })
-  lancamento?: Lancamento;
+  lancamento?: Relation<Lancamento>;
 
   /** Só no empréstimo: o lançamento do empréstimo que moveu o dinheiro. */
   @Index()
@@ -105,7 +106,7 @@ export class Movimentacao {
 
   @ManyToOne(() => Fatura, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "fatura_id" })
-  fatura?: Fatura;
+  fatura?: Relation<Fatura>;
 
   /** Só no pagamento de fatura de cartão. */
   @Index()
@@ -114,7 +115,7 @@ export class Movimentacao {
 
   @ManyToOne(() => Transferencia, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "transferencia_id" })
-  transferencia?: Transferencia;
+  transferencia?: Relation<Transferencia>;
 
   @Index()
   @Column({ type: "uuid", nullable: true })
@@ -122,7 +123,7 @@ export class Movimentacao {
 
   @ManyToOne(() => FormaPagamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "forma_pagamento_id" })
-  formaPagamento?: FormaPagamento;
+  formaPagamento?: Relation<FormaPagamento>;
 
   @Index()
   @Column({ type: "uuid", nullable: true })

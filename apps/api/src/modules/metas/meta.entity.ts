@@ -8,6 +8,7 @@ import {
   ManyToOne,
   OneToMany,
   PrimaryColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import type { CorCategoria, IconeCategoria, TipoMovimentoMeta } from "@prumo/shared";
@@ -21,7 +22,7 @@ export class Meta {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -53,13 +54,13 @@ export class Meta {
   ativa: boolean;
 
   @OneToMany(() => MovimentoMeta, (m) => m.meta)
-  movimentos?: MovimentoMeta[];
+  movimentos?: Relation<MovimentoMeta[]>;
 
   @OneToMany(() => MetaParticipante, (p) => p.meta)
-  participantes?: MetaParticipante[];
+  participantes?: Relation<MetaParticipante[]>;
 
   @OneToMany(() => MetaParte, (p) => p.meta)
-  partes?: MetaParte[];
+  partes?: Relation<MetaParte[]>;
 
   @CreateDateColumn({ type: "timestamptz" })
   criadaEm: Date;
@@ -75,7 +76,7 @@ export class MovimentoMeta {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Quem guardou ou retirou (numa caixinha compartilhada, pode ser outra pessoa). */
   @Index()
@@ -84,7 +85,7 @@ export class MovimentoMeta {
 
   @ManyToOne(() => Meta, (m) => m.movimentos, { onDelete: "CASCADE" })
   @JoinColumn({ name: "meta_id" })
-  meta?: Meta;
+  meta?: Relation<Meta>;
 
   @Index()
   @Column({ type: "uuid" })
@@ -118,11 +119,11 @@ export class MetaParticipante {
 
   @ManyToOne(() => Meta, (m) => m.participantes, { onDelete: "CASCADE" })
   @JoinColumn({ name: "meta_id" })
-  meta?: Meta;
+  meta?: Relation<Meta>;
 
   @ManyToOne(() => Usuario, { onDelete: "CASCADE" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 }
 
 /**
@@ -140,11 +141,11 @@ export class MetaParte {
 
   @ManyToOne(() => Meta, (m) => m.partes, { onDelete: "CASCADE" })
   @JoinColumn({ name: "meta_id" })
-  meta?: Meta;
+  meta?: Relation<Meta>;
 
   @ManyToOne(() => Usuario, { onDelete: "CASCADE" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Em centavos. */
   @Column({ type: "bigint" })

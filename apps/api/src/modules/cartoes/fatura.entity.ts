@@ -8,6 +8,7 @@ import {
   ManyToOne,
   PrimaryColumn,
   Unique,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { FormaPagamento } from "../formas-pagamento/forma-pagamento.entity.ts";
@@ -25,7 +26,7 @@ export class Fatura {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -35,7 +36,7 @@ export class Fatura {
   /** O cartão: uma forma de pagamento do tipo crédito. */
   @ManyToOne(() => FormaPagamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "cartao_id" })
-  cartao?: FormaPagamento;
+  cartao?: Relation<FormaPagamento>;
 
   @Column({ type: "uuid" })
   cartaoId: string;

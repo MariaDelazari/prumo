@@ -7,6 +7,7 @@ import {
   ManyToOne,
   PrimaryColumn,
   Unique,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
@@ -21,7 +22,7 @@ export class Orcamento {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -30,7 +31,7 @@ export class Orcamento {
 
   @ManyToOne(() => Categoria, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "categoria_id" })
-  categoria?: Categoria;
+  categoria?: Relation<Categoria>;
 
   @Column({ type: "uuid" })
   categoriaId: string;

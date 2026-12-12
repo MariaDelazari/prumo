@@ -6,6 +6,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
@@ -19,7 +20,7 @@ export class RegraImportacao {
 
   @ManyToOne(() => Usuario, { onDelete: "CASCADE" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   @Column({ type: "uuid" })
   usuarioId: string;
@@ -31,7 +32,7 @@ export class RegraImportacao {
   /** Excluir a categoria leva a regra junto. */
   @ManyToOne(() => Categoria, { onDelete: "CASCADE" })
   @JoinColumn({ name: "categoria_id" })
-  categoria?: Categoria;
+  categoria?: Relation<Categoria>;
 
   @Column({ type: "uuid" })
   categoriaId: string;

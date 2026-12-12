@@ -7,6 +7,7 @@ import {
   ManyToOne,
   PrimaryColumn,
   Unique,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Fatura } from "../cartoes/fatura.entity.ts";
@@ -24,7 +25,7 @@ export class Parcela {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -33,7 +34,7 @@ export class Parcela {
 
   @ManyToOne(() => Lancamento, (lancamento) => lancamento.parcelas, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "lancamento_id" })
-  lancamento?: Lancamento;
+  lancamento?: Relation<Lancamento>;
 
   @Column({ type: "uuid" })
   lancamentoId: string;
@@ -57,7 +58,7 @@ export class Parcela {
 
   @ManyToOne(() => Fatura, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "fatura_id" })
-  fatura?: Fatura;
+  fatura?: Relation<Fatura>;
 
   /** Só nas compras no cartão: a fatura que cobra esta parcela. */
   @Index()

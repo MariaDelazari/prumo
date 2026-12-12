@@ -6,6 +6,7 @@ import {
   ManyToOne,
   PrimaryColumn,
   Unique,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 
@@ -18,7 +19,7 @@ export class Idempotencia {
 
   @ManyToOne(() => Usuario, { onDelete: "CASCADE" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   @Column({ type: "uuid" })
   usuarioId: string;

@@ -6,6 +6,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 import { Lancamento } from "../lancamentos/lancamento.entity.ts";
@@ -18,7 +19,7 @@ export class Anexo {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -27,7 +28,7 @@ export class Anexo {
 
   @ManyToOne(() => Lancamento, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "lancamento_id" })
-  lancamento?: Lancamento;
+  lancamento?: Relation<Lancamento>;
 
   @Index()
   @Column({ type: "uuid" })

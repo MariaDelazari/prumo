@@ -14,6 +14,7 @@ import {
   ManyToOne,
   PrimaryColumn,
   UpdateDateColumn,
+  type Relation,
 } from "typeorm";
 import { Usuario } from "../auth/usuario.entity.ts";
 
@@ -36,7 +37,7 @@ export class Categoria {
 
   @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Usuario;
+  usuario?: Relation<Usuario>;
 
   /** Dono do registro: cada usuário só enxerga os próprios dados. */
   @Index()
@@ -51,7 +52,7 @@ export class Categoria {
 
   @ManyToOne(() => Categoria, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "pai_id" })
-  pai?: Categoria;
+  pai?: Relation<Categoria>;
 
   @Index()
   @Column({ type: "uuid", nullable: true })
