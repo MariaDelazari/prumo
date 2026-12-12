@@ -18,10 +18,4 @@ playwright-report/
 .DS_Store
 *.log
 
-# Deploy em Docker (só no servidor; fora do Git a pedido)
-Dockerfile
-docker-compose.yml
-.dockerignore
-infra/nginx.conf
-
 docs/

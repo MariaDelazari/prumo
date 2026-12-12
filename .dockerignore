@@ -1,0 +1,13 @@
+# Nada disso vai para a imagem: dependências e builds são refeitos lá dentro,
+# e segredos e dados nunca entram nela.
+node_modules
+**/node_modules
+**/dist
+coverage
+dados
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log

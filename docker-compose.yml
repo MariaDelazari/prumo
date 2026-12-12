@@ -1,0 +1,70 @@
+name: prumo
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?defina DB_NAME no .env}
+      POSTGRES_USER: ${DB_USER:?defina DB_USER no .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+    # Sem "ports": o banco só existe na rede interna.
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - default
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3340
+      DB_HOST: db
+      DB_PORT: 5432
+      ANEXOS_DIR: /app/dados/anexos
+      # Confia no Traefik e no nginx (redes internas do Docker) para saber o IP real.
+      TRUST_PROXY: uniquelocal
+    volumes:
+      - anexos:/app/dados/anexos
+    # Só na rede interna: quem fala com ela é o nginx do serviço "web".
+    networks:
+      - default
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on:
+      - api
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.prumo.rule=Host(`mariadelazari.com.br`)"
+      - "traefik.http.routers.prumo.entrypoints=web"
+      - "traefik.http.services.prumo.loadbalancer.server.port=80"
+    networks:
+      - default
+      - proxy
+
+networks:
+  default:
+  proxy:
+    external: true
+
+volumes:
+  db-data:
+  anexos:
