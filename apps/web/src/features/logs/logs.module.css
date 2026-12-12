@@ -1,6 +1,8 @@
 /* Filtros da lista */
+/* Os filtros ocupam a linha a partir da esquerda; a busca vem ao lado se couber. */
 .filtros {
   display: flex;
+  flex: 1 1 560px;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
@@ -26,15 +28,6 @@
   white-space: nowrap;
 }
 
-/* Gente em círculo, menor que nas outras telas. */
-.quem > :first-child,
-.topo > :first-child {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  font-size: 11px;
-}
-
 .ip {
   color: var(--cor-texto-secundario);
   font-size: 12px;
@@ -47,12 +40,6 @@
   align-items: center;
   gap: 14px;
   margin: 4px 0 20px;
-}
-
-.topo > :first-child {
-  width: 48px;
-  height: 48px;
-  font-size: 16px;
 }
 
 .topo > div {

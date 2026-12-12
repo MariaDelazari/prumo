@@ -2,6 +2,7 @@ import type { DetalheLog, FiltroLogs, ItemLog, MudancaLog, PaginaLogs } from "@p
 import { dataSource } from "../../database/data-source.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Auditoria } from "../auditoria/auditoria.entity.ts";
+import { descreverAparelho } from "../auth/aparelhos.ts";
 import { LINKS, resumir } from "../historico/historico.service.ts";
 
 const POR_PAGINA = 50;
@@ -34,7 +35,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const paraItem = (a: Auditoria): ItemLog => ({
   id: a.id,
   quando: a.criadaEm.toISOString(),
-  quem: { id: a.usuarioId, nome: a.usuario?.nome ?? "" },
+  quem: { id: a.usuarioId, nome: a.usuario?.nome ?? "", avatar: a.usuario?.avatar ?? null },
   entidade: a.entidade,
   entidadeId: a.entidadeId,
   acao: a.acao,
@@ -101,8 +102,12 @@ export function mudancas(antes: object | null, depois: object | null): MudancaLo
         : // Ao criar ou excluir, o que estava em branco não interessa.
           !vazio(a[c]) || !vazio(d[c]),
     )
-    .map((campo) => ({ campo, antes: a[campo] ?? null, depois: d[campo] ?? null }));
+    .map((campo) => ({ campo, antes: legivel(campo, a[campo]), depois: legivel(campo, d[campo]) }));
 }
+
+/** O navegador gravado ("Mozilla/5.0 ...") vira "Chrome no Linux". */
+const legivel = (campo: string, valor: unknown) =>
+  campo === "aparelho" && typeof valor === "string" ? descreverAparelho(valor) : (valor ?? null);
 
 /** Os ids citados (no primeiro nível ou dentro de listas, como as parcelas). */
 function idsCitados(valores: unknown[]): string[] {

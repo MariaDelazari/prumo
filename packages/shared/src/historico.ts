@@ -1,3 +1,4 @@
+import type { Avatar } from "./avatar.ts";
 import type { UsuarioResumo } from "./usuarios.ts";
 import { dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
@@ -91,7 +92,8 @@ export type FiltroLogs = z.infer<typeof filtroLogsSchema>;
 export interface ItemLog {
   id: string;
   quando: string;
-  quem: UsuarioResumo;
+  /** Com o avatar: na lista aparece a foto, o ícone ou as iniciais de cada um. */
+  quem: UsuarioResumo & { avatar: Avatar | null };
   entidade: string;
   entidadeId: string;
   acao: string;

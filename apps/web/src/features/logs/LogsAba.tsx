@@ -2,7 +2,7 @@ import { type FiltroLogs, type ItemLog, NOMES_ACAO, NOMES_ENTIDADE } from "@prum
 import { Button, Input, Select } from "antd";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { Sigla } from "../../components/Sigla.tsx";
+import { AvatarUsuario } from "../../components/AvatarUsuario.tsx";
 import { EtiquetaTabela, NomeTabela, TabelaCadastro } from "../../components/TabelaCadastro.tsx";
 import { LISTA_LOGS, useLogs } from "./api.ts";
 import estilos from "./logs.module.css";
@@ -150,7 +150,7 @@ export function LogsAba() {
           responsive: ["sm"],
           render: (_, item) => (
             <span className={estilos.quem}>
-              <Sigla nome={item.quem.nome} />
+              <AvatarUsuario usuario={item.quem} tamanho={30} />
               {item.quem.nome}
             </span>
           ),
@@ -173,7 +173,7 @@ export function LogsAba() {
         {
           title: "IP",
           key: "ip",
-          responsive: ["lg"],
+          responsive: ["xl"],
           render: (_, item) => <code className={estilos.ip}>{item.ip ?? "—"}</code>,
         },
       ]}

@@ -4,7 +4,7 @@ import { Clock, Copy, ExternalLink, Globe, Hash, ScrollText } from "lucide-react
 import { Link, useLocation, useParams } from "react-router";
 import { useCopiar } from "../../lib/copiar.ts";
 import { LinkVoltar } from "../../components/PaginaCadastro.tsx";
-import { Sigla } from "../../components/Sigla.tsx";
+import { AvatarUsuario } from "../../components/AvatarUsuario.tsx";
 import { useSessao } from "../auth/api.ts";
 import { LISTA_LOGS, useLog } from "./api.ts";
 import estilos from "./logs.module.css";
@@ -46,7 +46,7 @@ export function LogDetalhePage() {
     <>
       <LinkVoltar {...voltar} />
       <header className={estilos.topo}>
-        <Sigla nome={log.quem.nome} />
+        <AvatarUsuario usuario={log.quem} tamanho={48} />
         <div>
           <h1>
             {log.quem.nome} · {frase(log.acao, log.entidade).toLowerCase()}
