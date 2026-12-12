@@ -14,9 +14,11 @@ import {
 } from "@prumo/shared";
 import { Button, Dropdown, Grid, Select } from "antd";
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  CheckCircle2,
   Repeat,
   ChevronDown,
   ChevronLeft,
@@ -24,7 +26,7 @@ import {
   FileUp,
   Scale,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import { NomeTabela, normalizar, TabelaCadastro } from "../../components/TabelaCadastro.tsx";
@@ -719,54 +721,91 @@ function ResumoDoMes(props: {
     0,
   );
   const saldo = receber.total - pagar.total;
+  const parte = (feito: number, total: number) => (total ? Math.round((feito / total) * 100) : 0);
 
   return (
     <div className={estilos.resumo}>
-      <button
-        type="button"
-        onClick={() => aoEscolher({ filtro: "pagar", situacao: "abertas", tipo: "todos" })}
-      >
-        <small>A pagar no mês</small>
-        <strong className={estilos.saida}>{formatarReais(pagar.total - pagar.feito)}</strong>
-        <span>
-          {formatarReais(pagar.feito)} pago de {formatarReais(pagar.total)}
-        </span>
-        <i style={{ width: `${pagar.total ? (pagar.feito / pagar.total) * 100 : 0}%` }} />
-      </button>
-      <button
-        type="button"
-        onClick={() => aoEscolher({ filtro: "receber", situacao: "abertas", tipo: "todos" })}
-      >
-        <small>A receber no mês</small>
-        <strong className={estilos.entrada}>{formatarReais(receber.total - receber.feito)}</strong>
-        <span>
-          {formatarReais(receber.feito)} recebido de {formatarReais(receber.total)}
-        </span>
-        <i style={{ width: `${receber.total ? (receber.feito / receber.total) * 100 : 0}%` }} />
-      </button>
-      <button
-        type="button"
-        className={vencidas.length ? estilos.temVencida : undefined}
-        onClick={() => aoEscolher({ filtro: "todos", situacao: "vencidas", tipo: "todos" })}
-      >
-        <small>Vencidas</small>
-        <strong>{vencidas.length ? formatarReais(valorVencido) : "Nenhuma"}</strong>
-        <span>
-          {vencidas.length
+      <CartaoResumo
+        tom="saida"
+        icone={<ArrowUpRight aria-hidden />}
+        rotulo="A pagar no mês"
+        valor={formatarReais(pagar.total - pagar.feito)}
+        detalhe={`${formatarReais(pagar.feito)} pago de ${formatarReais(pagar.total)}`}
+        progresso={parte(pagar.feito, pagar.total)}
+        aoClicar={() => aoEscolher({ filtro: "pagar", situacao: "abertas", tipo: "todos" })}
+      />
+      <CartaoResumo
+        tom="entrada"
+        icone={<ArrowDownLeft aria-hidden />}
+        rotulo="A receber no mês"
+        valor={formatarReais(receber.total - receber.feito)}
+        detalhe={`${formatarReais(receber.feito)} recebido de ${formatarReais(receber.total)}`}
+        progresso={parte(receber.feito, receber.total)}
+        aoClicar={() => aoEscolher({ filtro: "receber", situacao: "abertas", tipo: "todos" })}
+      />
+      <CartaoResumo
+        tom={vencidas.length ? "alerta" : "calmo"}
+        icone={vencidas.length ? <AlertTriangle aria-hidden /> : <CheckCircle2 aria-hidden />}
+        rotulo="Vencidas"
+        valor={vencidas.length ? formatarReais(valorVencido) : "Nenhuma"}
+        detalhe={
+          vencidas.length
             ? `${vencidas.length} ${vencidas.length === 1 ? "conta" : "contas"} de meses anteriores`
-            : "Tudo em dia"}
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => aoEscolher({ filtro: "todos", situacao: "todas", tipo: "todos" })}
-      >
-        <small>Saldo previsto do mês</small>
-        <strong className={saldo < 0 ? estilos.saida : estilos.entrada}>
-          {formatarReais(saldo)}
-        </strong>
-        <span>A receber menos a pagar</span>
-      </button>
+            : "Nada atrasado de meses anteriores"
+        }
+        etiqueta={vencidas.length ? "Resolver agora" : "Em dia"}
+        aoClicar={() => aoEscolher({ filtro: "todos", situacao: "vencidas", tipo: "todos" })}
+      />
+      <CartaoResumo
+        tom={saldo < 0 ? "saida" : "saldo"}
+        icone={<Scale aria-hidden />}
+        rotulo="Saldo previsto do mês"
+        valor={formatarReais(saldo)}
+        detalhe="A receber menos a pagar"
+        etiqueta={saldo < 0 ? "Falta no mês" : "Sobra no mês"}
+        aoClicar={() => aoEscolher({ filtro: "todos", situacao: "todas", tipo: "todos" })}
+      />
     </div>
+  );
+}
+
+/** Um cartão do resumo: ícone na cor do tom, valor em destaque e, se houver, quanto já foi. */
+function CartaoResumo(props: {
+  tom: "saida" | "entrada" | "alerta" | "calmo" | "saldo";
+  icone: ReactNode;
+  rotulo: string;
+  valor: string;
+  detalhe: string;
+  /** Rodapé: a barra de quanto já foi, ou uma etiqueta curta. */
+  progresso?: number;
+  etiqueta?: string;
+  aoClicar: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${estilos.cartaoResumo} ${estilos[props.tom]}`}
+      onClick={props.aoClicar}
+    >
+      <span className={estilos.iconeResumo}>{props.icone}</span>
+      <small>{props.rotulo}</small>
+      <strong>{props.valor}</strong>
+      <span className={estilos.detalheResumo}>{props.detalhe}</span>
+      <span className={estilos.rodapeResumo}>
+        {props.progresso !== undefined ? (
+          <>
+            <span className={estilos.trilhoResumo}>
+              <i style={{ width: `${props.progresso}%` }} />
+            </span>
+            <b>{props.progresso}%</b>
+          </>
+        ) : (
+          <em className={estilos.etiquetaResumo}>{props.etiqueta}</em>
+        )}
+        <span className={estilos.verResumo} aria-hidden>
+          Ver →
+        </span>
+      </span>
+    </button>
   );
 }

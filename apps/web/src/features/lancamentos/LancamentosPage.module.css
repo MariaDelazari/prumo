@@ -96,65 +96,220 @@
   }
 }
 
-/* Resumo do mês: cartões clicáveis acima da lista. */
+/* Resumo do mês: cartões clicáveis acima da lista, cada um na cor do que mostra. */
 .resumo {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
-.resumo button {
+.cartaoResumo {
+  --tom: #10b981;
   position: relative;
   display: grid;
-  gap: 2px;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto auto 1fr;
+  gap: 2px 12px;
   overflow: hidden;
-  padding: 14px 18px 16px;
+  padding: 18px 20px 16px 22px;
   border: 1px solid var(--cor-borda);
-  border-radius: 14px;
-  background: var(--cor-superficie);
+  border-radius: 16px;
+  background:
+    linear-gradient(140deg, color-mix(in srgb, var(--tom) 13%, transparent), transparent 55%),
+    var(--cor-superficie);
   box-shadow: 0 1px 2px var(--cor-sombra);
   color: var(--cor-texto);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 
-.resumo button:hover {
-  border-color: #10b981;
+/* Filete na cor do cartão, à esquerda. */
+.cartaoResumo::before {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tom);
+  content: "";
 }
 
-.resumo small,
-.resumo span {
+.cartaoResumo:hover {
+  border-color: color-mix(in srgb, var(--tom) 55%, transparent);
+  box-shadow: 0 8px 24px var(--cor-sombra);
+  transform: translateY(-1px);
+}
+
+.cartaoResumo.saida {
+  --tom: #f43f5e;
+}
+
+.cartaoResumo.entrada,
+.cartaoResumo.saldo {
+  --tom: #10b981;
+}
+
+.cartaoResumo.alerta {
+  --tom: #f43f5e;
+  border-color: #f43f5e66;
+}
+
+.cartaoResumo.calmo {
+  --tom: #64748b;
+}
+
+/* Ícone no canto, num quadradinho na cor do tom. */
+.iconeResumo {
+  display: grid;
+  grid-row: span 2;
+  grid-column: 2;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tom) 16%, transparent);
+  color: var(--tom);
+}
+
+.iconeResumo svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cartaoResumo small {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--cor-texto-secundario);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cartaoResumo strong {
+  grid-row: 2;
+  grid-column: 1;
+  margin-top: 2px;
+  color: var(--tom);
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.cartaoResumo.calmo strong {
+  color: var(--cor-texto);
+}
+
+.detalheResumo {
+  grid-column: 1 / -1;
+  margin-top: 6px;
   color: var(--cor-texto-secundario);
   font-size: 12px;
 }
 
-.resumo strong {
-  font-size: 20px;
+/* Rodapé igual em todos (barra ou etiqueta), sempre no pé do cartão. */
+.rodapeResumo {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  align-self: end;
+  gap: 8px;
+  min-height: 22px;
+  margin-top: 12px;
+}
+
+.etiquetaResumo {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tom) 14%, transparent);
+  color: var(--tom);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.cartaoResumo.calmo .etiquetaResumo {
+  color: var(--cor-texto-secundario);
+}
+
+/* "Ver →" só aparece ao passar o mouse: o cartão leva à lista. */
+.verResumo {
+  margin-left: auto;
+  color: var(--tom);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.cartaoResumo:hover .verResumo,
+.cartaoResumo:focus-visible .verResumo {
+  opacity: 1;
+}
+
+.trilhoResumo {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+}
+
+.trilhoResumo i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tom);
+}
+
+.rodapeResumo b {
+  color: var(--cor-texto-secundario);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
-}
-
-/* Barrinha no pé do cartão: quanto já foi pago ou recebido. */
-.resumo i {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  background: #10b981;
-}
-
-.resumo .temVencida {
-  border-color: #f43f5e66;
-}
-
-.resumo .temVencida strong {
-  color: #e11d48;
 }
 
 @media (max-width: 960px) {
   .resumo {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* No celular os cartões ficam em duas colunas estreitas: tudo um pouco menor. */
+@media (max-width: 560px) {
+  .resumo {
+    gap: 10px;
+  }
+
+  .cartaoResumo {
+    gap: 2px 8px;
+    padding: 14px 12px 12px 16px;
+  }
+
+  .cartaoResumo strong {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .cartaoResumo small {
+    font-size: 10px;
+  }
+
+  .iconeResumo {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .iconeResumo svg {
+    width: 16px;
+    height: 16px;
   }
 }
