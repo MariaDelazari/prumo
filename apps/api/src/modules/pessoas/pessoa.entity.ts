@@ -1,5 +1,6 @@
 import {
   type DetalhesPix,
+  type Endereco,
   RELACIONAMENTOS,
   type Relacionamento,
   TIPOS_PESSOA,
@@ -61,6 +62,10 @@ export class Pessoa {
 
   @Column({ type: "varchar", length: 1000, nullable: true })
   observacao: string | null;
+
+  /** CEP, rua, número, complemento, bairro, cidade e UF (tudo opcional). */
+  @Column({ type: "jsonb", nullable: true })
+  endereco: Endereco | null;
 
   /** Chave PIX da pessoa (tipo e chave), para pagar ou cobrar. */
   @Column({ type: "jsonb", nullable: true })

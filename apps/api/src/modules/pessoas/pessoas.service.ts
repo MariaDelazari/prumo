@@ -8,9 +8,21 @@ import { Pessoa } from "./pessoa.entity.ts";
 const repositorio = () => dataSource.getRepository(Pessoa);
 
 function paraResposta(pessoa: Pessoa): PessoaResposta {
-  const { id, tipo, nome, documento, relacionamentos, telefone, email, observacao, pix, ativa } =
-    pessoa;
-  return { id, tipo, nome, documento, relacionamentos, telefone, email, observacao, pix, ativa };
+  const { id, tipo, nome, documento, relacionamentos, telefone, email, observacao } = pessoa;
+  const { endereco, pix, ativa } = pessoa;
+  return {
+    id,
+    tipo,
+    nome,
+    documento,
+    relacionamentos,
+    telefone,
+    email,
+    observacao,
+    endereco,
+    pix,
+    ativa,
+  };
 }
 
 /** Mensagem clara antes de bater no índice único (que continua garantindo a regra). */

@@ -20,3 +20,4 @@ export * from "./importacao.ts";
 export * from "./avisos.ts";
 export * from "./usuarios.ts";
 export * from "./historico.ts";
+export * from "./consultas.ts";
