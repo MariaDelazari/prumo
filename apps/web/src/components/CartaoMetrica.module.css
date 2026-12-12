@@ -115,8 +115,20 @@
     padding: 14px 14px 12px 16px;
   }
 
+  /* Cartão estreito: o ícone fica só na linha do rótulo e o valor usa a largura toda. */
   .icone {
-    width: 32px;
-    height: 32px;
+    grid-row: 1;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .icone svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .cartao strong {
+    grid-column: 1 / -1;
   }
 }

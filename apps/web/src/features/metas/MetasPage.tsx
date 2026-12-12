@@ -1,10 +1,11 @@
 import { type Meta, progressoMeta } from "@prumo/shared";
 import { PlusOutlined } from "@ant-design/icons";
 import { Button, Empty, Segmented, Skeleton } from "antd";
-import { Flame, PiggyBank, Target } from "lucide-react";
+import { CalendarPlus, Flame, PiggyBank, Target, Trophy } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
+import { CartaoMetrica, GradeMetricas } from "../../components/CartaoMetrica.tsx";
 import { formatarReais, hoje } from "../../lib/formatos.ts";
 import { usePodeAqui } from "../auth/permissoes.ts";
 import { useMetas } from "./api.ts";
@@ -101,7 +102,7 @@ export function MetasPage() {
   );
 }
 
-/** Uma faixa que mostra o esforço de todas as metas juntas. */
+/** Os números de todas as metas ativas juntas, nos mesmos cartões de Relatórios. */
 function Resumo({ metas, dia }: { metas: Meta[]; dia: string }) {
   const ativas = metas.filter((m) => m.ativa);
   const progressos = ativas.map((m) => progressoMeta(m, dia));
@@ -110,37 +111,42 @@ function Resumo({ metas, dia }: { metas: Meta[]; dia: string }) {
   const noMes = progressos.reduce((s, p) => s + p.guardadoNoMes, 0);
   const sequencia = Math.max(0, ...progressos.map((p) => p.sequencia));
   const alcancadas = progressos.filter((p) => p.falta === 0).length;
+  const percentual = alvo ? Math.min(100, Math.round((guardado / alvo) * 100)) : 0;
 
   return (
-    <section className={estilos.resumo} aria-label="Resumo das metas">
-      <div>
-        <small>Guardado nas metas</small>
-        <strong>{formatarReais(guardado)}</strong>
-        <span>de {formatarReais(alvo)}</span>
-      </div>
-      <div>
-        <small>Neste mês</small>
-        <strong className={noMes > 0 ? estilos.entrada : undefined}>
-          {noMes > 0 ? "+ " : ""}
-          {formatarReais(noMes)}
-        </strong>
-        <span>{noMes > 0 ? "Continue assim!" : "Ainda dá tempo de guardar"}</span>
-      </div>
-      <div>
-        <small>Maior sequência</small>
-        <strong>
-          {sequencia > 0 && <Flame className={estilos.fogo} aria-hidden />}
-          {meses(sequencia)}
-        </strong>
-        <span>guardando todo mês</span>
-      </div>
-      <div>
-        <small>Metas alcançadas</small>
-        <strong>
-          {alcancadas} de {ativas.length}
-        </strong>
-        <span>das ativas</span>
-      </div>
-    </section>
+    <GradeMetricas>
+      <CartaoMetrica
+        tom="entrada"
+        icone={<PiggyBank aria-hidden />}
+        rotulo="Guardado nas metas"
+        valor={formatarReais(guardado)}
+        detalhe={
+          <>
+            <b>{percentual}%</b> de {formatarReais(alvo)}
+          </>
+        }
+      />
+      <CartaoMetrica
+        tom={noMes > 0 ? "entrada" : "neutro"}
+        icone={<CalendarPlus aria-hidden />}
+        rotulo="Neste mês"
+        valor={(noMes > 0 ? "+ " : "") + formatarReais(noMes)}
+        detalhe={noMes > 0 ? "Continue assim!" : "Ainda dá tempo de guardar"}
+      />
+      <CartaoMetrica
+        tom="destaque"
+        icone={<Flame aria-hidden />}
+        rotulo="Maior sequência"
+        valor={meses(sequencia)}
+        detalhe="guardando todo mês"
+      />
+      <CartaoMetrica
+        tom="neutro"
+        icone={<Trophy aria-hidden />}
+        rotulo="Metas alcançadas"
+        valor={`${alcancadas} de ${ativas.length}`}
+        detalhe="entre as ativas"
+      />
+    </GradeMetricas>
   );
 }
