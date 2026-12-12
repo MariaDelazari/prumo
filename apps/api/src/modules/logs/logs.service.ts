@@ -35,7 +35,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const paraItem = (a: Auditoria): ItemLog => ({
   id: a.id,
   quando: a.criadaEm.toISOString(),
-  quem: { id: a.usuarioId, nome: a.usuario?.nome ?? "", avatar: a.usuario?.avatar ?? null },
+  quem: {
+    id: a.usuarioId ?? "",
+    nome: a.usuario?.nome ?? "Usuário excluído",
+    avatar: a.usuario?.avatar ?? null,
+  },
   entidade: a.entidade,
   entidadeId: a.entidadeId,
   acao: a.acao,
@@ -47,7 +51,7 @@ const paraItem = (a: Auditoria): ItemLog => ({
 export async function listar(filtro: FiltroLogs): Promise<PaginaLogs> {
   const consulta = dataSource
     .createQueryBuilder(Auditoria, "a")
-    .innerJoinAndSelect("a.usuario", "u")
+    .leftJoinAndSelect("a.usuario", "u")
     .orderBy("a.criada_em", "DESC")
     .addOrderBy("a.id", "DESC")
     .skip((filtro.pagina - 1) * POR_PAGINA)

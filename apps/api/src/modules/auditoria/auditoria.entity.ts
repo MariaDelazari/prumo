@@ -17,12 +17,13 @@ export class Auditoria {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })
   id: string;
 
-  @ManyToOne(() => Usuario, { onDelete: "RESTRICT" })
+  // Usuário excluído: o log fica, sem o autor (aparece como "Usuário excluído").
+  @ManyToOne(() => Usuario, { onDelete: "SET NULL", nullable: true })
   @JoinColumn({ name: "usuario_id" })
-  usuario?: Relation<Usuario>;
+  usuario?: Relation<Usuario> | null;
 
-  @Column({ type: "uuid" })
-  usuarioId: string;
+  @Column({ type: "uuid", nullable: true })
+  usuarioId: string | null;
 
   @Column({ type: "varchar", length: 40 })
   entidade: string;

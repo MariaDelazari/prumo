@@ -134,6 +134,7 @@ export const ACOES_DA_AREA: Record<Area, { acao: Acao; nome: string }[]> = {
     { acao: "ver", nome: "Ver os usuários" },
     { acao: "criar", nome: "Cadastrar usuários" },
     { acao: "editar", nome: "Editar e desativar usuários" },
+    { acao: "excluir", nome: "Excluir usuários (sem movimentação)" },
   ],
   grupos: [
     { acao: "ver", nome: "Ver os grupos de permissões" },

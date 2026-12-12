@@ -48,10 +48,22 @@ export function useSalvarGrupo() {
   });
 }
 
+/** Exclui o grupo; quem está nele vai para `moverPara`. */
 export function useExcluirGrupo() {
   const onSuccess = useAtualizar();
   return useMutation({
-    mutationFn: (id: string) => api<void>(`/usuarios/grupos/${id}`, { method: "DELETE" }),
+    mutationFn: ({ id, moverPara }: { id: string; moverPara?: string }) =>
+      api<void>(`/usuarios/grupos/${id}${moverPara ? `?moverPara=${moverPara}` : ""}`, {
+        method: "DELETE",
+      }),
+    onSuccess,
+  });
+}
+
+export function useExcluirUsuario() {
+  const onSuccess = useAtualizar();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/usuarios/${id}`, { method: "DELETE" }),
     onSuccess,
   });
 }

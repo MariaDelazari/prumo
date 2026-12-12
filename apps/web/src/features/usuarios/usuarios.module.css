@@ -23,15 +23,107 @@
   list-style: none;
 }
 
-.membros li {
+.membros {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.membros a {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  color: inherit;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.membros a:hover {
+  border-color: #10b981;
+  background: var(--cor-fundo);
+}
+
+.membroNome {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.membros strong,
+.membros small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .membros small {
   color: var(--cor-texto-secundario);
+}
+
+.membros em {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  font-style: normal;
+}
+
+/* Topo do grupo: ícone, quanto libera, quem está nele. */
+.resumoGrupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-fundo);
+}
+
+.resumoGrupo > div {
+  display: grid;
+  flex: 1;
+  min-width: 180px;
+}
+
+.resumoGrupo strong {
+  font-size: 16px;
+}
+
+.resumoGrupo small {
+  color: var(--cor-texto-secundario);
+}
+
+.rostos {
+  display: flex;
+  align-items: center;
+}
+
+/* Os rostos se sobrepõem um pouco, com borda da cor do fundo. */
+.rostos > :not(small) {
+  margin-left: -8px;
+  box-shadow: 0 0 0 2px var(--cor-fundo);
+}
+
+.rostos small {
+  margin-left: 6px;
+}
+
+.copiarDe {
+  min-width: 170px;
+}
+
+.moverPara {
+  display: grid;
+  gap: 8px;
+}
+
+.moverPara p {
+  margin: 0;
 }
 
 /* Permissões em caixinhas, uma área por cartão. */

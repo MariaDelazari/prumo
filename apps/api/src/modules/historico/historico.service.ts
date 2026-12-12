@@ -51,7 +51,7 @@ export async function listar(filtro: {
 }): Promise<{ itens: ItemHistorico[]; temMais: boolean }> {
   const linhas = await dataSource
     .createQueryBuilder(Auditoria, "a")
-    .innerJoinAndSelect("a.usuario", "u")
+    .leftJoinAndSelect("a.usuario", "u")
     .where("a.usuario_id = :eu AND a.entidade = :entidade AND a.entidade_id = :entidadeId", {
       eu: dono(),
       ...filtro,
@@ -66,7 +66,7 @@ export async function listar(filtro: {
     itens: linhas.slice(0, POR_PAGINA).map((a) => ({
       id: a.id,
       quando: a.criadaEm.toISOString(),
-      quem: { id: a.usuarioId, nome: a.usuario?.nome ?? "" },
+      quem: { id: a.usuarioId ?? "", nome: a.usuario?.nome ?? "Usuário excluído" },
       entidade: a.entidade,
       entidadeId: a.entidadeId,
       acao: a.acao,

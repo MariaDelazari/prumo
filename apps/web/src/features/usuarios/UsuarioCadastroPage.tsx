@@ -16,7 +16,7 @@ import { gerarSenha } from "../../lib/senha.ts";
 import { useSessao } from "../auth/api.ts";
 import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import estilosForm from "../lancamentos/formulario.module.css";
-import { useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
+import { useExcluirUsuario, useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
 import { TelasLiberadas } from "./GruposPage.tsx";
 import estilos from "./usuarios.module.css";
 
@@ -29,12 +29,37 @@ export function UsuarioCadastroPage() {
   const novo = id === "novo";
   const usuario = usuarios?.find((u) => u.id === id) ?? null;
   const estado = novo || usuario ? "pronto" : isPending ? "carregando" : "nao-encontrado";
+  const { data: eu } = useSessao();
+  const excluir = useExcluirUsuario();
+  const { message, modal } = App.useApp();
+
+  function confirmarExclusao() {
+    if (!usuario) return;
+    modal.confirm({
+      title: `Excluir ${usuario.nome}?`,
+      content:
+        "Perde o acesso na hora e some da lista; o que fez continua nos logs. Só dá para excluir quem ainda não lançou nada. Quem já usa o Prumo pode ser desativado.",
+      okText: "Excluir",
+      okButtonProps: { danger: true },
+      cancelText: "Cancelar",
+      onOk: () =>
+        excluir.mutateAsync(usuario.id).then(
+          () => {
+            message.success("Usuário excluído.");
+            navigate(LISTA);
+          },
+          (erro: Error) => message.error(erro.message),
+        ),
+    });
+  }
 
   return (
     <PaginaCadastro
       voltar={{ para: LISTA, rotulo: "Usuários" }}
       titulo={novo ? "Novo usuário" : (usuario?.nome ?? "Usuário")}
       formulario="form-usuario"
+      // Ninguém se exclui (nem perde o acesso sem querer).
+      aoExcluir={usuario && usuario.id !== eu?.id ? confirmarExclusao : undefined}
       estado={estado}
     >
       <Formulario usuario={usuario} aoSalvar={() => navigate(LISTA)} />

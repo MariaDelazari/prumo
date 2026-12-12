@@ -233,17 +233,100 @@ export async function atualizarGrupo(contexto: Contexto, id: string, dados: Grup
   return (await listarGrupos()).find((g) => g.id === id) as Grupo;
 }
 
-export async function excluirGrupo(contexto: Contexto, id: string): Promise<void> {
+/** Exclui o grupo; quem estava nele vai para `moverPara` (sem destino, só se estiver vazio). */
+export async function excluirGrupo(
+  ator: UsuarioSessao,
+  contexto: Contexto,
+  id: string,
+  moverPara: string | null,
+): Promise<void> {
   await dataSource.transaction(async (manager) => {
-    await grupoEditavel(manager, id);
-    if (await manager.countBy(Usuario, { grupoId: id })) {
-      throw new AppError("Há usuários neste grupo. Mude o grupo deles antes de excluir.", 422);
+    const grupo = await grupoEditavel(manager, id);
+    const membros = await manager.countBy(Usuario, { grupoId: id });
+    let destino: GrupoPermissao | null = null;
+    if (membros) {
+      if (!moverPara || moverPara === id) {
+        throw new AppError("Há usuários neste grupo. Escolha para qual grupo eles vão.", 422);
+      }
+      destino = await grupoOuErro(manager, moverPara);
+      garantirPodeAdministrar(ator, destino.administrador);
+      await manager.update(Usuario, { grupoId: id }, { grupoId: destino.id });
     }
     await manager.delete(GrupoPermissao, id);
     await auditoria.registrar(manager, contexto, {
       entidade: "grupo_permissao",
       entidadeId: id,
       acao: "excluir",
+      antes: { nome: grupo.nome, permissoes: grupo.permissoes },
+      ...(destino && { depois: { usuariosMovidosPara: destino.nome, usuarios: membros } }),
+    });
+  });
+}
+
+/** O que já tem movimentação não some: excluir apagaria o dinheiro registrado. */
+const COM_MOVIMENTO = [
+  "lancamentos",
+  "transferencias",
+  "movimentacoes",
+  "faturas",
+  "recorrencias",
+  "orcamentos",
+  "metas",
+  "meta_movimentos",
+  "anexos",
+];
+
+/** Os cadastros do usuário, na ordem em que podem ser apagados (sessões e regras vão juntas). */
+const CADASTROS = [
+  "DELETE FROM pessoas WHERE usuario_id = $1",
+  "DELETE FROM categorias WHERE usuario_id = $1 AND pai_id IS NOT NULL",
+  "DELETE FROM categorias WHERE usuario_id = $1",
+  "DELETE FROM formas_pagamento WHERE usuario_id = $1",
+  "DELETE FROM contas WHERE usuario_id = $1",
+  "DELETE FROM instituicoes WHERE usuario_id = $1",
+];
+
+/**
+ * Exclui um usuário que ainda não movimentou nada (ex.: cadastrado por engano), com os
+ * cadastros dele. Quem já tem lançamentos, metas ou orçamento só pode ser desativado.
+ * Os logs ficam, sem o autor.
+ */
+export async function excluir(ator: UsuarioSessao, contexto: Contexto, id: string) {
+  if (id === ator.id) throw new AppError("Você não pode excluir você mesmo.", 422);
+  await dataSource.transaction(async (manager) => {
+    const usuario = await manager.findOne(Usuario, {
+      where: { id },
+      relations: { grupo: true },
+      lock: { mode: "pessimistic_write", tables: ["usuarios"] },
+    });
+    if (!usuario) throw new AppError("Usuário não encontrado.", 404);
+    garantirPodeAdministrar(ator, !!usuario.grupo?.administrador);
+    if (usuario.grupo?.administrador && usuario.ativo) {
+      const outros = await manager.count(Usuario, {
+        where: { id: Not(id), ativo: true, grupo: { administrador: true } },
+      });
+      if (outros === 0) throw new AppError("É preciso ter ao menos um administrador ativo.", 422);
+    }
+    for (const tabela of COM_MOVIMENTO) {
+      // Nome da tabela vem da lista fixa acima, nunca de quem pede.
+      const [linha] = await manager.query<{ existe: boolean }[]>(
+        "SELECT EXISTS (SELECT 1 FROM " + tabela + " WHERE usuario_id = $1) AS existe",
+        [id],
+      );
+      if (linha?.existe) {
+        throw new AppError(
+          "Este usuário já tem lançamentos, metas ou orçamento. Para tirar o acesso, desative-o.",
+          422,
+        );
+      }
+    }
+    for (const sql of CADASTROS) await manager.query(sql, [id]);
+    await manager.delete(Usuario, id);
+    await auditoria.registrar(manager, contexto, {
+      entidade: "usuario",
+      entidadeId: id,
+      acao: "excluir",
+      antes: { nome: usuario.nome, email: usuario.email, grupo: usuario.grupo?.nome ?? null },
     });
   });
 }

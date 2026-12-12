@@ -319,6 +319,44 @@ describe("gestão de usuários", () => {
     expect((await maria.delete(`/api/usuarios/grupos/${grupoFamiliaId}`)).status).toBe(422);
   });
 
+  it("excluir grupo com gente leva todos para o grupo escolhido", async () => {
+    const outro = await maria
+      .post("/api/usuarios/grupos")
+      .send({ nome: "Visitas", permissoes: ["metas.ver"] });
+    const sem = await maria.delete(
+      `/api/usuarios/grupos/${grupoFamiliaId}?moverPara=${grupoFamiliaId}`,
+    );
+    expect(sem.status).toBe(422);
+    await maria
+      .delete(`/api/usuarios/grupos/${grupoFamiliaId}?moverPara=${outro.body.id}`)
+      .expect(204);
+    const sessao = (await bia.get("/api/auth/sessao")).body.usuario;
+    expect(sessao.permissoes).toEqual(["metas.ver"]);
+  });
+
+  it("exclui usuário sem movimentação; os logs dele ficam sem autor", async () => {
+    await maria.delete(`/api/usuarios/${biaId}`).expect(204);
+    expect((await bia.get("/api/auth/sessao")).status).toBe(401);
+    const lista = (await maria.get("/api/usuarios")).body as { id: string }[];
+    expect(lista.some((u) => u.id === biaId)).toBe(false);
+    const logs = (await maria.get("/api/logs")).body.itens as {
+      quem: { nome: string };
+      acao: string;
+      entidade: string;
+    }[];
+    expect(logs.some((l) => l.quem.nome === "Usuário excluído" && l.entidade === "sessao")).toBe(
+      true,
+    );
+    expect(logs.some((l) => l.acao === "excluir" && l.entidade === "usuario")).toBe(true);
+  });
+
+  it("usuário com lançamentos não é excluído; ninguém exclui a si mesmo", async () => {
+    await enviar(bia, "/api/lancamentos", despesa(await categoriaDe(bia))).expect(201);
+    expect((await maria.delete(`/api/usuarios/${biaId}`)).status).toBe(422);
+    const eu = (await maria.get("/api/auth/sessao")).body.usuario;
+    expect((await maria.delete(`/api/usuarios/${eu.id}`)).status).toBe(422);
+  });
+
   it("quem gerencia usuários sem ser administrador não dá acesso total", async () => {
     await maria
       .put(`/api/usuarios/grupos/${grupoFamiliaId}`)

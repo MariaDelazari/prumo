@@ -8,7 +8,7 @@ import {
   type Permissoes,
   TODAS_AS_PERMISSOES,
 } from "@prumo/shared";
-import { Button, Checkbox } from "antd";
+import { Button, Checkbox, Select } from "antd";
 import estilos from "./usuarios.module.css";
 
 const chave = (area: Area, acao: Acao) => `${area}.${acao}` as Permissao;
@@ -24,6 +24,8 @@ export function CampoPermissoes(props: {
   value?: Permissoes;
   onChange?: (valor: Permissoes) => void;
   disabled?: boolean;
+  /** Outros grupos, para começar com as permissões de um deles. */
+  modelos?: { id: string; nome: string; permissoes: Permissoes }[];
 }) {
   const valor = props.value ?? [];
   const tem = (p: Permissao) => valor.includes(p);
@@ -49,6 +51,19 @@ export function CampoPermissoes(props: {
         </span>
         {!props.disabled && (
           <span className={estilos.atalhos}>
+            {!!props.modelos?.length && (
+              <Select
+                size="small"
+                value={null}
+                placeholder="Copiar de outro grupo"
+                className={estilos.copiarDe}
+                popupMatchSelectWidth={false}
+                options={props.modelos.map((g) => ({ value: g.id, label: g.nome }))}
+                onChange={(id: string) =>
+                  mudar(props.modelos?.find((g) => g.id === id)?.permissoes ?? valor)
+                }
+              />
+            )}
             <Button size="small" onClick={() => mudar(VER_TUDO)}>
               Só consultar
             </Button>

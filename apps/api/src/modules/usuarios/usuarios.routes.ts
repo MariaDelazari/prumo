@@ -1,10 +1,12 @@
-import { grupoSchema, usuarioEdicaoSchema, usuarioSchema } from "@prumo/shared";
+import { grupoSchema, usuarioEdicaoSchema, usuarioSchema, z } from "@prumo/shared";
 import { Router } from "express";
 import { usuarioAtual } from "../auth/autenticar.ts";
 import { contextoDa } from "../../shared/http/contexto.ts";
 import { idDaRota } from "../../shared/http/params.ts";
 import { exigir } from "../auth/permissoes.ts";
 import * as usuarios from "./usuarios.service.ts";
+
+const moverParaSchema = z.object({ moverPara: z.uuid().nullish().default(null) });
 
 export function usuariosRoutes(): Router {
   const router = Router();
@@ -26,6 +28,11 @@ export function usuariosRoutes(): Router {
     res.json(await usuarios.atualizar(usuarioAtual(req), contextoDa(req), idDaRota(req), dados));
   });
 
+  router.delete("/:id", deUsuarios, async (req, res) => {
+    await usuarios.excluir(usuarioAtual(req), contextoDa(req), idDaRota(req));
+    res.status(204).end();
+  });
+
   router.get("/grupos", deGrupos, async (_req, res) => {
     res.json(await usuarios.listarGrupos());
   });
@@ -40,7 +47,9 @@ export function usuariosRoutes(): Router {
   });
 
   router.delete("/grupos/:id", deGrupos, async (req, res) => {
-    await usuarios.excluirGrupo(contextoDa(req), idDaRota(req));
+    // Quem está no grupo vai para outro (?moverPara=id), escolhido na confirmação.
+    const { moverPara } = moverParaSchema.parse(req.query);
+    await usuarios.excluirGrupo(usuarioAtual(req), contextoDa(req), idDaRota(req), moverPara);
     res.status(204).end();
   });
 
