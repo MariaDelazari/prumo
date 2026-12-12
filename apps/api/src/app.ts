@@ -12,6 +12,7 @@ import { exigir, type Regra } from "./modules/auth/permissoes.ts";
 import { backupRoutes } from "./modules/backup/backup.routes.ts";
 import { consultasRoutes } from "./modules/consultas/consultas.routes.ts";
 import { historicoRoutes } from "./modules/historico/historico.routes.ts";
+import { logsRoutes } from "./modules/logs/logs.routes.ts";
 import { usuariosRoutes } from "./modules/usuarios/usuarios.routes.ts";
 import { definirDono } from "./shared/dono.ts";
 import { cartoesRoutes, faturasRoutes } from "./modules/cartoes/cartoes.routes.ts";
@@ -163,6 +164,7 @@ export function criarApp() {
   api.use("/usuarios", usuariosRoutes());
   // Cada um vê o que fez: sem área própria.
   api.use("/historico", historicoRoutes());
+  api.use("/logs", exigir("logs"), logsRoutes());
   // Buscas de CEP e CNPJ para preencher formulários (qualquer usuário logado).
   api.use("/consultas", consultasRoutes());
   // Backup dos próprios dados: cada um baixa e restaura o que é seu.

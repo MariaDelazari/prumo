@@ -5,6 +5,7 @@ import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Categoria } from "../categorias/categoria.entity.ts";
 import { Orcamento } from "./orcamento.entity.ts";
+import { auditar } from "../auditoria/auditoria.service.ts";
 
 export async function doMes(mes: string): Promise<ItemOrcamento[]> {
   const linhas = await dataSource.manager.find(Orcamento, {
@@ -32,6 +33,7 @@ export async function salvar(mes: string, dados: OrcamentoInput): Promise<ItemOr
       }
     }
     const competencia = `${mes}-01`;
+    const anteriores = await manager.findBy(Orcamento, { competencia, usuarioId: dono() });
     await manager.delete(Orcamento, { competencia, usuarioId: dono() });
     if (dados.itens.length) {
       await manager.insert(
@@ -39,6 +41,20 @@ export async function salvar(mes: string, dados: OrcamentoInput): Promise<ItemOr
         dados.itens.map((i) => ({ ...i, competencia })),
       );
     }
+    // Um orçamento por mês e por pessoa: o registro fica no id de quem o montou.
+    await auditar(
+      {
+        entidade: "orcamento",
+        entidadeId: dono(),
+        acao: "editar",
+        antes: {
+          mes,
+          itens: anteriores.map(({ categoriaId, limite }) => ({ categoriaId, limite })),
+        },
+        depois: { mes, itens: dados.itens },
+      },
+      manager,
+    );
     return dados.itens;
   });
 }

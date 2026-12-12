@@ -2,10 +2,13 @@ import type { Conta as ContaResposta, ContaInput } from "@prumo/shared";
 import { type EntityManager, Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
+import { excluirAuditado, instantaneo, salvarAuditado } from "../auditoria/auditoria.service.ts";
 import { AppError } from "../../shared/errors.ts";
 import * as instituicoes from "../instituicoes/instituicoes.service.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
 import { Conta } from "./conta.entity.ts";
+
+const ENTIDADE = "conta";
 
 const repositorio = () => dataSource.getRepository(Conta);
 
@@ -79,21 +82,22 @@ export async function listar(): Promise<ContaResposta[]> {
 export async function criar(dados: ContaInput): Promise<ContaResposta> {
   await garantirNomeLivre(dados.nome);
   if (dados.instituicaoId) await instituicoes.garantirAtiva(dados.instituicaoId);
-  return paraResposta(await repositorio().save(repositorio().create(dados)));
+  return paraResposta(await salvarAuditado(ENTIDADE, Conta, repositorio().create(dados)));
 }
 
 export async function atualizar(id: string, dados: ContaInput): Promise<ContaResposta> {
   const conta = await buscar(id);
+  const antes = instantaneo(conta);
   await garantirNomeLivre(dados.nome, id);
   // Só valida ao trocar de instituição: uma conta antiga pode continuar na instituição desativada.
   if (dados.instituicaoId && dados.instituicaoId !== conta.instituicaoId) {
     await instituicoes.garantirAtiva(dados.instituicaoId);
   }
-  const salva = await repositorio().save(repositorio().merge(conta, dados));
+  const salva = await salvarAuditado(ENTIDADE, Conta, repositorio().merge(conta, dados), antes);
   return paraResposta(salva, (await movimentacoes.saldosPorConta()).get(id));
 }
 
 /** Só exclui se nada usa a conta; caso contrário, o banco recusa (409) e ela pode ser desativada. */
 export async function excluir(id: string): Promise<void> {
-  await repositorio().remove(await buscar(id));
+  await excluirAuditado(ENTIDADE, Conta, await buscar(id));
 }

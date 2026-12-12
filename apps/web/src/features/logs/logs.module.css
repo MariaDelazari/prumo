@@ -1,0 +1,253 @@
+/* Filtros da lista */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.data {
+  width: 150px;
+}
+
+.ate {
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
+
+.select {
+  min-width: 130px;
+}
+
+.quem {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+/* Gente em círculo, menor que nas outras telas. */
+.quem > :first-child,
+.topo > :first-child {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 11px;
+}
+
+.ip {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+/* Detalhe */
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 20px;
+}
+
+.topo > :first-child {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+
+.topo > div {
+  flex: 1;
+  min-width: 220px;
+}
+
+.topo h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.topo p {
+  margin: 4px 0 0;
+  color: var(--cor-texto-secundario);
+}
+
+.fatos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.fatos > div {
+  padding: 14px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  min-width: 0;
+}
+
+.fatos dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.fatos dt svg {
+  width: 14px;
+  height: 14px;
+}
+
+.fatos dd {
+  display: grid;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fatos dd small {
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.fatos code {
+  font-size: 13px;
+}
+
+.requisicao {
+  display: flex !important;
+  align-items: center;
+  gap: 4px;
+}
+
+.requisicao code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .fatos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.painel {
+  padding: 20px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+}
+
+.painel h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.mudancas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.mudancas thead th {
+  padding: 0 12px 10px;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.mudancas tbody th,
+.mudancas td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--cor-borda);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mudancas tbody th {
+  width: 26%;
+  color: var(--cor-texto-secundario);
+  font-weight: 500;
+}
+
+/* Antes com fundo vermelho suave; depois com fundo verde. */
+.antes {
+  background: #ef44440f;
+  color: var(--cor-texto-secundario);
+}
+
+.depois {
+  background: #10b98112;
+  font-weight: 500;
+}
+
+.vazio {
+  color: var(--cor-texto-secundario);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.lista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.objeto {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.objeto > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.objeto dt {
+  color: var(--cor-texto-secundario);
+}
+
+.objeto dt::after {
+  content: ":";
+}
+
+.objeto dd {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .mudancas tbody th {
+    width: 34%;
+  }
+
+  .mudancas tbody th,
+  .mudancas td {
+    padding: 8px 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .filtros {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .data {
+    width: 100%;
+  }
+
+  .select {
+    grid-column: span 3;
+  }
+}

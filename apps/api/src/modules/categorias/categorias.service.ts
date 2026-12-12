@@ -2,8 +2,11 @@ import type { Categoria as CategoriaResposta, CategoriaInput } from "@prumo/shar
 import { IsNull, Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
+import { excluirAuditado, instantaneo, salvarAuditado } from "../auditoria/auditoria.service.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Categoria } from "./categoria.entity.ts";
+
+const ENTIDADE = "categoria";
 
 const repositorio = () => dataSource.getRepository(Categoria);
 
@@ -74,11 +77,12 @@ export async function listar(): Promise<CategoriaResposta[]> {
 export async function criar(dados: CategoriaInput): Promise<CategoriaResposta> {
   await garantirPaiValido(dados);
   await garantirNomeLivre(dados);
-  return paraResposta(await repositorio().save(repositorio().create(dados)));
+  return paraResposta(await salvarAuditado(ENTIDADE, Categoria, repositorio().create(dados)));
 }
 
 export async function atualizar(id: string, dados: CategoriaInput): Promise<CategoriaResposta> {
   const categoria = await buscar(id);
+  const antes = instantaneo(categoria);
   if (dados.paiId === id)
     throw new AppError("Uma categoria não pode ficar dentro dela mesma.", 422);
   await garantirPaiValido(dados, categoria.paiId);
@@ -92,10 +96,12 @@ export async function atualizar(id: string, dados: CategoriaInput): Promise<Cate
   }
 
   await garantirNomeLivre(dados, id);
-  return paraResposta(await repositorio().save(repositorio().merge(categoria, dados)));
+  return paraResposta(
+    await salvarAuditado(ENTIDADE, Categoria, repositorio().merge(categoria, dados), antes),
+  );
 }
 
 /** Só exclui se nada usa a categoria (nem subcategorias); senão o banco recusa (409). */
 export async function excluir(id: string): Promise<void> {
-  await repositorio().remove(await buscar(id));
+  await excluirAuditado(ENTIDADE, Categoria, await buscar(id));
 }

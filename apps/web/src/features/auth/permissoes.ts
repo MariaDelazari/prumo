@@ -14,13 +14,14 @@ export function areaDoCaminho(caminho: string): Area | null {
   if (raiz === "metas") return "metas";
   if (raiz === "relatorios") return "relatorios";
   if (raiz !== "configuracoes" || !aba) return null;
-  // Configurações: cada aba é a tela de um cadastro. Histórico é de todos.
+  // Configurações: cada aba é a tela de um cadastro (e Logs, de Administração).
   const DA_ABA: Record<string, Area> = {
     contas: "contas",
     "formas-pagamento": "formas_pagamento",
     categorias: "categorias",
     subcategorias: "categorias",
     instituicoes: "instituicoes",
+    logs: "logs",
     usuarios: sub === "grupos" ? "grupos" : "usuarios",
   };
   return DA_ABA[aba] ?? null;

@@ -2,8 +2,11 @@ import type { Instituicao as InstituicaoResposta, InstituicaoInput } from "@prum
 import { Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
+import { excluirAuditado, instantaneo, salvarAuditado } from "../auditoria/auditoria.service.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Instituicao } from "./instituicao.entity.ts";
+
+const ENTIDADE = "instituicao";
 
 const repositorio = () => dataSource.getRepository(Instituicao);
 
@@ -43,16 +46,19 @@ export async function listar(): Promise<InstituicaoResposta[]> {
 
 export async function criar(dados: InstituicaoInput): Promise<InstituicaoResposta> {
   await garantirNomeLivre(dados.nome);
-  return paraResposta(await repositorio().save(repositorio().create(dados)));
+  return paraResposta(await salvarAuditado(ENTIDADE, Instituicao, repositorio().create(dados)));
 }
 
 export async function atualizar(id: string, dados: InstituicaoInput): Promise<InstituicaoResposta> {
   const instituicao = await buscar(id);
+  const antes = instantaneo(instituicao);
   await garantirNomeLivre(dados.nome, id);
-  return paraResposta(await repositorio().save(repositorio().merge(instituicao, dados)));
+  return paraResposta(
+    await salvarAuditado(ENTIDADE, Instituicao, repositorio().merge(instituicao, dados), antes),
+  );
 }
 
 /** Só exclui se nada usa a instituição; caso contrário, o banco recusa (409) e ela pode ser desativada. */
 export async function excluir(id: string): Promise<void> {
-  await repositorio().remove(await buscar(id));
+  await excluirAuditado(ENTIDADE, Instituicao, await buscar(id));
 }

@@ -39,6 +39,10 @@ const SubcategoriaCadastroPage = pagina(
   () => import("../features/categorias/SubcategoriaCadastroPage.tsx"),
   "SubcategoriaCadastroPage",
 );
+const LogDetalhePage = pagina(
+  () => import("../features/logs/LogDetalhePage.tsx"),
+  "LogDetalhePage",
+);
 const ConfiguracoesPage = pagina(
   () => import("../features/configuracoes/ConfiguracoesPage.tsx"),
   "ConfiguracoesPage",
@@ -165,6 +169,7 @@ export function Rotas() {
             <Route path="configuracoes/subcategorias/:id" element={<SubcategoriaCadastroPage />} />
             <Route path="configuracoes/instituicoes/:id" element={<InstituicaoCadastroPage />} />
             <Route path="configuracoes/usuarios/grupos" element={<GruposPage />} />
+            <Route path="configuracoes/logs/:id" element={<LogDetalhePage />} />
             <Route path="configuracoes/usuarios/:id" element={<UsuarioCadastroPage />} />
             <Route path="configuracoes/usuarios/grupos/:id" element={<GrupoCadastroPage />} />
           </Route>

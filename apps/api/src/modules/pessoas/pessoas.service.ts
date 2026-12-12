@@ -2,8 +2,11 @@ import type { Pessoa as PessoaResposta, PessoaDados } from "@prumo/shared";
 import { Not } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
+import { excluirAuditado, instantaneo, salvarAuditado } from "../auditoria/auditoria.service.ts";
 import { AppError } from "../../shared/errors.ts";
 import { Pessoa } from "./pessoa.entity.ts";
+
+const ENTIDADE = "pessoa";
 
 const repositorio = () => dataSource.getRepository(Pessoa);
 
@@ -61,16 +64,19 @@ export async function listar(): Promise<PessoaResposta[]> {
 
 export async function criar(dados: PessoaDados): Promise<PessoaResposta> {
   await garantirDocumentoLivre(dados);
-  return paraResposta(await repositorio().save(repositorio().create(dados)));
+  return paraResposta(await salvarAuditado(ENTIDADE, Pessoa, repositorio().create(dados)));
 }
 
 export async function atualizar(id: string, dados: PessoaDados): Promise<PessoaResposta> {
   const pessoa = await buscar(id);
+  const antes = instantaneo(pessoa);
   await garantirDocumentoLivre(dados, id);
-  return paraResposta(await repositorio().save(repositorio().merge(pessoa, dados)));
+  return paraResposta(
+    await salvarAuditado(ENTIDADE, Pessoa, repositorio().merge(pessoa, dados), antes),
+  );
 }
 
 /** Só exclui se nada usa a pessoa; caso contrário, o banco recusa (409) e ela pode ser desativada. */
 export async function excluir(id: string): Promise<void> {
-  await repositorio().remove(await buscar(id));
+  await excluirAuditado(ENTIDADE, Pessoa, await buscar(id));
 }

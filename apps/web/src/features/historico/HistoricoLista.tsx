@@ -1,7 +1,6 @@
-import { type ItemHistorico, NOMES_ACAO, NOMES_ENTIDADE } from "@prumo/shared";
+import { type ItemHistorico, NOMES_ACAO } from "@prumo/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Button, Empty, Skeleton } from "antd";
-import { Link } from "react-router";
 import { api } from "../../lib/http.ts";
 import { useSessao } from "../auth/api.ts";
 import estilos from "./historico.module.css";
@@ -18,20 +17,19 @@ const diaPorExtenso = (iso: string) => {
 const hora = (iso: string) =>
   new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-/**
- * As alterações, agrupadas por dia. Sem filtro, tudo o que a pessoa fez; com `entidadeId`,
- * só as de um registro (ex.: na tela do lançamento).
- */
-export function HistoricoLista(props: { entidade?: string; entidadeId?: string }) {
+/** As alterações de um registro (ex.: na tela do lançamento), agrupadas por dia. */
+export function HistoricoLista(props: { entidade: string; entidadeId: string }) {
   const { data: eu } = useSessao();
   const consulta = useInfiniteQuery({
     // Sob "lancamentos": qualquer mudança em lançamento já recarrega o histórico.
     queryKey: ["lancamentos", "historico", props.entidade, props.entidadeId],
     initialPageParam: 1,
     queryFn: ({ pageParam }) => {
-      const filtro = new URLSearchParams({ pagina: String(pageParam) });
-      if (props.entidade) filtro.set("entidade", props.entidade);
-      if (props.entidadeId) filtro.set("entidadeId", props.entidadeId);
+      const filtro = new URLSearchParams({
+        pagina: String(pageParam),
+        entidade: props.entidade,
+        entidadeId: props.entidadeId,
+      });
       return api<{ itens: ItemHistorico[]; temMais: boolean }>(`/historico?${filtro}`);
     },
     getNextPageParam: (ultima, paginas) => (ultima.temMais ? paginas.length + 1 : undefined),
@@ -60,9 +58,6 @@ export function HistoricoLista(props: { entidade?: string; entidadeId?: string }
           <ol>
             {doDia.map((item) => {
               const acao = NOMES_ACAO[item.acao] ?? item.acao;
-              const oQue = props.entidadeId
-                ? ""
-                : ` ${NOMES_ENTIDADE[item.entidade] ?? item.entidade}`;
               return (
                 <li key={item.id}>
                   <time>{hora(item.quando)}</time>
@@ -70,14 +65,8 @@ export function HistoricoLista(props: { entidade?: string; entidadeId?: string }
                     <strong>
                       {item.quem.id === eu?.id ? "" : `${item.quem.nome}: `}
                       {acao}
-                      {oQue.toLowerCase()}
                     </strong>
-                    {item.resumo &&
-                      (item.link && !props.entidadeId ? (
-                        <Link to={item.link}>{item.resumo}</Link>
-                      ) : (
-                        <small>{item.resumo}</small>
-                      ))}
+                    {item.resumo && <small>{item.resumo}</small>}
                   </span>
                 </li>
               );

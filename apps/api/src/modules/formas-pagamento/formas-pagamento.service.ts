@@ -6,9 +6,12 @@ import type {
 import { Not, Raw } from "typeorm";
 import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
+import { excluirAuditado, instantaneo, salvarAuditado } from "../auditoria/auditoria.service.ts";
 import { AppError } from "../../shared/errors.ts";
 import * as contas from "../contas/contas.service.ts";
 import { FormaPagamento } from "./forma-pagamento.entity.ts";
+
+const ENTIDADE = "forma_pagamento";
 
 const repositorio = () => dataSource.getRepository(FormaPagamento);
 
@@ -100,7 +103,7 @@ export async function listar(): Promise<FormaPagamentoResposta[]> {
 export async function criar(dados: FormaPagamentoInput): Promise<FormaPagamentoResposta> {
   await garantirNomeLivre(dados.nome);
   if (dados.contaId) await contas.garantirAtiva(dados.contaId);
-  return paraResposta(await repositorio().save(repositorio().create(dados)));
+  return paraResposta(await salvarAuditado(ENTIDADE, FormaPagamento, repositorio().create(dados)));
 }
 
 export async function atualizar(
@@ -108,13 +111,16 @@ export async function atualizar(
   dados: FormaPagamentoInput,
 ): Promise<FormaPagamentoResposta> {
   const forma = await buscar(id);
+  const antes = instantaneo(forma);
   await garantirNomeLivre(dados.nome, id);
   // Só valida ao trocar de conta: a forma pode continuar apontando para uma conta desativada.
   if (dados.contaId && dados.contaId !== forma.contaId) await contas.garantirAtiva(dados.contaId);
-  return paraResposta(await repositorio().save(repositorio().merge(forma, dados)));
+  return paraResposta(
+    await salvarAuditado(ENTIDADE, FormaPagamento, repositorio().merge(forma, dados), antes),
+  );
 }
 
 /** Só exclui se nada usa a forma; caso contrário, o banco recusa (409) e ela pode ser desativada. */
 export async function excluir(id: string): Promise<void> {
-  await repositorio().remove(await buscar(id));
+  await excluirAuditado(ENTIDADE, FormaPagamento, await buscar(id));
 }

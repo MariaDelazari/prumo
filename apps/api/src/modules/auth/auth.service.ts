@@ -11,6 +11,7 @@ import { dataSource } from "../../database/data-source.ts";
 import { emailConfigurado, enviarEmail } from "../../shared/email.ts";
 import { AppError } from "../../shared/errors.ts";
 import { logger } from "../../shared/logger.ts";
+import * as auditoria from "../auditoria/auditoria.service.ts";
 import * as doisFatores from "./dois-fatores.ts";
 import { hashSenha, obterHashFicticio, validarPoliticaSenha, verificarSenha } from "./senha.ts";
 import { Sessao } from "./sessao.entity.ts";
@@ -39,6 +40,22 @@ const MENSAGEM_BLOQUEIO = "Muitas tentativas de login. Aguarde alguns minutos e 
 interface ContextoRequisicao {
   ip: string | null;
   userAgent: string | null;
+  requestId?: string | null;
+}
+
+/** Entradas, saídas e tentativas erradas também vão para os logs, no id da pessoa. */
+function registrarSessao(
+  manager: EntityManager,
+  usuarioId: string,
+  contexto: ContextoRequisicao,
+  acao: string,
+  depois?: object,
+) {
+  return auditoria.registrar(
+    manager,
+    { usuarioId, requestId: contexto.requestId ?? null, ip: contexto.ip?.slice(0, 64) ?? null },
+    { entidade: "sessao", entidadeId: usuarioId, acao, depois },
+  );
 }
 
 interface SessaoAtiva {
@@ -114,7 +131,12 @@ export async function login(
   );
 
   if (!usuario || !senhaCorreta || !usuario.ativo) {
-    if (usuario && !senhaCorreta) await registrarFalha(usuario.id);
+    if (usuario && !senhaCorreta) {
+      await registrarFalha(usuario.id);
+      await registrarSessao(dataSource.manager, usuario.id, contexto, "falha_login", {
+        motivo: "Senha errada",
+      });
+    }
     throw new AppError(MENSAGEM_CREDENCIAIS, 401);
   }
 
@@ -130,6 +152,9 @@ export async function login(
     if (!valeu) {
       // Código errado conta como tentativa falha: bloqueia quem tenta adivinhar.
       await registrarFalha(usuario.id);
+      await registrarSessao(dataSource.manager, usuario.id, contexto, "falha_login", {
+        motivo: "Código de verificação errado",
+      });
       throw new AppError("Código inválido.", 401);
     }
   }
@@ -149,6 +174,9 @@ export async function login(
       expiraEm,
       ip: contexto.ip?.slice(0, 64) ?? null,
       userAgent: contexto.userAgent?.slice(0, 500) ?? null,
+    });
+    await registrarSessao(manager, usuario.id, contexto, "entrar", {
+      aparelho: contexto.userAgent?.slice(0, 300) ?? null,
     });
   });
 
@@ -180,8 +208,13 @@ export async function validarSessao(token: string): Promise<SessaoAtiva | null> 
   return { sessaoId: sessao.id, usuario: paraUsuarioSessao(sessao.usuario) };
 }
 
-export async function logout(token: string): Promise<void> {
-  await dataSource.getRepository(Sessao).delete({ tokenHash: hashToken(token) });
+export async function logout(token: string, contexto: ContextoRequisicao): Promise<void> {
+  await dataSource.transaction(async (manager) => {
+    const sessao = await manager.findOneBy(Sessao, { tokenHash: hashToken(token) });
+    if (!sessao) return;
+    await manager.delete(Sessao, sessao.id);
+    await registrarSessao(manager, sessao.usuarioId, contexto, "sair");
+  });
 }
 
 export async function logoutTodos(usuarioId: string): Promise<void> {

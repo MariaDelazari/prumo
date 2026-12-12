@@ -29,8 +29,8 @@ interface Props<T> {
   busca: { valor: string; aoMudar: (valor: string) => void; placeholder: string };
   /** Botões antes do de cadastrar, ex.: "Transferência" em Lançamentos. */
   acoes?: ReactNode;
-  /** Botão de cadastrar, ex.: "Nova conta". */
-  novo: { rotulo: string; aoClicar: () => void };
+  /** Botão de cadastrar, ex.: "Nova conta". Sem ele, a lista é só de consulta (ex.: Logs). */
+  novo?: { rotulo: string; aoClicar: () => void };
   colunas: TableColumnsType<T>;
   /** Já filtrados; undefined enquanto carrega. */
   dados: T[] | undefined;
@@ -41,6 +41,8 @@ interface Props<T> {
   rodape?: ReactNode;
   /** Como contar as linhas no rodapé: singular e plural. */
   contagem?: [string, string];
+  /** Paginação feita pela API (listas grandes, como os logs); sem ela, pagina na tela. */
+  paginas?: { atual: number; total: number; porPagina: number; aoMudar: (pagina: number) => void };
 }
 
 /** Listagem de cadastro: um painel com filtros, busca e botão de cadastro em cima da tabela. */
@@ -111,7 +113,7 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
             onChange={(e) => busca.aoMudar(e.target.value)}
           />
           {acoes}
-          {podeCriar && (
+          {podeCriar && novo && (
             <Button type="primary" icon={<PlusOutlined />} onClick={novo.aoClicar}>
               {novo.rotulo}
             </Button>
@@ -139,7 +141,12 @@ export function TabelaCadastro<T extends { id: string; ativa?: boolean }>(props:
           onRow={(item) => ({ onClick: () => aoAbrir(item) })}
           footer={rodape ? () => rodape : undefined}
           pagination={{
-            pageSize: 20,
+            ...(props.paginas && {
+              current: props.paginas.atual,
+              total: props.paginas.total,
+              onChange: props.paginas.aoMudar,
+            }),
+            pageSize: props.paginas?.porPagina ?? 20,
             hideOnSinglePage: true,
             showSizeChanger: false,
             showTotal: (total) => `${total} ${total === 1 ? singular : plural}`,

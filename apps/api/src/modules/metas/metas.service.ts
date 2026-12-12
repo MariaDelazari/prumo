@@ -3,9 +3,16 @@ import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Usuario } from "../auth/usuario.entity.ts";
+import { auditar } from "../auditoria/auditoria.service.ts";
 import * as usuarios from "../usuarios/usuarios.service.ts";
 import { type EntityManager, In } from "typeorm";
 import { Meta, MetaParte, MetaParticipante, MovimentoMeta } from "./meta.entity.ts";
+
+const ENTIDADE = "meta";
+
+/** Os campos editáveis da meta, como ficam no histórico. */
+const campos = (meta: Meta, dados: MetaInput) =>
+  Object.fromEntries(Object.keys(dados).map((k) => [k, meta[k as keyof Meta]]));
 
 const SO_O_DONO = "Só quem criou a meta pode alterá-la.";
 
@@ -86,7 +93,14 @@ export async function listar(): Promise<MetaResposta[]> {
 }
 
 export async function criar(dados: MetaInput): Promise<MetaResposta> {
-  const meta = await dataSource.manager.save(dataSource.manager.create(Meta, dados));
+  const meta = await dataSource.transaction(async (manager) => {
+    const criada = await manager.save(manager.create(Meta, dados));
+    await auditar(
+      { entidade: ENTIDADE, entidadeId: criada.id, acao: "criar", depois: dados },
+      manager,
+    );
+    return criada;
+  });
   return paraResposta(await buscar(meta.id));
 }
 
@@ -94,7 +108,19 @@ export async function atualizar(id: string, dados: MetaInput): Promise<MetaRespo
   const meta = await buscar(id, true);
   // Com a meta de cada um, o alvo é a soma delas: não se muda à mão.
   const valorAlvo = meta.partes?.length ? meta.valorAlvo : dados.valorAlvo;
-  await dataSource.manager.update(Meta, { id }, { ...dados, valorAlvo });
+  await dataSource.transaction(async (manager) => {
+    await manager.update(Meta, { id }, { ...dados, valorAlvo });
+    await auditar(
+      {
+        entidade: ENTIDADE,
+        entidadeId: id,
+        acao: "editar",
+        antes: campos(meta, dados),
+        depois: { ...dados, valorAlvo },
+      },
+      manager,
+    );
+  });
   return paraResposta(await buscar(id));
 }
 
@@ -124,19 +150,40 @@ export async function definirMinhaParte(
         "usuarioId",
       ]);
     await somarPartes(manager, id);
+    await auditar(
+      { entidade: ENTIDADE, entidadeId: id, acao: "minha_parte", depois: { valorAlvo } },
+      manager,
+    );
   });
   return paraResposta(await buscar(id));
 }
 
 /** Excluir a meta apaga os movimentos dela (é só um controle, não mexe em contas). */
 export async function excluir(id: string): Promise<void> {
-  await dataSource.manager.delete(Meta, { id: (await buscar(id, true)).id });
+  const meta = await buscar(id, true);
+  await dataSource.transaction(async (manager) => {
+    await manager.delete(Meta, { id });
+    await auditar(
+      {
+        entidade: ENTIDADE,
+        entidadeId: id,
+        acao: "excluir",
+        antes: {
+          nome: meta.nome,
+          valorAlvo: meta.valorAlvo,
+          guardado: guardadoDe(meta.movimentos ?? []),
+        },
+      },
+      manager,
+    );
+  });
 }
 
 /** Substitui com quem a caixinha é compartilhada: só usuários ativos, e não o próprio dono. */
 export async function compartilhar(id: string, usuarioIds: string[]): Promise<MetaResposta> {
   await buscar(id, true);
-  const validos = new Set((await usuarios.outrosAtivos(dono())).map((u) => u.id));
+  const ativos = await usuarios.outrosAtivos(dono());
+  const validos = new Set(ativos.map((u) => u.id));
   if (usuarioIds.some((u) => !validos.has(u))) {
     throw new AppError("Selecione usuários ativos para compartilhar.", 422);
   }
@@ -159,6 +206,15 @@ export async function compartilhar(id: string, usuarioIds: string[]): Promise<Me
       .where("meta_id = :id AND usuario_id NOT IN (:...ficam)", { id, ficam })
       .execute();
     await somarPartes(manager, id);
+    await auditar(
+      {
+        entidade: ENTIDADE,
+        entidadeId: id,
+        acao: "compartilhar",
+        depois: { participantes: ativos.filter((u) => unicos.includes(u.id)).map((u) => u.nome) },
+      },
+      manager,
+    );
   });
   return paraResposta(await buscar(id));
 }
@@ -169,12 +225,23 @@ export async function movimentar(id: string, dados: MovimentoMetaInput): Promise
   if (dados.tipo === "retirada" && dados.valor > guardadoDe(meta.movimentos ?? [])) {
     throw new AppError("Não dá para retirar mais do que está guardado.", 422);
   }
-  await dataSource.manager.insert(MovimentoMeta, {
-    metaId: id,
-    tipo: dados.tipo,
-    valor: dados.valor,
-    data: dados.data,
-    observacao: dados.observacao ?? null,
+  await dataSource.transaction(async (manager) => {
+    const movimento = {
+      tipo: dados.tipo,
+      valor: dados.valor,
+      data: dados.data,
+      observacao: dados.observacao ?? null,
+    };
+    await manager.insert(MovimentoMeta, { metaId: id, ...movimento });
+    await auditar(
+      {
+        entidade: ENTIDADE,
+        entidadeId: id,
+        acao: dados.tipo === "aporte" ? "guardar" : "retirar",
+        depois: { nome: meta.nome, ...movimento },
+      },
+      manager,
+    );
   });
   return paraResposta(await buscar(id));
 }
@@ -188,7 +255,19 @@ export async function excluirMovimento(movimentoId: string): Promise<MetaRespost
   if (movimento.usuarioId !== eu && meta.usuarioId !== eu) {
     throw new AppError("Só quem registrou ou o dono da meta pode excluir este movimento.", 403);
   }
-  await dataSource.manager.delete(MovimentoMeta, { id: movimentoId });
+  await dataSource.transaction(async (manager) => {
+    await manager.delete(MovimentoMeta, { id: movimentoId });
+    const { tipo, valor, data, observacao } = movimento;
+    await auditar(
+      {
+        entidade: ENTIDADE,
+        entidadeId: meta.id,
+        acao: "excluir_movimento",
+        antes: { nome: meta.nome, tipo, valor, data, observacao },
+      },
+      manager,
+    );
+  });
   return paraResposta(await buscar(movimento.metaId));
 }
 
