@@ -2,38 +2,52 @@ import { SENHA_TAMANHO_MAXIMO } from "./auth.ts";
 import { dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
 
-/** Partes do sistema que um grupo de permissões libera. */
+/** Cada tela do sistema que um grupo de permissões libera (uma permissão por tela). */
 export const AREAS = [
   "lancamentos",
   "pessoas",
-  "planejamento",
+  "orcamento",
+  "metas",
   "relatorios",
-  "cadastros",
+  "contas",
+  "formas_pagamento",
+  "categorias",
+  "instituicoes",
   "usuarios",
+  "grupos",
 ] as const;
 export type Area = (typeof AREAS)[number];
+
+/** Como as telas aparecem agrupadas no cadastro do grupo. */
+export const GRUPOS_DE_AREAS: { nome: string; areas: Area[] }[] = [
+  { nome: "Dia a dia", areas: ["lancamentos", "pessoas", "orcamento", "metas", "relatorios"] },
+  { nome: "Cadastros", areas: ["contas", "formas_pagamento", "categorias", "instituicoes"] },
+  { nome: "Administração", areas: ["usuarios", "grupos"] },
+];
 
 export const NOMES_AREA: Record<Area, { nome: string; descricao: string }> = {
   lancamentos: {
     nome: "Lançamentos",
-    descricao: "Contas a pagar e receber, transferências, ajustes, faturas e extratos.",
+    descricao: "Contas a pagar e a receber, transferências, ajustes, faturas e extratos.",
   },
   pessoas: { nome: "Pessoas", descricao: "Fornecedores, quem paga e quem deve." },
-  planejamento: { nome: "Orçamento e metas", descricao: "Limites do mês e caixinhas." },
-  relatorios: { nome: "Relatórios", descricao: "Gráficos, previsão e exportação." },
-  cadastros: {
-    nome: "Cadastros",
-    descricao: "Contas, formas de pagamento, categorias e instituições.",
+  orcamento: { nome: "Orçamento", descricao: "Os limites de gasto de cada mês." },
+  metas: { nome: "Metas", descricao: "As caixinhas." },
+  relatorios: { nome: "Relatórios", descricao: "Gráficos, previsão, PDF e exportação." },
+  contas: { nome: "Contas", descricao: "Contas de banco, carteira e saldos." },
+  formas_pagamento: {
+    nome: "Formas de pagamento",
+    descricao: "PIX, boleto, débito e cartões de crédito.",
   },
-  usuarios: {
-    nome: "Usuários e permissões",
-    descricao: "Cadastrar usuários e grupos de permissões.",
-  },
+  categorias: { nome: "Categorias", descricao: "Categorias e subcategorias." },
+  instituicoes: { nome: "Instituições", descricao: "Os bancos." },
+  usuarios: { nome: "Usuários", descricao: "Quem usa o Prumo." },
+  grupos: { nome: "Grupos de permissões", descricao: "O que cada grupo pode fazer." },
 };
 
 /**
  * O que cada nível libera, escrito por extenso para as caixinhas de marcar dos grupos.
- * Sem `editar`, a área só tem o que consultar.
+ * Sem `editar`, a tela só tem o que consultar.
  */
 export const PERMISSOES_AREA: Record<Area, { ver: string; editar?: string }> = {
   lancamentos: {
@@ -44,18 +58,29 @@ export const PERMISSOES_AREA: Record<Area, { ver: string; editar?: string }> = {
     ver: "Ver as pessoas e quanto devem",
     editar: "Cadastrar, editar e excluir pessoas",
   },
-  planejamento: {
-    ver: "Ver o orçamento e as metas",
-    editar: "Montar o orçamento, criar metas e guardar nas caixinhas",
+  orcamento: { ver: "Ver o orçamento do mês", editar: "Montar e mudar o orçamento" },
+  metas: {
+    ver: "Ver as metas",
+    editar: "Criar metas, guardar e retirar nas caixinhas",
   },
   relatorios: { ver: "Ver relatórios, baixar PDF e exportar" },
-  cadastros: {
-    ver: "Ver contas, categorias, formas de pagamento e instituições",
-    editar: "Cadastrar, editar e excluir esses cadastros",
+  contas: { ver: "Ver as contas e os saldos", editar: "Cadastrar, editar e excluir contas" },
+  formas_pagamento: {
+    ver: "Ver as formas de pagamento e os cartões",
+    editar: "Cadastrar, editar e excluir formas de pagamento",
   },
-  usuarios: {
-    ver: "Ver os usuários e os grupos de permissões",
-    editar: "Cadastrar usuários e mexer nas permissões",
+  categorias: {
+    ver: "Ver categorias e subcategorias",
+    editar: "Cadastrar, editar e excluir categorias",
+  },
+  instituicoes: {
+    ver: "Ver as instituições",
+    editar: "Cadastrar, editar e excluir instituições",
+  },
+  usuarios: { ver: "Ver os usuários", editar: "Cadastrar e editar usuários" },
+  grupos: {
+    ver: "Ver os grupos de permissões",
+    editar: "Criar grupos e mexer nas permissões",
   },
 };
 

@@ -75,7 +75,13 @@ beforeEach(async () => {
   // Família: lança e planeja, vê os cadastros, sem relatórios e sem usuários.
   const grupo = await maria.post("/api/usuarios/grupos").send({
     nome: "Família",
-    permissoes: { lancamentos: "editar", cadastros: "ver", planejamento: "editar" },
+    permissoes: {
+      lancamentos: "editar",
+      contas: "ver",
+      categorias: "ver",
+      orcamento: "editar",
+      metas: "editar",
+    },
   });
   expect(grupo.status).toBe(201);
   grupoFamiliaId = grupo.body.id;
@@ -135,7 +141,7 @@ describe("cada usuário só vê os próprios dados", () => {
     // A Bia só vê cadastros; a Maria dá permissão de editar para o teste.
     await maria.put(`/api/usuarios/grupos/${grupoFamiliaId}`).send({
       nome: "Família",
-      permissoes: { lancamentos: "editar", cadastros: "editar" },
+      permissoes: { lancamentos: "editar", contas: "editar" },
     });
     expect((await novaConta(bia, "Nubank")).status).toBe(201);
   });
@@ -176,9 +182,25 @@ describe("permissões por área", () => {
     expect((await novaConta(bia)).status).toBe(403);
     expect((await bia.get("/api/relatorios/mensal?de=2026-12-01&ate=2026-12-31")).status).toBe(403);
     expect((await bia.get("/api/usuarios")).status).toBe(403);
-    expect((await bia.get("/api/usuarios/grupos")).status).toBe(403);
+    // A lista de grupos é livre para ler (o cadastro de usuário usa); mexer, não.
+    expect((await bia.get("/api/usuarios/grupos")).status).toBe(200);
+    expect(
+      (await bia.post("/api/usuarios/grupos").send({ nome: "X", permissoes: {} })).status,
+    ).toBe(403);
     // Listas usadas pelas outras telas ficam livres para ler (só os dados dela).
     expect((await bia.get("/api/pessoas")).status).toBe(200);
+  });
+
+  it("cada tela tem a sua permissão: metas sem orçamento, usuários sem grupos", async () => {
+    await maria
+      .put(`/api/usuarios/grupos/${grupoFamiliaId}`)
+      .send({ nome: "Família", permissoes: { metas: "editar", usuarios: "editar" } })
+      .expect(200);
+    expect((await bia.get("/api/metas")).status).toBe(200);
+    expect((await bia.get("/api/orcamentos/2026-12")).status).toBe(403);
+    expect((await bia.get("/api/usuarios")).status).toBe(200);
+    const grupo = await bia.post("/api/usuarios/grupos").send({ nome: "Outro", permissoes: {} });
+    expect(grupo.status).toBe(403);
   });
 
   it("a sessão traz as permissões do grupo", async () => {
@@ -186,7 +208,13 @@ describe("permissões por área", () => {
     expect(body.usuario).toMatchObject({
       nome: "Bia",
       administrador: false,
-      permissoes: { lancamentos: "editar", cadastros: "ver", planejamento: "editar" },
+      permissoes: {
+        lancamentos: "editar",
+        contas: "ver",
+        categorias: "ver",
+        orcamento: "editar",
+        metas: "editar",
+      },
     });
   });
 

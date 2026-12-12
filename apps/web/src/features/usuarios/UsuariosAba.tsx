@@ -14,6 +14,7 @@ import {
 import { validarFormulario } from "../../lib/formulario.ts";
 import { gerarSenha } from "../../lib/senha.ts";
 import { useSessao } from "../auth/api.ts";
+import { useAcesso } from "../auth/permissoes.ts";
 import { useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
 import { LISTA_GRUPOS } from "./GruposPage.tsx";
 import estilos from "./usuarios.module.css";
@@ -32,6 +33,8 @@ export function UsuariosAba() {
   const avisos = useAvisosSituacao();
   const [busca, setBusca] = useState("");
   const [rapido, setRapido] = useState(false);
+  // Grupos de permissões são uma tela à parte, com permissão própria.
+  const podeVerGrupos = useAcesso()("grupos");
   const navigate = useNavigate();
 
   const nomeDoGrupo = (id: string) => grupos.find((g) => g.id === id)?.nome ?? "";
@@ -46,9 +49,11 @@ export function UsuariosAba() {
         busca={{ valor: busca, aoMudar: setBusca, placeholder: "Buscar usuário" }}
         acoes={
           <>
-            <Button icon={<ShieldCheck aria-hidden />} onClick={() => navigate(LISTA_GRUPOS)}>
-              Grupos de permissões
-            </Button>
+            {podeVerGrupos && (
+              <Button icon={<ShieldCheck aria-hidden />} onClick={() => navigate(LISTA_GRUPOS)}>
+                Grupos de permissões
+              </Button>
+            )}
             <Button icon={<Zap aria-hidden />} onClick={() => setRapido(true)}>
               Cadastro rápido
             </Button>

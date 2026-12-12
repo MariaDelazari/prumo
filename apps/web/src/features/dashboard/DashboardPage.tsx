@@ -41,7 +41,7 @@ export function DashboardPage() {
   const pode = useAcesso();
   const primeiroNome = usuario?.apelido || usuario?.nome.split(" ")[0];
   const { data: cartoes } = useCartoes();
-  const { data: metas } = useMetas({ ativo: pode("planejamento") });
+  const { data: metas } = useMetas({ ativo: pode("metas") });
 
   // Na ordem da tela; "largo" ocupa duas colunas. A grade encaixa para não sobrar buraco.
   const paineis: { chave: string; largo?: boolean; mostrar: boolean; conteudo: ReactNode }[] = [
@@ -54,7 +54,7 @@ export function DashboardPage() {
     { chave: "cartoes", mostrar: !!cartoes?.length, conteudo: <CartoesResumo /> },
     {
       chave: "metas",
-      mostrar: pode("planejamento") && !!metas?.some((m) => m.ativa),
+      mostrar: pode("metas") && !!metas?.some((m) => m.ativa),
       conteudo: <MetasResumo />,
     },
   ];
@@ -107,12 +107,12 @@ export function DashboardPage() {
       ) : (
         <Empty
           description={
-            pode("cadastros", "editar")
+            pode("contas", "editar")
               ? "Cadastre suas contas para ver aqui o seu saldo."
               : "Você ainda não tem contas. Peça a quem administra o Prumo para liberar os cadastros."
           }
         >
-          {pode("cadastros", "editar") && (
+          {pode("contas", "editar") && (
             <Button
               type="primary"
               size="large"

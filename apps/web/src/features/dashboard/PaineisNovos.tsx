@@ -149,7 +149,7 @@ export function Contas({ contas }: { contas: Conta[] }) {
           );
         })}
       </ul>
-      {pode("cadastros") && (
+      {pode("contas") && (
         <Link to="/configuracoes/contas" className={estilos.verTodos}>
           Ver contas
         </Link>

@@ -122,10 +122,10 @@ export async function listar(permissoes: Permissoes): Promise<Aviso[]> {
     });
   }
 
-  if (pode(permissoes, "planejamento")) avisos.push(...(await avisosDeMetas(dia)));
+  if (pode(permissoes, "metas")) avisos.push(...(await avisosDeMetas(dia)));
 
   // Orçamento do mês: passou do limite, ou já usou 90% dele.
-  const limites = pode(permissoes, "planejamento") ? await orcamentos.doMes(mes) : [];
+  const limites = pode(permissoes, "orcamento") ? await orcamentos.doMes(mes) : [];
   if (limites.length) {
     const gastos = await lancamentos.despesasPorCategoria(`${mes}-01`, ultimoDia);
     const nomes = new Map((await categorias.listar()).map((c) => [c.id, c.nome]));

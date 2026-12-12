@@ -1,4 +1,11 @@
-import { AREAS, type Area, NOMES_AREA, PERMISSOES_AREA, type Permissoes } from "@prumo/shared";
+import {
+  AREAS,
+  type Area,
+  GRUPOS_DE_AREAS,
+  NOMES_AREA,
+  PERMISSOES_AREA,
+  type Permissoes,
+} from "@prumo/shared";
 import { Checkbox } from "antd";
 import estilos from "./usuarios.module.css";
 
@@ -45,45 +52,52 @@ export function CampoPermissoes(props: {
           Marcar todas
         </Checkbox>
       </div>
-      <div className={estilos.cartoesPermissao}>
-        {AREAS.map((area) => {
-          const itens = itensDa(area);
-          const feitos = marcados(valor, area);
-          return (
-            <fieldset key={area} className={feitos ? estilos.comPermissao : undefined}>
-              <legend>
-                <Checkbox
-                  disabled={props.disabled}
-                  checked={feitos === itens.length}
-                  indeterminate={feitos > 0 && feitos < itens.length}
-                  onChange={(e) => mudar(area, e.target.checked ? (itens.at(-1) ?? "ver") : null)}
-                >
-                  <strong>{NOMES_AREA[area].nome}</strong>
-                </Checkbox>
-                <small>
-                  {feitos}/{itens.length}
-                </small>
-              </legend>
-              <Checkbox
-                disabled={props.disabled}
-                checked={feitos >= 1}
-                onChange={(e) => mudar(area, e.target.checked ? "ver" : null)}
-              >
-                {PERMISSOES_AREA[area].ver}
-              </Checkbox>
-              {PERMISSOES_AREA[area].editar && (
-                <Checkbox
-                  disabled={props.disabled}
-                  checked={valor[area] === "editar"}
-                  onChange={(e) => mudar(area, e.target.checked ? "editar" : "ver")}
-                >
-                  {PERMISSOES_AREA[area].editar}
-                </Checkbox>
-              )}
-            </fieldset>
-          );
-        })}
-      </div>
+      {GRUPOS_DE_AREAS.map((grupo) => (
+        <section key={grupo.nome} className={estilos.grupoAreas}>
+          <h3>{grupo.nome}</h3>
+          <div className={estilos.cartoesPermissao}>
+            {grupo.areas.map((area) => {
+              const itens = itensDa(area);
+              const feitos = marcados(valor, area);
+              return (
+                <fieldset key={area} className={feitos ? estilos.comPermissao : undefined}>
+                  <legend>
+                    <Checkbox
+                      disabled={props.disabled}
+                      checked={feitos === itens.length}
+                      indeterminate={feitos > 0 && feitos < itens.length}
+                      onChange={(e) =>
+                        mudar(area, e.target.checked ? (itens.at(-1) ?? "ver") : null)
+                      }
+                    >
+                      <strong>{NOMES_AREA[area].nome}</strong>
+                    </Checkbox>
+                    <small>
+                      {feitos}/{itens.length}
+                    </small>
+                  </legend>
+                  <Checkbox
+                    disabled={props.disabled}
+                    checked={feitos >= 1}
+                    onChange={(e) => mudar(area, e.target.checked ? "ver" : null)}
+                  >
+                    {PERMISSOES_AREA[area].ver}
+                  </Checkbox>
+                  {PERMISSOES_AREA[area].editar && (
+                    <Checkbox
+                      disabled={props.disabled}
+                      checked={valor[area] === "editar"}
+                      onChange={(e) => mudar(area, e.target.checked ? "editar" : "ver")}
+                    >
+                      {PERMISSOES_AREA[area].editar}
+                    </Checkbox>
+                  )}
+                </fieldset>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

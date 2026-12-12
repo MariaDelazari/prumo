@@ -157,3 +157,12 @@
   font-size: 16px;
   letter-spacing: 0.04em;
 }
+
+.grupoAreas h3 {
+  margin: 8px 0 10px;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

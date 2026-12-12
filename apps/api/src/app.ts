@@ -70,13 +70,14 @@ export function criarApp() {
   // Daqui para baixo, toda rota exige sessão válida e roda como o usuário logado:
   // cada um só enxerga os próprios dados. A área de cada rota segue o grupo de permissões.
   api.use(autenticar, definirDono);
-  const cadastros = exigir("cadastros", { listasLivres: true });
+  // Listas usadas pelas outras telas (ex.: as contas no lançamento) ficam livres para ler.
+  const lista = (area: Parameters<typeof exigir>[0]) => exigir(area, { listasLivres: true });
   const lancamentos = exigir("lancamentos");
-  api.use("/instituicoes", cadastros, instituicoesRoutes());
-  api.use("/contas", cadastros, contasRoutes());
-  api.use("/formas-pagamento", cadastros, formasPagamentoRoutes());
-  api.use("/categorias", cadastros, categoriasRoutes());
-  api.use("/cartoes", cadastros, cartoesRoutes());
+  api.use("/instituicoes", lista("instituicoes"), instituicoesRoutes());
+  api.use("/contas", lista("contas"), contasRoutes());
+  api.use("/formas-pagamento", lista("formas_pagamento"), formasPagamentoRoutes());
+  api.use("/categorias", lista("categorias"), categoriasRoutes());
+  api.use("/cartoes", lista("formas_pagamento"), cartoesRoutes());
   api.use("/pessoas", exigir("pessoas", { listasLivres: true }), pessoasRoutes());
   api.use("/lancamentos/:id/anexos", lancamentos, anexosDoLancamentoRoutes());
   api.use("/lancamentos", lancamentos, lancamentosRoutes());
@@ -89,9 +90,10 @@ export function criarApp() {
   api.use("/avisos", lancamentos, avisosRoutes());
   api.use("/relatorios", exigir("relatorios"), relatoriosRoutes());
   api.use("/exportacao", exigir("relatorios"), exportacaoRoutes());
-  api.use("/orcamentos", exigir("planejamento"), orcamentosRoutes());
-  api.use("/metas", exigir("planejamento"), metasRoutes());
-  api.use("/usuarios", exigir("usuarios"), usuariosRoutes());
+  api.use("/orcamentos", exigir("orcamento"), orcamentosRoutes());
+  api.use("/metas", exigir("metas"), metasRoutes());
+  // Usuários e grupos têm permissões separadas (exigidas dentro das rotas).
+  api.use("/usuarios", usuariosRoutes());
   // Cada um vê o que fez: sem área própria.
   api.use("/historico", historicoRoutes());
   // Backup dos próprios dados: cada um baixa e restaura o que é seu.

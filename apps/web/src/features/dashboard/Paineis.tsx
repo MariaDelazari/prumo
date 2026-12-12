@@ -21,7 +21,7 @@ export function GastosDoMes() {
   const mes = hoje().slice(0, 7);
   const { data, isPending } = useRelatorioCategorias(periodoDoMes(mes));
   const { data: categorias } = useCategorias();
-  const { data: orcamento } = useOrcamento(mes, useAcesso()("planejamento"));
+  const { data: orcamento } = useOrcamento(mes, useAcesso()("orcamento"));
   const maior = Math.max(1, ...(data ?? []).map((c) => c.total));
 
   return (
@@ -185,7 +185,7 @@ export function CartoesResumo() {
 export function MetasResumo() {
   const { data } = useMetas();
   const [rapido, setRapido] = useState(false);
-  const podeGuardar = useAcesso()("planejamento", "editar");
+  const podeGuardar = useAcesso()("metas", "editar");
   const ativas = data?.filter((m) => m.ativa) ?? [];
   if (!ativas.length) return null;
 
