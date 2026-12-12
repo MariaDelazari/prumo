@@ -78,13 +78,6 @@
   background: #1f1f23;
 }
 
-.avatar {
-  flex: none;
-  color: #04120c;
-  background: #10b981;
-  font-weight: 700;
-}
-
 .email {
   flex: 1;
   min-width: 0;

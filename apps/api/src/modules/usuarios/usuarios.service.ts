@@ -29,6 +29,7 @@ const paraResposta = (u: Usuario): UsuarioResposta => ({
   grupoId: u.grupoId,
   ativo: u.ativo,
   doisFatores: u.totpAtivo,
+  avatar: u.avatar,
 });
 
 export async function listar(): Promise<UsuarioResposta[]> {

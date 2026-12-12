@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Button, Form, Input, Skeleton } from "antd";
 import {
   CalendarHeart,
+  Camera,
   DatabaseBackup,
   Check,
   KeyRound,
@@ -28,7 +29,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
 import { formatarTelefone } from "../../lib/formatos.ts";
 import { api } from "../../lib/http.ts";
@@ -38,26 +39,44 @@ import { SegurancaAba } from "../auth/SegurancaAba.tsx";
 import { Aparelhos } from "./Aparelhos.tsx";
 import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import { Backup } from "./Backup.tsx";
+import { EscolherAvatar } from "./EscolherAvatar.tsx";
+import { AvatarUsuario } from "../../components/AvatarUsuario.tsx";
 import estilos from "./PerfilPage.module.css";
 
 type Secao = "dados" | "seguranca" | "aparelhos" | "acesso" | "backup";
 
-const SECOES: { chave: Secao; rotulo: string; icone: ReactNode }[] = [
-  { chave: "dados", rotulo: "Dados pessoais", icone: <UserRound aria-hidden /> },
-  { chave: "seguranca", rotulo: "Senha e 2FA", icone: <KeyRound aria-hidden /> },
-  { chave: "aparelhos", rotulo: "Aparelhos", icone: <MonitorSmartphone aria-hidden /> },
-  { chave: "acesso", rotulo: "O que eu acesso", icone: <ShieldCheck aria-hidden /> },
-  { chave: "backup", rotulo: "Backup", icone: <DatabaseBackup aria-hidden /> },
+const SECOES: { chave: Secao; rotulo: string; descricao: string; icone: ReactNode }[] = [
+  {
+    chave: "dados",
+    rotulo: "Dados pessoais",
+    descricao: "Nome, contato e endereço",
+    icone: <UserRound aria-hidden />,
+  },
+  {
+    chave: "seguranca",
+    rotulo: "Senha e 2FA",
+    descricao: "O que protege a sua conta",
+    icone: <KeyRound aria-hidden />,
+  },
+  {
+    chave: "aparelhos",
+    rotulo: "Aparelhos",
+    descricao: "Onde a conta está aberta",
+    icone: <MonitorSmartphone aria-hidden />,
+  },
+  {
+    chave: "acesso",
+    rotulo: "O que eu acesso",
+    descricao: "O que o seu grupo libera",
+    icone: <ShieldCheck aria-hidden />,
+  },
+  {
+    chave: "backup",
+    rotulo: "Backup",
+    descricao: "Uma cópia de tudo o que é seu",
+    icone: <DatabaseBackup aria-hidden />,
+  },
 ];
-
-/** "Maria Eduarda" → "ME". */
-const iniciais = (nome: string) =>
-  nome
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
 
 /** "2026-12-09T..." → "dezembro de 2026". */
 const membroDesde = (iso: string) =>
@@ -67,9 +86,14 @@ const membroDesde = (iso: string) =>
  * Quanto do perfil está preenchido, e o que falta (cada item leva à seção onde se resolve).
  * Lembra o 2FA junto: é o que mais protege a conta.
  */
-function Completo(props: { usuario: UsuarioSessao; sem2fa: boolean; aoIr: (s: Secao) => void }) {
+function Completo(props: {
+  usuario: UsuarioSessao;
+  sem2fa: boolean;
+  aoIr: (s: Secao | "foto") => void;
+}) {
   const { usuario, sem2fa, aoIr } = props;
-  const itens: { feito: boolean; rotulo: string; secao: Secao }[] = [
+  const itens: { feito: boolean; rotulo: string; secao: Secao | "foto" }[] = [
+    { feito: !!usuario.avatar, rotulo: "Foto", secao: "foto" },
     { feito: !!usuario.apelido, rotulo: "Apelido", secao: "dados" },
     { feito: !!usuario.telefone, rotulo: "Telefone", secao: "dados" },
     { feito: !!usuario.nascimento, rotulo: "Aniversário", secao: "dados" },
@@ -122,6 +146,7 @@ export function PerfilPage() {
     queryFn: () => api<Situacao2fa>("/auth/2fa"),
   });
   const logout = useLogout();
+  const [trocandoFoto, setTrocandoFoto] = useState(false);
 
   if (!usuario) return <Skeleton active />;
   const sem2fa = doisFatores && !doisFatores.ativo;
@@ -131,7 +156,18 @@ export function PerfilPage() {
       <aside className={estilos.lateral}>
         <section className={estilos.cartao}>
           <div className={estilos.capa} />
-          <span className={estilos.avatar}>{iniciais(usuario.apelido || usuario.nome)}</span>
+          <button
+            type="button"
+            className={estilos.avatar}
+            aria-label="Trocar a foto do perfil"
+            title="Trocar a foto"
+            onClick={() => setTrocandoFoto(true)}
+          >
+            <AvatarUsuario usuario={usuario} tamanho={96} />
+            <span className={estilos.camera} aria-hidden>
+              <Camera />
+            </span>
+          </button>
           <h1>{usuario.apelido || usuario.nome}</h1>
           {usuario.apelido && <p className={estilos.nomeCompleto}>{usuario.nome}</p>}
           <span className={estilos.grupo}>
@@ -165,7 +201,11 @@ export function PerfilPage() {
           <Completo
             usuario={usuario}
             sem2fa={!!sem2fa}
-            aoIr={(secao) => setParametros(secao === "dados" ? {} : { secao })}
+            aoIr={(secao) =>
+              secao === "foto"
+                ? setTrocandoFoto(true)
+                : setParametros(secao === "dados" ? {} : { secao })
+            }
           />
         </section>
 
@@ -179,7 +219,10 @@ export function PerfilPage() {
               onClick={() => setParametros(s.chave === "dados" ? {} : { secao: s.chave })}
             >
               {s.icone}
-              {s.rotulo}
+              <span className={estilos.textos}>
+                {s.rotulo}
+                <small>{s.descricao}</small>
+              </span>
               {s.chave === "seguranca" && sem2fa && <i className={estilos.ponto} aria-hidden />}
             </button>
           ))}
@@ -195,6 +238,7 @@ export function PerfilPage() {
         </nav>
       </aside>
 
+      {trocandoFoto && <EscolherAvatar usuario={usuario} aoFechar={() => setTrocandoFoto(false)} />}
       <div className={estilos.conteudo}>
         {secao === "dados" && <DadosPessoais usuario={usuario} />}
         {secao === "seguranca" && (

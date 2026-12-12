@@ -1,7 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import {
+  type AvatarInput,
   type Endereco,
   type LoginInput,
+  TAMANHO_MAXIMO_FOTO,
   TODAS_AS_PERMISSOES,
   type UsuarioSessao,
 } from "@prumo/shared";
@@ -9,6 +11,7 @@ import { type EntityManager, LessThan, Not } from "typeorm";
 import { env } from "../../config/env.ts";
 import { dataSource } from "../../database/data-source.ts";
 import { emailConfigurado, enviarEmail } from "../../shared/email.ts";
+import { tipoPeloConteudo } from "../../shared/arquivos.ts";
 import { AppError } from "../../shared/errors.ts";
 import { logger } from "../../shared/logger.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
@@ -81,6 +84,7 @@ export function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
     telefone: usuario.telefone,
     nascimento: usuario.nascimento,
     endereco: usuario.endereco,
+    avatar: usuario.avatar,
     membroDesde: usuario.criadoEm.toISOString(),
   };
 }
@@ -412,6 +416,49 @@ export async function atualizarPerfil(
     .getRepository(Usuario)
     .findOneOrFail({ where: { id: usuarioId }, relations: { grupo: true } });
   return paraUsuarioSessao(atualizado);
+}
+
+const comGrupo = (usuarioId: string) =>
+  dataSource
+    .getRepository(Usuario)
+    .findOneOrFail({ where: { id: usuarioId }, relations: { grupo: true } })
+    .then(paraUsuarioSessao);
+
+/** Ícone ou iniciais no lugar da foto (que é apagada). */
+export async function definirAvatar(
+  usuarioId: string,
+  avatar: AvatarInput,
+): Promise<UsuarioSessao> {
+  await dataSource.getRepository(Usuario).update(usuarioId, { avatar, foto: null, fotoMime: null });
+  return comGrupo(usuarioId);
+}
+
+/** Foto nova: só JPG, PNG ou WebP (pelo conteúdo) e até 400 KB. */
+export async function definirFoto(usuarioId: string, dados: Buffer): Promise<UsuarioSessao> {
+  const mime = tipoPeloConteudo(dados);
+  if (!mime || mime === "application/pdf") {
+    throw new AppError("Envie uma foto em JPG, PNG ou WebP.", 422);
+  }
+  if (dados.length > TAMANHO_MAXIMO_FOTO) throw new AppError("A foto passou de 400 KB.", 413);
+  await dataSource.getRepository(Usuario).update(usuarioId, {
+    foto: dados,
+    fotoMime: mime,
+    // A versão vai no endereço da foto: trocar a foto não mostra a antiga do cache.
+    avatar: { tipo: "foto", versao: Date.now() },
+  });
+  return comGrupo(usuarioId);
+}
+
+/** A foto de um usuário, para mostrar no menu, no perfil e nas listas. */
+export async function fotoDe(usuarioId: string): Promise<{ dados: Buffer; mime: string }> {
+  const usuario = await dataSource
+    .getRepository(Usuario)
+    .createQueryBuilder("u")
+    .addSelect("u.foto")
+    .where("u.id = :usuarioId", { usuarioId })
+    .getOne();
+  if (!usuario?.foto || !usuario.fotoMime) throw new AppError("Foto não encontrada.", 404);
+  return { dados: usuario.foto, mime: usuario.fotoMime };
 }
 
 /** Encerra todas as sessões do usuário (desativado ou com a senha redefinida). */

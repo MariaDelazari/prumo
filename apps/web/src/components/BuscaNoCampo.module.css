@@ -1,0 +1,14 @@
+.grupo {
+  width: 100%;
+}
+
+.botao {
+  flex: none;
+  font-weight: 600;
+}
+
+/* Ícone do tamanho do texto: sem isso o lucide vem grande demais no botão. */
+.botao svg {
+  width: 16px;
+  height: 16px;
+}

@@ -9,9 +9,10 @@ import {
   SwapOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Drawer, Grid, Menu, Result, Spin, Tooltip, Typography } from "antd";
+import { Button, Drawer, Grid, Menu, Result, Spin, Tooltip, Typography } from "antd";
 import { Suspense, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { AvatarUsuario } from "../components/AvatarUsuario.tsx";
 import { BotaoTema } from "../components/BotaoTema.tsx";
 import { Marca } from "../components/Marca.tsx";
 import { useLogout, useSessao } from "../features/auth/api.ts";
@@ -167,7 +168,7 @@ function Lateral({ comSino, aoNavegar }: { comSino: boolean; aoNavegar: () => vo
           aria-label="Abrir meu perfil"
           onClick={aoNavegar}
         >
-          <Avatar className={estilos.avatar}>{nome.charAt(0).toUpperCase()}</Avatar>
+          {usuario && <AvatarUsuario usuario={usuario} tamanho={34} />}
           <Typography.Text ellipsis={{ tooltip: usuario?.email }} className={estilos.email}>
             {nome}
           </Typography.Text>

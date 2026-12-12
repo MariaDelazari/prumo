@@ -1,3 +1,4 @@
+import type { Avatar } from "./avatar.ts";
 import { SENHA_TAMANHO_MAXIMO } from "./auth.ts";
 import { dataSchema } from "./dinheiro.ts";
 import { z } from "./zod.ts";
@@ -316,6 +317,7 @@ export interface Usuario {
   grupoId: string;
   ativo: boolean;
   doisFatores: boolean;
+  avatar: Avatar | null;
 }
 
 /** Para escolher com quem compartilhar: só nome, nunca e-mail. */

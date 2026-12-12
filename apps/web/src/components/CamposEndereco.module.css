@@ -13,9 +13,27 @@
   grid-column: 1;
 }
 
-.buscaCep {
-  display: flex;
-  gap: 6px;
+.achou,
+.naoAchou {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.achou {
+  color: #059669;
+}
+
+.naoAchou {
+  color: #dc2626;
+}
+
+.achou svg,
+.naoAchou svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
 }
 
 @media (max-width: 720px) {

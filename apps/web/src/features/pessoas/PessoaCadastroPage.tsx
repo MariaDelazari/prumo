@@ -10,8 +10,7 @@ import {
   TIPOS_PESSOA,
   type TipoChavePix,
 } from "@prumo/shared";
-import { App, Button, Form, Input, Segmented, Select, Switch } from "antd";
-import { Search } from "lucide-react";
+import { App, Form, Input, Segmented, Select, Switch } from "antd";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
@@ -23,6 +22,7 @@ import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import estilos from "./PessoaCadastroPage.module.css";
 import { SeletorRelacionamentos } from "./relacionamentos.tsx";
+import { BuscaNoCampo } from "../../components/BuscaNoCampo.tsx";
 
 const NOVA: PessoaInput = {
   tipo: "fisica",
@@ -203,7 +203,12 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
                 : "Opcional. Evita cadastrar a mesma pessoa duas vezes."
             }
           >
-            <div className={estilos.documento}>
+            <BuscaNoCampo
+              buscando={buscandoCnpj}
+              aoBuscar={() => void buscarCnpj()}
+              descricao="Buscar os dados do CNPJ na Receita"
+              semBotao={!empresa}
+            >
               <Form.Item
                 name="documento"
                 noStyle
@@ -214,16 +219,7 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
                   placeholder={empresa ? "00.000.000/0000-00" : "000.000.000-00"}
                 />
               </Form.Item>
-              {empresa && (
-                <Button
-                  icon={<Search aria-hidden />}
-                  loading={buscandoCnpj}
-                  onClick={() => void buscarCnpj()}
-                >
-                  Buscar
-                </Button>
-              )}
-            </div>
+            </BuscaNoCampo>
           </Form.Item>
         </div>
       </SecaoFormulario>

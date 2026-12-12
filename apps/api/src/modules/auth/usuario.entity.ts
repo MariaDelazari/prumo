@@ -1,4 +1,4 @@
-import type { Endereco } from "@prumo/shared";
+import type { Avatar, Endereco } from "@prumo/shared";
 import {
   Column,
   CreateDateColumn,
@@ -37,6 +37,17 @@ export class Usuario {
   /** CEP, rua, número, complemento, bairro, cidade e UF (tudo opcional). */
   @Column({ type: "jsonb", nullable: true })
   endereco: Endereco | null;
+
+  /** Foto, ícone ou iniciais (sem nada: iniciais na cor padrão). */
+  @Column({ type: "jsonb", nullable: true })
+  avatar: Avatar | null;
+
+  /** A foto em si (até 400 KB). Fora das consultas comuns: só a rota da foto lê. */
+  @Column({ type: "bytea", nullable: true, select: false })
+  foto: Buffer | null;
+
+  @Column({ type: "varchar", length: 20, nullable: true })
+  fotoMime: string | null;
 
   @Column({ type: "text" })
   senhaHash: string;

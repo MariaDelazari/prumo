@@ -3,7 +3,7 @@ import { App, Button, Form, Input, Modal, Select } from "antd";
 import { Copy, Lock, ShieldCheck, Smartphone, UserCheck, Users, Zap } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Sigla } from "../../components/Sigla.tsx";
+import { AvatarUsuario } from "../../components/AvatarUsuario.tsx";
 import {
   colunasSituacao,
   EtiquetaTabela,
@@ -101,7 +101,7 @@ export function UsuariosAba() {
             key: "nome",
             render: (_, u) => (
               <span className={estilos.pessoa}>
-                <Sigla nome={u.nome} />
+                <AvatarUsuario usuario={u} />
                 <NomeTabela
                   nome={u.id === eu?.id ? `${u.nome} (você)` : u.nome}
                   detalhe={u.apelido ? `${u.apelido} · ${u.email}` : u.email}

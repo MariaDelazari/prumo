@@ -1,3 +1,4 @@
+import type { Avatar } from "./avatar.ts";
 import type { Endereco, Permissoes } from "./usuarios.ts";
 import { z } from "./zod.ts";
 
@@ -59,6 +60,7 @@ export interface UsuarioSessao {
   telefone: string | null;
   nascimento: string | null;
   endereco: Endereco | null;
+  avatar: Avatar | null;
   /** Quando a conta foi criada. */
   membroDesde: string;
 }

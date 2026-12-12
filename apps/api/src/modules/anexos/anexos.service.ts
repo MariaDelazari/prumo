@@ -4,6 +4,7 @@ import type { Anexo as AnexoResposta, TipoAnexo } from "@prumo/shared";
 import { env } from "../../config/env.ts";
 import { dataSource } from "../../database/data-source.ts";
 import { dono } from "../../shared/dono.ts";
+import { tipoPeloConteudo } from "../../shared/arquivos.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Contexto } from "../../shared/http/contexto.ts";
 import * as auditoria from "../auditoria/auditoria.service.ts";
@@ -13,23 +14,6 @@ import { Anexo } from "./anexo.entity.ts";
 const pasta = () => path.resolve(env.ANEXOS_DIR);
 /** No disco, o arquivo se chama só pelo id: nada do nome enviado entra no caminho. */
 const caminho = (id: string) => path.join(pasta(), id);
-
-/** O tipo pelo conteúdo (assinatura dos primeiros bytes); fora da lista, recusa. */
-function tipoPeloConteudo(dados: Buffer): TipoAnexo | null {
-  const inicio = dados.subarray(0, 12);
-  if (inicio.subarray(0, 4).toString("latin1") === "%PDF") return "application/pdf";
-  if (inicio[0] === 0xff && inicio[1] === 0xd8 && inicio[2] === 0xff) return "image/jpeg";
-  if (inicio.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-    return "image/png";
-  }
-  if (
-    inicio.subarray(0, 4).toString("latin1") === "RIFF" &&
-    inicio.subarray(8, 12).toString("latin1") === "WEBP"
-  ) {
-    return "image/webp";
-  }
-  return null;
-}
 
 function paraResposta(a: Anexo): AnexoResposta {
   return {
@@ -63,7 +47,7 @@ export async function enviar(
   dados: Buffer,
 ): Promise<AnexoResposta> {
   await lancamentos.detalhar(lancamentoId); // 404 se não existir
-  const mime = tipoPeloConteudo(dados);
+  const mime = tipoPeloConteudo(dados) as TipoAnexo | null;
   if (!mime) throw new AppError("Envie uma foto (JPG, PNG, WebP) ou um PDF.", 422);
 
   return dataSource.transaction(async (manager) => {
