@@ -124,6 +124,15 @@ async function nomesDos(ids: string[]): Promise<Record<string, string>> {
   return Object.fromEntries(linhas.map((l) => [l.id, l.nome]));
 }
 
+/** Onde abrir o registro; subcategoria (categoria com mãe) tem a tela dela. */
+function linkDo(a: Auditoria): string | null {
+  const dados = { ...(a.antes ?? {}), ...(a.depois ?? {}) } as Record<string, unknown>;
+  if (a.entidade === "categoria" && dados.paiId) {
+    return `/configuracoes/subcategorias/${a.entidadeId}`;
+  }
+  return LINKS[a.entidade]?.(a.entidadeId) ?? null;
+}
+
 export async function detalhe(id: string): Promise<DetalheLog> {
   const a = await dataSource.manager.findOne(Auditoria, {
     where: { id },
@@ -135,7 +144,7 @@ export async function detalhe(id: string): Promise<DetalheLog> {
     ...paraItem(a),
     email: a.usuario?.email ?? "",
     requestId: a.requestId,
-    link: LINKS[a.entidade]?.(a.entidadeId) ?? null,
+    link: linkDo(a),
     mudancas: lista,
     nomes: await nomesDos(idsCitados(lista.flatMap((m) => [m.antes, m.depois]))),
   };

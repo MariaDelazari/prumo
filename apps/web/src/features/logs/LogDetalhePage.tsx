@@ -4,6 +4,7 @@ import { Clock, Copy, ExternalLink, Globe, Hash, ScrollText } from "lucide-react
 import { Link, useLocation, useParams } from "react-router";
 import { LinkVoltar } from "../../components/PaginaCadastro.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
+import { useSessao } from "../auth/api.ts";
 import { LISTA_LOGS, useLog } from "./api.ts";
 import estilos from "./logs.module.css";
 import { dataHora, frase, nomeDoCampo, Valor } from "./valores.tsx";
@@ -13,6 +14,7 @@ export function LogDetalhePage() {
   const { id = "" } = useParams();
   const { data: log, isPending, isError } = useLog(id);
   const { message } = App.useApp();
+  const { data: eu } = useSessao();
   // Volta para a lista com os mesmos filtros (vieram no endereço de onde se clicou).
   const voltar = { para: `${LISTA_LOGS}${useLocation().search}`, rotulo: "Logs" };
 
@@ -31,8 +33,14 @@ export function LogDetalhePage() {
     );
   }
 
-  const soDepois = log.mudancas.every((m) => m.antes === null);
-  const soAntes = log.mudancas.every((m) => m.depois === null);
+  // Numa edição, antes e depois sempre aparecem (mesmo se o campo estava em branco).
+  const editou = log.acao === "editar";
+  const soDepois = !editou && log.mudancas.every((m) => m.antes === null);
+  const soAntes = !editou && log.mudancas.every((m) => m.depois === null);
+  // Cada um só abre os próprios registros: o de outra pessoa daria "não encontrado"
+  // (usuários e grupos são de todos, abrem sempre).
+  const deTodos = log.entidade === "usuario" || log.entidade === "grupo_permissao";
+  const podeAbrir = log.link && log.acao !== "excluir" && (deTodos || log.quem.id === eu?.id);
   const copiar = (texto: string) =>
     void navigator.clipboard.writeText(texto).then(() => message.success("Copiado."));
 
@@ -47,7 +55,7 @@ export function LogDetalhePage() {
           </h1>
           {log.resumo && <p>{log.resumo}</p>}
         </div>
-        {log.link && log.acao !== "excluir" && (
+        {podeAbrir && log.link && (
           <Link to={log.link}>
             <Button icon={<ExternalLink aria-hidden />}>
               Abrir {(NOMES_ENTIDADE[log.entidade] ?? "registro").toLowerCase()}

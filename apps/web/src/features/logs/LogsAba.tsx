@@ -43,7 +43,8 @@ export function LogsAba() {
   }
 
   useEffect(() => {
-    if (busca === (parametros.get("busca") ?? "")) return;
+    // Compara sem os espaços das pontas: a URL guarda o termo já aparado.
+    if (busca.trim() === (parametros.get("busca") ?? "")) return;
     const espera = setTimeout(() => mudar({ busca: busca.trim() || undefined }), 400);
     return () => clearTimeout(espera);
   });

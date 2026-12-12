@@ -38,7 +38,8 @@ export function CamposEndereco() {
 
   /** Completou os 8 números: busca sozinho (o botão continua para buscar de novo). */
   function aoDigitar(valor: string) {
-    const digitos = valor.replace(/\D/g, "");
+    // O campo guarda só 8 números (o resto é cortado): um 9º digitado não conta.
+    const digitos = valor.replace(/\D/g, "").slice(0, 8);
     if (digitos.length < 8) setAchado(null);
     else if (digitos !== ultimoBuscado.current) void buscarCep(digitos);
   }

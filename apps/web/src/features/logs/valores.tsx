@@ -6,6 +6,22 @@ import estilos from "./logs.module.css";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Campos que a pessoa digita: aparecem exatamente como foram gravados. */
+const TEXTO_LIVRE = new Set([
+  "nome",
+  "descricao",
+  "apelido",
+  "observacao",
+  "motivo",
+  "motivoAnulacao",
+  "justificativa",
+  "email",
+  "logradouro",
+  "complemento",
+  "bairro",
+  "cidade",
+]);
+
 /** "dataSaldoInicial" → "Data saldo inicial", para campos sem nome cadastrado. */
 export function nomeDoCampo(campo: string): string {
   const conhecido = CAMPOS_LOG[campo]?.nome;
@@ -55,8 +71,8 @@ function formatar(
       return nomes[valor] ?? <code className={estilos.vazio}>#{valor.slice(0, 8)}</code>;
     }
     if (DATA.test(valor)) return formatarData(valor);
-    // Situações e tipos gravados como "a_vencer" viram "A vencer".
-    if (/^[a-z_]+$/.test(valor)) {
+    // Situações e tipos gravados como "a_vencer" viram "A vencer" (texto digitado fica como está).
+    if (!TEXTO_LIVRE.has(campo) && /^[a-z_]+$/.test(valor)) {
       const texto = valor.replace(/_/g, " ");
       return texto.charAt(0).toUpperCase() + texto.slice(1);
     }

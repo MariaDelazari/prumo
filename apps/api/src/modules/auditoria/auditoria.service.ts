@@ -37,6 +37,9 @@ export function instantaneo(registro: object): object {
     usuarioId: _u,
     criadoEm: _c,
     atualizadoEm: _a,
+    // Os cadastros usam o feminino (criadaEm/atualizadaEm).
+    criadaEm: _cf,
+    atualizadaEm: _af,
     ...resto
   } = registro as Record<string, unknown>;
   return JSON.parse(JSON.stringify(resto)) as object;
