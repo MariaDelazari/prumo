@@ -1,9 +1,10 @@
 import { NOMES_TIPO_CHAVE_PIX, type Pessoa } from "@prumo/shared";
-import { App, Button, Empty, Segmented, Select, Skeleton } from "antd";
+import { Button, Empty, Segmented, Select, Skeleton } from "antd";
 import { Copy } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { BotaoPdf } from "../../components/BotaoPdf.tsx";
+import { useCopiar } from "../../lib/copiar.ts";
 import { diasEntre, formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
 import { useParcelas } from "../lancamentos/api.ts";
 import { usePessoas } from "../pessoas/api.ts";
@@ -119,7 +120,7 @@ export function RelatorioPessoas() {
 
 function CartaoPessoa(props: { divida: DividaPessoa; pessoa?: Pessoa; dia: string }) {
   const { divida, pessoa, dia } = props;
-  const { message } = App.useApp();
+  const copiar = useCopiar();
   const pix = pessoa?.pix;
 
   return (
@@ -138,11 +139,7 @@ function CartaoPessoa(props: { divida: DividaPessoa; pessoa?: Pessoa; dia: strin
                 size="small"
                 aria-label="Copiar a chave PIX"
                 icon={<Copy aria-hidden />}
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(pix.chave ?? "")
-                    .then(() => message.success("Chave PIX copiada."))
-                }
+                onClick={() => copiar(pix.chave ?? "", "Chave PIX copiada.")}
               />
             </span>
           ) : (

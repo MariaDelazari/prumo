@@ -1,7 +1,8 @@
 import { NOMES_ENTIDADE } from "@prumo/shared";
-import { App, Button, Empty, Result, Skeleton, Tooltip } from "antd";
+import { Button, Empty, Result, Skeleton, Tooltip } from "antd";
 import { Clock, Copy, ExternalLink, Globe, Hash, ScrollText } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router";
+import { useCopiar } from "../../lib/copiar.ts";
 import { LinkVoltar } from "../../components/PaginaCadastro.tsx";
 import { Sigla } from "../../components/Sigla.tsx";
 import { useSessao } from "../auth/api.ts";
@@ -13,7 +14,7 @@ import { dataHora, frase, nomeDoCampo, Valor } from "./valores.tsx";
 export function LogDetalhePage() {
   const { id = "" } = useParams();
   const { data: log, isPending, isError } = useLog(id);
-  const { message } = App.useApp();
+  const copiar = useCopiar();
   const { data: eu } = useSessao();
   // Volta para a lista com os mesmos filtros (vieram no endereço de onde se clicou).
   const voltar = { para: `${LISTA_LOGS}${useLocation().search}`, rotulo: "Logs" };
@@ -41,9 +42,6 @@ export function LogDetalhePage() {
   // (usuários e grupos são de todos, abrem sempre).
   const deTodos = log.entidade === "usuario" || log.entidade === "grupo_permissao";
   const podeAbrir = log.link && log.acao !== "excluir" && (deTodos || log.quem.id === eu?.id);
-  const copiar = (texto: string) =>
-    void navigator.clipboard.writeText(texto).then(() => message.success("Copiado."));
-
   return (
     <>
       <LinkVoltar {...voltar} />

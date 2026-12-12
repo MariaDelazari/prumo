@@ -12,6 +12,7 @@ import {
   TabelaCadastro,
   useAvisosSituacao,
 } from "../../components/TabelaCadastro.tsx";
+import { useCopiar } from "../../lib/copiar.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { gerarSenha } from "../../lib/senha.ts";
 import { useSessao } from "../auth/api.ts";
@@ -197,8 +198,7 @@ function CadastroRapido(props: { grupos: Grupo[]; aoFechar: () => void }) {
     );
   }
 
-  const copiar = (texto: string) =>
-    void navigator.clipboard.writeText(texto).then(() => message.success("Copiado."));
+  const copiar = useCopiar();
 
   return (
     <Modal

@@ -10,6 +10,7 @@ import { useNavigate, useParams } from "react-router";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { formatarTelefone } from "../../lib/formatos.ts";
+import { useCopiar } from "../../lib/copiar.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { gerarSenha } from "../../lib/senha.ts";
 import { useSessao } from "../auth/api.ts";
@@ -59,6 +60,7 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
   const { data: eu } = useSessao();
   const salvar = useSalvarUsuario();
   const { message } = App.useApp();
+  const copiar = useCopiar();
   const souEu = usuario?.id === eu?.id;
   const senha = Form.useWatch("senha", form);
   const grupoId = Form.useWatch("grupoId", form);
@@ -168,11 +170,7 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
               <Button
                 aria-label="Copiar a senha"
                 icon={<Copy aria-hidden />}
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(senha)
-                    .then(() => message.success("Senha copiada."))
-                }
+                onClick={() => copiar(senha, "Senha copiada.")}
               />
             )}
           </div>
