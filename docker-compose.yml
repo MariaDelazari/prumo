@@ -53,7 +53,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.prumo.rule=Host(`mariadelazari.com.br`)"
+      - "traefik.http.routers.prumo.rule=Host(`prumo.mariadelazari.com.br`)"
       - "traefik.http.routers.prumo.entrypoints=web"
       - "traefik.http.services.prumo.loadbalancer.server.port=80"
     networks:
