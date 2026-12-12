@@ -3,8 +3,6 @@
 Sistema de gestão financeira pessoal. Monólito modular: API em Node + Express + TypeORM,
 frontend em React + Ant Design e PostgreSQL.
 
-As decisões de arquitetura e as regras do projeto estão em [docs/arquitetura.md](docs/arquitetura.md).
-
 ## Requisitos
 
 - Node.js 26 (`nvm use` lê a versão do arquivo `.nvmrc`)
