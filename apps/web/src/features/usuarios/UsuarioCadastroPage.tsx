@@ -8,6 +8,7 @@ import { formatarTelefone } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { gerarSenha } from "../../lib/senha.ts";
 import { useSessao } from "../auth/api.ts";
+import { CamposEndereco, enderecoInicial } from "../perfil/CamposEndereco.tsx";
 import estilosForm from "../lancamentos/formulario.module.css";
 import { useGrupos, useSalvarUsuario, useUsuarios } from "./api.ts";
 import estilos from "./usuarios.module.css";
@@ -40,6 +41,7 @@ interface Valores {
   email: string;
   telefone: string;
   nascimento: string;
+  endereco: ReturnType<typeof enderecoInicial>;
   senha: string;
   grupoId?: string;
   ativo: boolean;
@@ -93,6 +95,7 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
         email: usuario?.email ?? "",
         telefone: formatarTelefone(usuario?.telefone ?? null),
         nascimento: usuario?.nascimento ?? "",
+        endereco: enderecoInicial(usuario?.endereco),
         senha: "",
         grupoId: usuario?.grupoId,
         ativo: usuario?.ativo ?? true,
@@ -122,6 +125,10 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
             <Input type="date" />
           </Form.Item>
         </div>
+      </SecaoFormulario>
+
+      <SecaoFormulario titulo="Endereço" descricao="Opcional.">
+        <CamposEndereco />
       </SecaoFormulario>
 
       <SecaoFormulario

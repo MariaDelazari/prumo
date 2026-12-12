@@ -15,12 +15,15 @@ import {
   Check,
   KeyRound,
   Lock,
+  MapPin,
   LogOut,
   Mail,
   MonitorSmartphone,
   Phone,
+  Plus,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -32,6 +35,7 @@ import { validarFormulario } from "../../lib/formulario.ts";
 import { CHAVE_SESSAO, useLogout, useSessao } from "../auth/api.ts";
 import { SegurancaAba } from "../auth/SegurancaAba.tsx";
 import { Aparelhos } from "./Aparelhos.tsx";
+import { CamposEndereco, enderecoInicial } from "./CamposEndereco.tsx";
 import { Backup } from "./Backup.tsx";
 import estilos from "./PerfilPage.module.css";
 
@@ -53,6 +57,55 @@ const iniciais = (nome: string) =>
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join("");
+
+/** "2026-12-09T..." → "dezembro de 2026". */
+const membroDesde = (iso: string) =>
+  new Date(iso).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+/**
+ * Quanto do perfil está preenchido, e o que falta (cada item leva à seção onde se resolve).
+ * Lembra o 2FA junto: é o que mais protege a conta.
+ */
+function Completo(props: { usuario: UsuarioSessao; sem2fa: boolean; aoIr: (s: Secao) => void }) {
+  const { usuario, sem2fa, aoIr } = props;
+  const itens: { feito: boolean; rotulo: string; secao: Secao }[] = [
+    { feito: !!usuario.apelido, rotulo: "Apelido", secao: "dados" },
+    { feito: !!usuario.telefone, rotulo: "Telefone", secao: "dados" },
+    { feito: !!usuario.nascimento, rotulo: "Aniversário", secao: "dados" },
+    { feito: !!usuario.endereco, rotulo: "Endereço", secao: "dados" },
+    { feito: !sem2fa, rotulo: "Verificação em duas etapas", secao: "seguranca" },
+  ];
+  const feitos = itens.filter((i) => i.feito).length;
+  const percentual = Math.round(((feitos + 2) / (itens.length + 2)) * 100);
+  const faltam = itens.filter((i) => !i.feito);
+
+  return (
+    <div className={estilos.completo}>
+      <div className={estilos.completoTopo}>
+        <span>Perfil {percentual}% completo</span>
+        <b>{percentual}%</b>
+      </div>
+      <div className={estilos.barra}>
+        <span style={{ width: `${percentual}%` }} />
+      </div>
+      {faltam.length > 0 && (
+        <div className={estilos.faltam}>
+          {faltam.map((i) => (
+            <button
+              key={i.rotulo}
+              type="button"
+              className={i.secao === "seguranca" ? estilos.importante : undefined}
+              onClick={() => aoIr(i.secao)}
+            >
+              {i.secao === "seguranca" ? <ShieldAlert aria-hidden /> : <Plus aria-hidden />}
+              {i.rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** "1998-04-12" → "12 de abril". */
 const aniversario = (data: string) =>
@@ -98,20 +151,21 @@ export function PerfilPage() {
                 <CalendarHeart aria-hidden /> Aniversário em {aniversario(usuario.nascimento)}
               </li>
             )}
+            {usuario.endereco?.cidade && (
+              <li>
+                <MapPin aria-hidden /> {usuario.endereco.cidade}
+                {usuario.endereco.uf && ` · ${usuario.endereco.uf}`}
+              </li>
+            )}
+            <li>
+              <Sparkles aria-hidden /> No Prumo desde {membroDesde(usuario.membroDesde)}
+            </li>
           </ul>
-          {sem2fa && (
-            <button
-              type="button"
-              className={estilos.alerta}
-              onClick={() => setParametros({ secao: "seguranca" })}
-            >
-              <ShieldAlert aria-hidden />
-              <span>
-                <strong>Proteja a sua conta</strong>
-                <small>Ative a verificação em duas etapas.</small>
-              </span>
-            </button>
-          )}
+          <Completo
+            usuario={usuario}
+            sem2fa={!!sem2fa}
+            aoIr={(secao) => setParametros(secao === "dados" ? {} : { secao })}
+          />
         </section>
 
         <nav className={estilos.menu} aria-label="Seções do perfil">
@@ -204,6 +258,7 @@ function DadosPessoais({ usuario }: { usuario: UsuarioSessao }) {
     onError: (erro) => message.error(erro.message),
   });
 
+  const endereco = usuario.endereco;
   return (
     <Painel
       titulo="Dados pessoais"
@@ -213,7 +268,7 @@ function DadosPessoais({ usuario }: { usuario: UsuarioSessao }) {
         form={form}
         layout="vertical"
         requiredMark={false}
-        className={estilos.caixa}
+        className={estilos.blocos}
         initialValues={{
           nome: usuario.nome,
           apelido: usuario.apelido ?? "",
@@ -221,6 +276,7 @@ function DadosPessoais({ usuario }: { usuario: UsuarioSessao }) {
           telefone: formatarTelefone(usuario.telefone),
           nascimento: usuario.nascimento ?? "",
           senha: "",
+          endereco: enderecoInicial(endereco),
         }}
         onFinish={(valores) => {
           const dados = validarFormulario(form, perfilSchema, {
@@ -233,43 +289,73 @@ function DadosPessoais({ usuario }: { usuario: UsuarioSessao }) {
           if (dados) salvar.mutate(dados);
         }}
       >
-        <div className={estilos.grade}>
-          <Form.Item label="Nome completo" name="nome">
-            <Input maxLength={100} />
-          </Form.Item>
-          <Form.Item label="Apelido" name="apelido" extra="Como você quer ser chamada.">
-            <Input maxLength={40} placeholder="Ex.: Duda" />
-          </Form.Item>
-          <Form.Item label="E-mail" name="email" extra="É o que você usa para entrar.">
-            <Input type="email" autoComplete="email" />
-          </Form.Item>
-          <Form.Item
-            label="Telefone"
-            name="telefone"
-            normalize={(valor: string) => formatarTelefone(valor)}
-          >
-            <Input inputMode="tel" placeholder="(00) 00000-0000" />
-          </Form.Item>
-          <Form.Item label="Data de nascimento" name="nascimento">
-            <Input type="date" />
-          </Form.Item>
-          {trocandoEmail && (
-            <Form.Item
-              label="Sua senha atual"
-              name="senha"
-              extra="Para trocar o e-mail de acesso, confirme que é você."
-            >
-              <Input.Password autoComplete="current-password" />
+        <Bloco icone={<UserRound aria-hidden />} titulo="Sobre você">
+          <div className={estilos.grade}>
+            <Form.Item label="Nome completo" name="nome">
+              <Input maxLength={100} />
             </Form.Item>
-          )}
-        </div>
-        <footer className={estilos.rodape}>
-          <Button type="primary" htmlType="submit" loading={salvar.isPending}>
+            <Form.Item label="Apelido" name="apelido" extra="Como você quer ser chamada.">
+              <Input maxLength={40} placeholder="Ex.: Duda" />
+            </Form.Item>
+            <Form.Item label="Data de nascimento" name="nascimento">
+              <Input type="date" />
+            </Form.Item>
+          </div>
+        </Bloco>
+
+        <Bloco icone={<Mail aria-hidden />} titulo="Contato">
+          <div className={estilos.grade}>
+            <Form.Item label="E-mail" name="email" extra="É o que você usa para entrar.">
+              <Input type="email" autoComplete="email" />
+            </Form.Item>
+            <Form.Item
+              label="Telefone"
+              name="telefone"
+              normalize={(valor: string) => formatarTelefone(valor)}
+            >
+              <Input inputMode="tel" placeholder="(00) 00000-0000" />
+            </Form.Item>
+            {trocandoEmail && (
+              <Form.Item
+                label="Sua senha atual"
+                name="senha"
+                extra="Para trocar o e-mail de acesso, confirme que é você."
+              >
+                <Input.Password autoComplete="current-password" />
+              </Form.Item>
+            )}
+          </div>
+        </Bloco>
+
+        <Bloco icone={<MapPin aria-hidden />} titulo="Endereço" descricao="Opcional.">
+          <CamposEndereco />
+        </Bloco>
+
+        <footer className={estilos.salvarFixo}>
+          <Button type="primary" size="large" htmlType="submit" loading={salvar.isPending}>
             Salvar alterações
           </Button>
         </footer>
       </Form>
     </Painel>
+  );
+}
+
+function Bloco(props: {
+  icone: ReactNode;
+  titulo: string;
+  descricao?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={estilos.bloco}>
+      <h3>
+        {props.icone}
+        {props.titulo}
+        {props.descricao && <small>{props.descricao}</small>}
+      </h3>
+      {props.children}
+    </section>
   );
 }
 

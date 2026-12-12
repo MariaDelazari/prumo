@@ -144,6 +144,78 @@
   font-size: 12px;
 }
 
+/* Quanto do perfil está completo, e o que falta. */
+.completo {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cor-borda);
+  text-align: left;
+}
+
+.completoTopo {
+  display: flex;
+  justify-content: space-between;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+}
+
+.completoTopo b {
+  color: var(--cor-texto);
+}
+
+.barra {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cor-fundo);
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #047857, #10b981);
+}
+
+.faltam {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.faltam button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px dashed var(--cor-borda);
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-texto-secundario);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.faltam button:hover {
+  border-color: #10b981;
+  color: var(--cor-texto);
+}
+
+.faltam button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.faltam button.importante {
+  border-style: solid;
+  border-color: #f59e0b66;
+  color: #d97706;
+}
+
 /* ---------- Menu das seções ---------- */
 
 .menu {
@@ -251,6 +323,71 @@
   margin: 8px -24px -24px;
   padding: 16px 24px;
   border-top: 1px solid var(--cor-borda);
+}
+
+/* Dados pessoais: blocos (sobre você, contato, endereço) com um Salvar no pé. */
+.blocos {
+  display: grid;
+  gap: 16px;
+}
+
+.bloco {
+  padding: 20px 24px 4px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-superficie);
+  box-shadow: 0 1px 2px var(--cor-sombra);
+}
+
+.bloco h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+
+.bloco h3 svg {
+  width: 18px;
+  height: 18px;
+  color: #10b981;
+}
+
+.bloco h3 small {
+  margin-left: 4px;
+  color: var(--cor-texto-secundario);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.endereco {
+  display: grid;
+  grid-template-columns: 160px 1fr 140px;
+  gap: 0 16px;
+}
+
+.endereco .rua {
+  grid-column: span 2;
+}
+
+.endereco .cep {
+  grid-column: 1;
+}
+
+.endereco .cidade {
+  grid-column: span 2;
+}
+
+/* O Salvar acompanha a rolagem: dá para salvar sem descer até o fim. */
+.salvarFixo {
+  position: sticky;
+  bottom: 16px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.salvarFixo button {
+  box-shadow: 0 8px 24px var(--cor-sombra);
 }
 
 /* Lista do que pode e não pode, área por área. */
@@ -412,7 +549,22 @@
   }
 }
 
+@media (max-width: 720px) {
+  .endereco {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .endereco .rua,
+  .endereco .cidade {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 560px) {
+  .bloco {
+    padding: 16px 16px 2px;
+  }
+
   .backup section {
     grid-template-columns: auto minmax(0, 1fr);
   }

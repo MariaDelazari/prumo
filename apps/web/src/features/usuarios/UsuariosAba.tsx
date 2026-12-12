@@ -101,6 +101,7 @@ export function UsuariosAba() {
                     apelido: u.apelido,
                     telefone: u.telefone,
                     nascimento: u.nascimento,
+                    endereco: u.endereco,
                     email: u.email,
                     senha: null,
                     grupoId: u.grupoId,
