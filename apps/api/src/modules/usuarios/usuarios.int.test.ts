@@ -476,8 +476,33 @@ describe("perfil", () => {
       apelido: "Bibi",
       telefone: "(51) 99999-8888",
       nascimento: "1998-04-12",
+      endereco: {
+        cep: "90010-000",
+        logradouro: "Rua da Praia",
+        numero: "100",
+        cidade: "Porto Alegre",
+        uf: "RS",
+      },
     });
     expect(certo.status).toBe(200);
+    expect(certo.body.usuario.endereco).toEqual({
+      cep: "90010000",
+      logradouro: "Rua da Praia",
+      numero: "100",
+      complemento: null,
+      bairro: null,
+      cidade: "Porto Alegre",
+      uf: "RS",
+    });
+    expect(certo.body.usuario.membroDesde).toEqual(expect.any(String));
+    // Tudo vazio: o endereço vira null.
+    const vazio = await bia.put("/api/auth/perfil").send({
+      nome: "Bia",
+      apelido: "Bibi",
+      email: "bia@exemplo.com",
+      endereco: { cep: "", logradouro: "" },
+    });
+    expect(vazio.body.usuario.endereco).toBeNull();
     expect(certo.body.usuario).toMatchObject({
       apelido: "Bibi",
       telefone: "51999998888",

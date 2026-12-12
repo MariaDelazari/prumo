@@ -1,4 +1,4 @@
-import type { Permissoes } from "./usuarios.ts";
+import type { Endereco, Permissoes } from "./usuarios.ts";
 import { z } from "./zod.ts";
 
 export const SENHA_TAMANHO_MAXIMO = 128;
@@ -58,6 +58,9 @@ export interface UsuarioSessao {
   apelido: string | null;
   telefone: string | null;
   nascimento: string | null;
+  endereco: Endereco | null;
+  /** Quando a conta foi criada. */
+  membroDesde: string;
 }
 
 /** Um aparelho (navegador) com a conta aberta. */

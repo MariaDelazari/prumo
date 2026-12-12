@@ -1,3 +1,4 @@
+import type { Endereco } from "@prumo/shared";
 import {
   Column,
   CreateDateColumn,
@@ -31,6 +32,10 @@ export class Usuario {
 
   @Column({ type: "date", nullable: true })
   nascimento: string | null;
+
+  /** CEP, rua, número, complemento, bairro, cidade e UF (tudo opcional). */
+  @Column({ type: "jsonb", nullable: true })
+  endereco: Endereco | null;
 
   @Column({ type: "text" })
   senhaHash: string;

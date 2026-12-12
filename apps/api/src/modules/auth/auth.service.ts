@@ -1,5 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
-import { type LoginInput, TODAS_AS_PERMISSOES, type UsuarioSessao } from "@prumo/shared";
+import {
+  type Endereco,
+  type LoginInput,
+  TODAS_AS_PERMISSOES,
+  type UsuarioSessao,
+} from "@prumo/shared";
 import { type EntityManager, LessThan, Not } from "typeorm";
 import { env } from "../../config/env.ts";
 import { dataSource } from "../../database/data-source.ts";
@@ -58,6 +63,8 @@ export function paraUsuarioSessao(usuario: Usuario): UsuarioSessao {
     apelido: usuario.apelido,
     telefone: usuario.telefone,
     nascimento: usuario.nascimento,
+    endereco: usuario.endereco,
+    membroDesde: usuario.criadoEm.toISOString(),
   };
 }
 
@@ -345,6 +352,7 @@ export async function atualizarPerfil(
     apelido: string | null;
     telefone: string | null;
     nascimento: string | null;
+    endereco: Endereco | null;
   },
 ): Promise<UsuarioSessao> {
   await dataSource.transaction(async (manager) => {
@@ -357,8 +365,15 @@ export async function atualizarPerfil(
         throw new AppError("Já existe um usuário com este e-mail.", 409);
       }
     }
-    const { nome, email, apelido, telefone, nascimento } = dados;
-    await manager.update(Usuario, usuarioId, { nome, email, apelido, telefone, nascimento });
+    const { nome, email, apelido, telefone, nascimento, endereco } = dados;
+    await manager.update(Usuario, usuarioId, {
+      nome,
+      email,
+      apelido,
+      telefone,
+      nascimento,
+      endereco,
+    });
   });
   const atualizado = await dataSource
     .getRepository(Usuario)

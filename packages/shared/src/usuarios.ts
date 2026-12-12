@@ -122,8 +122,72 @@ const telefone = z
   .transform((t) => t ?? null)
   .refine((t) => t === null || /^\d{10,11}$/.test(t), "Telefone com DDD: 10 ou 11 números.");
 
+export const UFS = [
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
+] as const;
+
+/** Campo de texto opcional: vazio vira null. */
+const textoOpcional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((t) => t || null);
+
+/** Endereço (tudo opcional). Sem nada preenchido, fica null. */
+export const enderecoSchema = z
+  .object({
+    cep: z
+      .string()
+      .transform((t) => t.replace(/\D/g, "") || null)
+      .nullish()
+      .transform((t) => t ?? null)
+      .refine((t) => t === null || /^\d{8}$/.test(t), "CEP com 8 números."),
+    logradouro: textoOpcional(150),
+    numero: textoOpcional(20),
+    complemento: textoOpcional(80),
+    bairro: textoOpcional(80),
+    cidade: textoOpcional(80),
+    uf: z
+      .enum(UFS, "Selecione o estado.")
+      .nullish()
+      .transform((u) => u ?? null),
+  })
+  .strict()
+  .nullish()
+  .transform((e) => (e && Object.values(e).some((v) => v !== null) ? e : null));
+export type Endereco = NonNullable<z.output<typeof enderecoSchema>>;
+
 /** O que a pessoa conta sobre si (cadastro e perfil): tudo opcional. */
 const sobre = {
+  endereco: enderecoSchema,
   /** Como gosta de ser chamada: aparece na saudação e no menu. */
   apelido: z
     .string()
@@ -186,6 +250,7 @@ export interface Usuario {
   apelido: string | null;
   telefone: string | null;
   nascimento: string | null;
+  endereco: Endereco | null;
   email: string;
   grupoId: string;
   ativo: boolean;
