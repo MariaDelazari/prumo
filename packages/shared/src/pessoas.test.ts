@@ -42,8 +42,8 @@ describe("pessoas", () => {
     expect(campos({ tipo: "fisica", documento: "529.982.247-25" })).toEqual([]);
   });
 
-  it("exige um relacionamento e aceita vários, sem repetir", () => {
-    expect(campos({ relacionamentos: [] })).toEqual(["relacionamentos"]);
+  it("relacionamento é opcional e aceita vários, sem repetir", () => {
+    expect(campos({ relacionamentos: [] })).toEqual([]);
     const r = pessoaSchema.parse({ ...base, relacionamentos: ["credor", "credor", "cliente"] });
     expect(r.relacionamentos).toEqual(["credor", "cliente"]);
   });

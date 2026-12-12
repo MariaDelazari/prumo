@@ -27,7 +27,7 @@ const emSql = (valores: readonly string[]) => valores.map((v) => `'${v}'`).join(
 @Check("ck_pessoas_tipo", `"tipo" IN (${emSql(TIPOS_PESSOA)})`)
 @Check(
   "ck_pessoas_relacionamentos",
-  `cardinality("relacionamentos") > 0 AND "relacionamentos" <@ ARRAY[${emSql(RELACIONAMENTOS)}]::varchar[]`,
+  `"relacionamentos" <@ ARRAY[${emSql(RELACIONAMENTOS)}]::varchar[]`,
 )
 export class Pessoa {
   @PrimaryColumn({ type: "uuid", default: () => "uuidv7()" })

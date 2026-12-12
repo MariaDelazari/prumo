@@ -72,17 +72,20 @@ export function PessoasPage() {
             title: "Relacionamento",
             key: "relacionamentos",
             responsive: ["sm"],
-            render: (_, pessoa) => (
-              <div className={estilos.etiquetas}>
-                {OPCOES_RELACIONAMENTO.filter((o) => pessoa.relacionamentos.includes(o.valor)).map(
-                  ({ valor, icone: Icone }) => (
+            render: (_, pessoa) =>
+              pessoa.relacionamentos.length === 0 ? (
+                <span className={estilos.semRelacionamento}>—</span>
+              ) : (
+                <div className={estilos.etiquetas}>
+                  {OPCOES_RELACIONAMENTO.filter((o) =>
+                    pessoa.relacionamentos.includes(o.valor),
+                  ).map(({ valor, icone: Icone }) => (
                     <EtiquetaTabela key={valor} icone={<Icone aria-hidden />}>
                       {NOMES_RELACIONAMENTO[valor]}
                     </EtiquetaTabela>
-                  ),
-                )}
-              </div>
-            ),
+                  ))}
+                </div>
+              ),
           },
           {
             title: "Contato",

@@ -226,7 +226,7 @@ function Formulario({ pessoa, inicial, aoSalvar }: FormularioProps) {
 
       <SecaoFormulario
         titulo="Relacionamento"
-        descricao="Marque todos que valem: uma empresa pode ser fornecedora e também te dever."
+        descricao="Opcional. Marque todos que valem: uma empresa pode ser fornecedora e também te dever."
       >
         <Form.Item name="relacionamentos">
           <SeletorRelacionamentos />

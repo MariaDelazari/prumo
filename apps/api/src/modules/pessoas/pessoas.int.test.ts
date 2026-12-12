@@ -64,7 +64,7 @@ describe("pessoas", () => {
     expect(cpfRuim.status).toBe(400);
     expect(cpfRuim.body.erros[0].campo).toBe("documento");
 
-    expect((await criar({ relacionamentos: [] })).status).toBe(400);
+    expect((await criar({ relacionamentos: [] })).status).toBe(201);
     expect((await criar({ relacionamentos: ["inimigo"] })).status).toBe(400);
     expect((await criar({ email: "sem-arroba" })).status).toBe(400);
   });

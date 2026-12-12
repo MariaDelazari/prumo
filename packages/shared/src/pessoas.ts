@@ -64,9 +64,10 @@ export const pessoaSchema = z
     nome: z.string().trim().min(1, "Informe o nome.").max(150),
     /** CPF (física) ou CNPJ (jurídica), só números. */
     documento: somenteDigitos,
+    /** Opcional: fornecedor, cliente, devedor... (nenhum também vale). */
     relacionamentos: z
       .array(z.enum(RELACIONAMENTOS))
-      .min(1, "Escolha pelo menos um relacionamento.")
+      .default([])
       .transform((lista) => [...new Set(lista)]),
     telefone: somenteDigitos.refine(
       (tel) => tel === null || /^\d{10,11}$/.test(tel),

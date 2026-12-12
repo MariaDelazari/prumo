@@ -12,3 +12,7 @@
   color: var(--cor-texto-secundario);
   font-size: 13px;
 }
+
+.semRelacionamento {
+  color: var(--cor-texto-secundario);
+}
