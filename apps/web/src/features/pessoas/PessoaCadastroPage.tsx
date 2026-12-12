@@ -13,14 +13,13 @@ import {
 import { App, Button, Form, Input, Segmented, Select, Switch } from "antd";
 import { Search } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { CamposEndereco, enderecoInicial } from "../../components/CamposEndereco.tsx";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { api } from "../../lib/http.ts";
 import { formatarDocumento, formatarTelefone } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
-import { GRUPOS_PESSOAS, grupoPessoas } from "./grupos.ts";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import estilos from "./PessoaCadastroPage.module.css";
 import { SeletorRelacionamentos } from "./relacionamentos.tsx";
@@ -43,9 +42,7 @@ export function PessoaCadastroPage() {
   const excluir = useExcluirPessoa();
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
-  // Volta para o submenu de onde se veio; um cadastro novo já nasce com o relacionamento dele.
-  const grupo = grupoPessoas(useSearchParams()[0].get("filtro")) ?? GRUPOS_PESSOAS[0];
-  const LISTA = grupo.chave === "todas" ? "/pessoas" : `/pessoas?filtro=${grupo.chave}`;
+  const LISTA = "/pessoas";
 
   const nova = id === "nova";
   const pessoa = pessoas?.find((p) => p.id === id) ?? null;
@@ -78,11 +75,7 @@ export function PessoaCadastroPage() {
       aoExcluir={pessoa ? confirmarExclusao : undefined}
       estado={estado}
     >
-      <Formulario
-        pessoa={pessoa}
-        inicial={{ ...NOVA, relacionamentos: grupo.relacionamentos?.slice(0, 1) ?? [] }}
-        aoSalvar={() => navigate(LISTA)}
-      />
+      <Formulario pessoa={pessoa} inicial={NOVA} aoSalvar={() => navigate(LISTA)} />
     </PaginaCadastro>
   );
 }

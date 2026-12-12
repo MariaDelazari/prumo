@@ -1,7 +1,7 @@
 import { NOMES_RELACIONAMENTO, type Pessoa } from "@prumo/shared";
 import { Users } from "lucide-react";
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import { CabecalhoPagina } from "../../components/CabecalhoPagina.tsx";
 import {
   colunasSituacao,
@@ -13,7 +13,6 @@ import {
 } from "../../components/TabelaCadastro.tsx";
 import { formatarDocumento, formatarTelefone } from "../../lib/formatos.ts";
 import { useExcluirPessoa, usePessoas, useSalvarPessoa } from "./api.ts";
-import { GRUPOS_PESSOAS, type GrupoPessoas, grupoPessoas } from "./grupos.ts";
 import estilos from "./PessoasPage.module.css";
 import { OPCOES_RELACIONAMENTO } from "./relacionamentos.tsx";
 
@@ -28,11 +27,6 @@ function combina(pessoa: Pessoa, busca: string): boolean {
   );
 }
 
-function doGrupo(pessoa: Pessoa, grupo: GrupoPessoas): boolean {
-  const relacionamentos: readonly string[] | null = grupo.relacionamentos;
-  return !relacionamentos || pessoa.relacionamentos.some((r) => relacionamentos.includes(r));
-}
-
 export function PessoasPage() {
   const { data: pessoas, isError, refetch } = usePessoas();
   const salvar = useSalvarPessoa();
@@ -40,10 +34,7 @@ export function PessoasPage() {
   const avisos = useAvisosSituacao();
   const navigate = useNavigate();
   const [busca, setBusca] = useState("");
-  // O filtro fica no endereço: ao voltar de um cadastro, ele continua o mesmo.
-  const [parametros, setParametros] = useSearchParams();
-  const grupo = grupoPessoas(parametros.get("filtro")) ?? GRUPOS_PESSOAS[0];
-  const abrir = (id: string) => navigate(`/pessoas/${id}?filtro=${grupo.chave}`);
+  const abrir = (id: string) => navigate(`/pessoas/${id}`);
 
   return (
     <>
@@ -53,25 +44,15 @@ export function PessoasPage() {
         descricao="Pessoas e empresas com quem você tem dinheiro envolvido."
       />
       <TabelaCadastro
-        filtros={{
-          atual: grupo.chave,
-          aoMudar: (chave) =>
-            setParametros(chave === "todas" ? {} : { filtro: chave }, { replace: true }),
-          opcoes: GRUPOS_PESSOAS.map((g) => ({
-            chave: g.chave,
-            rotulo: g.rotulo,
-            quantidade: pessoas?.filter((p) => doGrupo(p, g)).length ?? 0,
-          })),
-        }}
         busca={{ valor: busca, aoMudar: setBusca, placeholder: "Buscar nome, CPF/CNPJ ou e-mail" }}
         novo={{ rotulo: "Nova pessoa", aoClicar: () => abrir("nova") }}
-        dados={pessoas?.filter((p) => doGrupo(p, grupo) && combina(p, busca))}
+        dados={pessoas?.filter((p) => combina(p, busca))}
         erro={
           isError
             ? { titulo: "Não foi possível carregar as pessoas", aoTentarDeNovo: refetch }
             : null
         }
-        vazio={grupo.descricao}
+        vazio="Nenhuma pessoa cadastrada ainda."
         aoAbrir={(pessoa) => abrir(pessoa.id)}
         colunas={[
           {
