@@ -44,3 +44,14 @@
     line-height: 1.5;
   }
 }
+
+/* Empilhada: o título fica em cima também nas telas largas, e os campos usam a largura toda. */
+@media (min-width: 1100px) {
+  .empilhada {
+    display: block;
+  }
+
+  .empilhada .cabecalho {
+    margin-bottom: 16px;
+  }
+}

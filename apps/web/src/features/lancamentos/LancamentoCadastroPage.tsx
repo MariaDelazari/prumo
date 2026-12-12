@@ -305,17 +305,18 @@ function FormularioNovo(props: {
         }
       }}
     >
-      <SecaoFormulario
-        titulo="O que é"
-        descricao={
-          emprestimo
-            ? "Empréstimo não é despesa nem receita: o dinheiro vira algo a pagar (ou a receber) da pessoa."
-            : lado === "pagar"
-              ? "Dinheiro que sai do seu bolso: contas, compras, boletos."
-              : "Dinheiro que entra: salário, vendas, o que alguém te paga."
-        }
-      >
-        <Form.Item name="lado">
+      <SecaoFormulario>
+        <Form.Item
+          name="lado"
+          className={pagina.lado}
+          extra={
+            emprestimo
+              ? "Empréstimo não é despesa nem receita: vira algo a pagar (ou a receber) da pessoa."
+              : lado === "pagar"
+                ? "Dinheiro que sai do seu bolso: contas, compras, boletos."
+                : "Dinheiro que entra: salário, vendas, o que alguém te paga."
+          }
+        >
           <Segmented
             block
             size="large"
@@ -377,6 +378,7 @@ function FormularioNovo(props: {
 
       {repete ? (
         <SecaoFormulario
+          empilhada
           titulo="Quando repete"
           descricao="O Prumo deixa criados este mês e os próximos 2, para aparecerem em A pagar ou A receber."
         >
@@ -385,6 +387,7 @@ function FormularioNovo(props: {
       ) : (
         <>
           <SecaoFormulario
+            empilhada
             titulo="Valor e parcelas"
             descricao={
               emprestimo
@@ -450,6 +453,7 @@ function FormularioNovo(props: {
 
           {emprestimo ? (
             <SecaoFormulario
+              empilhada
               titulo={saida ? "De onde saiu o dinheiro" : "Onde entrou o dinheiro"}
               descricao="Na data do empréstimo. As parcelas você recebe (ou paga) depois, como qualquer conta."
             >
@@ -457,6 +461,7 @@ function FormularioNovo(props: {
             </SecaoFormulario>
           ) : (
             <SecaoFormulario
+              empilhada
               titulo={saida ? "Pagamento" : "Recebimento"}
               descricao={
                 noCartao
