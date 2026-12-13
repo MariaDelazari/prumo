@@ -87,6 +87,8 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
   const { message } = App.useApp();
   const copiar = useCopiar();
   const souEu = usuario?.id === eu?.id;
+  // E-mail e senha de outra pessoa (o acesso dela): só o administrador troca.
+  const acessoTravado = !!usuario && !souEu && !eu?.administrador;
   const senha = Form.useWatch("senha", form);
   const grupoId = Form.useWatch("grupoId", form);
   const grupo = grupos.find((g) => g.id === grupoId);
@@ -171,35 +173,43 @@ function Formulario({ usuario, aoSalvar }: { usuario: Usuario | null; aoSalvar: 
         descricao="O e-mail e a senha são o que a pessoa usa para entrar."
       >
         <Form.Item label="E-mail" name="email">
-          <Input type="email" autoComplete="off" />
+          <Input type="email" autoComplete="off" disabled={acessoTravado} />
         </Form.Item>
-        <Form.Item
-          label={usuario ? "Nova senha" : "Senha inicial"}
-          extra={
-            usuario
-              ? "Deixe em branco para manter. Preenchida, a pessoa sai de todos os aparelhos."
-              : "Passe para a pessoa: ela troca depois no Perfil."
-          }
-        >
-          <div className={estilos.senhaGerada}>
-            <Form.Item name="senha" noStyle>
-              <Input.Password autoComplete="new-password" />
-            </Form.Item>
-            <Button
-              icon={<KeyRound aria-hidden />}
-              onClick={() => form.setFieldValue("senha", gerarSenha())}
-            >
-              Gerar senha
-            </Button>
-            {senha && (
+        {acessoTravado ? (
+          <p className={estilos.aviso}>
+            Só um administrador troca o e-mail ou a senha de outra pessoa.
+          </p>
+        ) : (
+          <Form.Item
+            label={usuario ? "Nova senha" : "Senha inicial"}
+            // O campo fica dentro de um grupo (com os botões): o rótulo aponta para ele.
+            htmlFor="senha"
+            extra={
+              usuario
+                ? "Deixe em branco para manter. Preenchida, a pessoa sai de todos os aparelhos."
+                : "Passe para a pessoa: ela troca depois no Perfil."
+            }
+          >
+            <div className={estilos.senhaGerada}>
+              <Form.Item name="senha" noStyle>
+                <Input.Password autoComplete="new-password" />
+              </Form.Item>
               <Button
-                aria-label="Copiar a senha"
-                icon={<Copy aria-hidden />}
-                onClick={() => copiar(senha, "Senha copiada.")}
-              />
-            )}
-          </div>
-        </Form.Item>
+                icon={<KeyRound aria-hidden />}
+                onClick={() => form.setFieldValue("senha", gerarSenha())}
+              >
+                Gerar senha
+              </Button>
+              {senha && (
+                <Button
+                  aria-label="Copiar a senha"
+                  icon={<Copy aria-hidden />}
+                  onClick={() => copiar(senha, "Senha copiada.")}
+                />
+              )}
+            </div>
+          </Form.Item>
+        )}
         <div className={estilosForm.linha}>
           <Form.Item
             label="Grupo de permissões"

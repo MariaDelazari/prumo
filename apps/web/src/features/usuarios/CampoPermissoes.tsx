@@ -56,6 +56,7 @@ export function CampoPermissoes(props: {
                 size="small"
                 value={null}
                 placeholder="Copiar de outro grupo"
+                aria-label="Copiar as permissões de outro grupo"
                 className={estilos.copiarDe}
                 popupMatchSelectWidth={false}
                 options={props.modelos.map((g) => ({ value: g.id, label: g.nome }))}
