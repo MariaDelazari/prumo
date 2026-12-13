@@ -81,6 +81,16 @@ describe("anexos", () => {
     expect(caminho.body.nome).toBe("....etcpasswd.pdf");
   });
 
+  it("nome mal codificado no cabeçalho não derruba o envio", async () => {
+    const res = await api
+      .post(`/api/lancamentos/${lancamentoId}/anexos`)
+      .set("Content-Type", "application/pdf")
+      .set("X-Nome-Arquivo", "%E0%A4%A")
+      .send(PDF);
+    expect(res.status).toBe(201);
+    expect(res.body.nome).toBe("anexo");
+  });
+
   it("lançamento inexistente dá 404", async () => {
     const res = await api
       .post(`/api/lancamentos/${randomUUID()}/anexos`)

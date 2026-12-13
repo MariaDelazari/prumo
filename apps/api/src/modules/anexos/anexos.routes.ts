@@ -7,6 +7,15 @@ import * as anexos from "./anexos.service.ts";
 /** O arquivo chega cru no corpo (sem biblioteca de upload); o tipo é conferido pelo conteúdo. */
 const corpoArquivo = express.raw({ type: () => true, limit: TAMANHO_MAXIMO_ANEXO });
 
+/** O nome vem codificado no cabeçalho; mal codificado, vale o nome padrão (o arquivo não é recusado). */
+function nomeDoCabecalho(valor: string | undefined): string {
+  try {
+    return decodeURIComponent(valor ?? "anexo");
+  } catch {
+    return "anexo";
+  }
+}
+
 /** Rotas dentro de /lancamentos/:id/anexos. */
 export function anexosDoLancamentoRoutes(): Router {
   const router = Router({ mergeParams: true });
@@ -16,7 +25,7 @@ export function anexosDoLancamentoRoutes(): Router {
   });
 
   router.post("/", corpoArquivo, async (req, res) => {
-    const nome = decodeURIComponent(req.get("X-Nome-Arquivo") ?? "anexo");
+    const nome = nomeDoCabecalho(req.get("X-Nome-Arquivo"));
     const dados = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
     res.status(201).json(await anexos.enviar(contextoDa(req), idDaRota(req), nome, dados));
   });

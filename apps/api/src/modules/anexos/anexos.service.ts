@@ -50,22 +50,35 @@ export async function enviar(
   const mime = tipoPeloConteudo(dados) as TipoAnexo | null;
   if (!mime) throw new AppError("Envie uma foto (JPG, PNG, WebP) ou um PDF.", 422);
 
-  return dataSource.transaction(async (manager) => {
-    const anexo = await manager.save(
-      manager.create(Anexo, { lancamentoId, nome: nomeSeguro(nome), mime, tamanho: dados.length }),
-    );
-    // Grava o arquivo dentro da transação: se falhar, o registro também não fica.
-    await mkdir(pasta(), { recursive: true });
-    await writeFile(caminho(anexo.id), dados, { flag: "wx" });
-    const resposta = paraResposta(anexo);
-    await auditoria.registrar(manager, contexto, {
-      entidade: "lancamento",
-      entidadeId: lancamentoId,
-      acao: "anexar",
-      depois: resposta,
+  let gravado: string | null = null;
+  try {
+    return await dataSource.transaction(async (manager) => {
+      const anexo = await manager.save(
+        manager.create(Anexo, {
+          lancamentoId,
+          nome: nomeSeguro(nome),
+          mime,
+          tamanho: dados.length,
+        }),
+      );
+      // Grava o arquivo dentro da transação: se falhar, o registro também não fica.
+      await mkdir(pasta(), { recursive: true });
+      await writeFile(caminho(anexo.id), dados, { flag: "wx" });
+      gravado = anexo.id;
+      const resposta = paraResposta(anexo);
+      await auditoria.registrar(manager, contexto, {
+        entidade: "lancamento",
+        entidadeId: lancamentoId,
+        acao: "anexar",
+        depois: resposta,
+      });
+      return resposta;
     });
-    return resposta;
-  });
+  } catch (erro) {
+    // O registro foi desfeito: o arquivo já gravado também sai do disco.
+    if (gravado) await rm(caminho(gravado), { force: true });
+    throw erro;
+  }
 }
 
 export async function abrir(id: string): Promise<{ anexo: AnexoResposta; dados: Buffer }> {
