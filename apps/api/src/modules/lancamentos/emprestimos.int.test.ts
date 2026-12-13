@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { hojeNoBrasil } from "@prumo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { criarApp } from "../../app.ts";
 import { usarBancoDeTeste } from "../../test/banco.ts";
@@ -152,7 +153,7 @@ describe("empréstimos", () => {
     const [primeira, segunda] = criado.parcelas;
     await receber(primeira.id, 55000);
     const versao = (await api.get(`/api/lancamentos/${criado.id}`)).body.versao;
-    const hoje = new Date().toLocaleDateString("sv-SE");
+    const hoje = hojeNoBrasil();
 
     const perdido = await enviar(`/api/lancamentos/${criado.id}/perder`, {
       motivo: "Não vai pagar",

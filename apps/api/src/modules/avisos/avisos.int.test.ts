@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { hojeNoBrasil } from "@prumo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { criarApp } from "../../app.ts";
 import { usarBancoDeTeste } from "../../test/banco.ts";
@@ -7,7 +8,8 @@ import { entrar } from "../../test/sessao.ts";
 usarBancoDeTeste();
 
 let api: Awaited<ReturnType<typeof entrar>>;
-const hoje = new Date().toLocaleDateString("sv-SE");
+// O "hoje" do sistema é o dia no Brasil, não o do fuso da máquina (o CI roda em UTC).
+const hoje = hojeNoBrasil();
 const diasDaqui = (n: number) =>
   new Date(Date.parse(hoje) + n * 86_400_000).toISOString().slice(0, 10);
 

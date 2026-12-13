@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { somarMeses } from "@prumo/shared";
+import { hojeNoBrasil, somarMeses } from "@prumo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { criarApp } from "../../app.ts";
 import { dataSource } from "../../database/data-source.ts";
@@ -12,7 +12,8 @@ usarBancoDeTeste();
 let api: Awaited<ReturnType<typeof entrar>>;
 let categoriaId: string;
 let contaId: string;
-const hoje = new Date().toLocaleDateString("sv-SE");
+// O "hoje" do sistema é o dia no Brasil, não o do fuso da máquina (o CI roda em UTC).
+const hoje = hojeNoBrasil();
 const mesAtual = hoje.slice(0, 7);
 
 beforeEach(async () => {
