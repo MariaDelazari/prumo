@@ -1,5 +1,5 @@
-import type { RequestHandler } from "express";
-import { rateLimit } from "express-rate-limit";
+import type { Request, RequestHandler } from "express";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { env } from "../../config/env.ts";
 
 const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -31,10 +31,17 @@ export const semCache: RequestHandler = (_req, res, next) => {
   next();
 };
 
-function limitador(janelaMs: number, limite: number, mensagem: string, apenasFalhas = false) {
+function limitador(
+  janelaMs: number,
+  limite: number,
+  mensagem: string,
+  apenasFalhas = false,
+  chave?: (req: Request) => string,
+) {
   return rateLimit({
     windowMs: janelaMs,
     limit: limite,
+    ...(chave && { keyGenerator: chave }),
     standardHeaders: "draft-8",
     legacyHeaders: false,
     skipSuccessfulRequests: apenasFalhas,
@@ -44,15 +51,20 @@ function limitador(janelaMs: number, limite: number, mensagem: string, apenasFal
   });
 }
 
+const MUITAS_TENTATIVAS = "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.";
+
 /** Criados por instância do app, para que cada teste comece com contadores zerados. */
 export function criarLimitadores() {
   return {
     geral: limitador(60_000, 300, "Muitas requisições. Aguarde um instante e tente novamente."),
-    login: limitador(
-      15 * 60_000,
-      10,
-      "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.",
-      true,
-    ),
+    login: limitador(15 * 60_000, 10, MUITAS_TENTATIVAS, true),
+    // Por e-mail digitado, exista a conta ou não: o bloqueio da conta (depois de 5 erros) não
+    // denuncia mais quais e-mails estão cadastrados, porque um e-mail inventado é barrado igual.
+    loginPorEmail: limitador(15 * 60_000, 5, MUITAS_TENTATIVAS, true, (req) => {
+      const email: unknown = req.body?.email;
+      return typeof email === "string" && email.trim()
+        ? `email:${email.trim().toLowerCase().slice(0, 254)}`
+        : ipKeyGenerator(req.ip ?? "");
+    }),
   };
 }

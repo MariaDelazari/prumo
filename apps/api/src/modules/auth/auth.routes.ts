@@ -41,10 +41,13 @@ const evento = (req: Request, acao: string) =>
     acao,
   });
 
-export function authRoutes(limitadorLogin: RequestHandler): Router {
+export function authRoutes(
+  limitadorLogin: RequestHandler,
+  limitadorPorEmail: RequestHandler,
+): Router {
   const router = Router();
 
-  router.post("/login", limitadorLogin, async (req, res) => {
+  router.post("/login", limitadorLogin, limitadorPorEmail, async (req, res) => {
     const dados = loginSchema.parse(req.body);
     const resultado = await authService.login(dados, contextoLogin(req));
     // Senha certa com 2FA ativo: ainda sem sessão, a tela pede o código.

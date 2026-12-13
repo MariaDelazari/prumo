@@ -67,7 +67,7 @@ export function criarApp() {
   api.use(cookieParser());
   api.use(verificarOrigem);
 
-  api.use("/auth", authRoutes(limitadores.login));
+  api.use("/auth", authRoutes(limitadores.login, limitadores.loginPorEmail));
 
   // Daqui para baixo, toda rota exige sessão válida e roda como o usuário logado:
   // cada um só enxerga os próprios dados. A área de cada rota segue o grupo de permissões.

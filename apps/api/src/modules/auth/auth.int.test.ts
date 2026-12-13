@@ -114,6 +114,8 @@ describe("bloqueio por tentativas", () => {
     const usuarios = dataSource.getRepository(Usuario);
     await usuarios.update({ email: EMAIL }, { bloqueadoAte: new Date(Date.now() - 1000) });
 
+    // App novo: o limite por e-mail (15 min, na memória) não esconde o desbloqueio da conta.
+    app = criarApp();
     expect((await entrar()).status).toBe(200);
     expect(await usuarios.findOneByOrFail({ email: EMAIL })).toMatchObject({
       tentativasFalhas: 0,
@@ -126,6 +128,21 @@ describe("bloqueio por tentativas", () => {
       expect((await entrar({ email: `x${i}@exemplo.com`, senha: SENHA })).status).toBe(401);
     }
     expect((await entrar({ email: "x10@exemplo.com", senha: SENHA })).status).toBe(429);
+  });
+
+  it("e-mail cadastrado e inventado respondem igual: o bloqueio não denuncia quem existe", async () => {
+    const respostas = async (email: string) => {
+      app = criarApp();
+      const lista: string[] = [];
+      for (let i = 0; i < 6; i++) {
+        const res = await entrar({ email, senha: "senha-errada-qualquer" });
+        lista.push(`${res.status} ${res.body.mensagem}`);
+      }
+      return lista;
+    };
+    const cadastrado = await respostas(EMAIL);
+    expect(cadastrado.at(-1)).toMatch(/^429/);
+    expect(await respostas("ninguem@exemplo.com")).toEqual(cadastrado);
   });
 });
 
