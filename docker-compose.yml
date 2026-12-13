@@ -21,6 +21,7 @@ services:
 
   # Cópia do banco uma vez por dia em dados/backups (fora do Git); guarda os últimos 14 dias.
   # Grava num arquivo temporário e só renomeia no fim: um backup pela metade nunca fica no lugar.
+  # Os arquivos ficam legíveis só pelo root (umask 077): o servidor é compartilhado.
   backup:
     image: postgres:18-alpine
     restart: unless-stopped
@@ -40,6 +41,7 @@ services:
       - sh
       - -c
       - |
+        umask 077
         while true; do
           arquivo=/backups/prumo-$$(date +%F).dump
           if pg_dump -Fc -f "$$arquivo.tmp"; then
