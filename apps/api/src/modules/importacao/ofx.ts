@@ -1,3 +1,5 @@
+import { centavosSchema, dataSchema } from "@prumo/shared";
+
 /** Uma transação lida do extrato. Valor em centavos: negativo é saída, positivo é entrada. */
 export interface TransacaoOfx {
   idExterno: string;
@@ -26,12 +28,18 @@ export function lerOfx(bytes: Buffer): TransacaoOfx[] {
   )) {
     const data = tag(bloco, "DTPOSTED").slice(0, 8);
     const valor = Math.round(Number.parseFloat(tag(bloco, "TRNAMT").replace(",", ".")) * 100);
-    if (!/^\d{8}$/.test(data) || !Number.isFinite(valor) || valor === 0) continue;
+    const iso = `${data.slice(0, 4)}-${data.slice(4, 6)}-${data.slice(6, 8)}`;
+    // Data que não existe (ex.: mês 13) ou valor fora do que o Prumo guarda: a linha é ignorada.
+    const valida =
+      /^\d{8}$/.test(data) &&
+      dataSchema.safeParse(iso).success &&
+      valor !== 0 &&
+      centavosSchema.safeParse(Math.abs(valor)).success;
+    if (!valida) continue;
     const descricao = (tag(bloco, "MEMO") || tag(bloco, "NAME") || "Sem descrição").replace(
       /\s+/g,
       " ",
     );
-    const iso = `${data.slice(0, 4)}-${data.slice(4, 6)}-${data.slice(6, 8)}`;
     // Sem FITID (alguns bancos omitem), a identidade vem da data, do valor e da descrição.
     const idExterno = (tag(bloco, "FITID") || `${iso}|${valor}|${descricao}`).slice(0, 255);
     transacoes.push({ idExterno, data: iso, valor, descricao: descricao.slice(0, 150) });
