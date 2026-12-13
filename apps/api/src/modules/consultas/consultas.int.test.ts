@@ -49,6 +49,15 @@ describe("busca de CEP", () => {
     expect(fora.status).toBe(503);
     expect(fora.body.mensagem).toMatch(/preencha à mão/);
   });
+
+  it("resposta que não é JSON (página de erro do serviço) vira fora do ar", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("<html>manutenção</html>", { status: 200 }),
+    );
+    const res = await api.get("/api/consultas/cep/90010000");
+    expect(res.status).toBe(503);
+    expect(res.body.mensagem).toMatch(/preencha à mão/);
+  });
 });
 
 describe("busca de CNPJ (Minha Receita)", () => {

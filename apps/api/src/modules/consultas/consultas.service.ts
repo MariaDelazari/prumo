@@ -26,11 +26,20 @@ async function buscar(url: string): Promise<Response> {
   }
 }
 
+/** O corpo em JSON; se o serviço mandar outra coisa (ex.: página de erro), conta como fora do ar. */
+async function lerJson(resposta: Response): Promise<Record<string, unknown>> {
+  try {
+    return (await resposta.json()) as Record<string, unknown>;
+  } catch {
+    throw new AppError(FORA_DO_AR, 503);
+  }
+}
+
 export async function cep(digitos: string): Promise<EnderecoDoCep> {
   const resposta = await buscar(`${VIACEP}/${digitos}/json/`);
   if (resposta.status === 400) throw new AppError("CEP inválido.", 422);
   if (!resposta.ok) throw new AppError(FORA_DO_AR, 503);
-  const dados = (await resposta.json()) as Record<string, unknown>;
+  const dados = await lerJson(resposta);
   // O ViaCEP responde 200 com { erro: true } quando o CEP não existe.
   if (dados.erro) throw new AppError("CEP não encontrado.", 404);
   return {
@@ -50,7 +59,7 @@ export async function cnpj(digitos: string): Promise<EmpresaDoCnpj> {
   if (resposta.status === 404) throw new AppError("CNPJ não encontrado na Receita.", 404);
   if (resposta.status === 400) throw new AppError("CNPJ inválido.", 422);
   if (!resposta.ok) throw new AppError(FORA_DO_AR, 503);
-  const d = (await resposta.json()) as Record<string, unknown>;
+  const d = await lerJson(resposta);
   const cepEmpresa = texto(d.cep)?.replace(/\D/g, "") ?? null;
   const endereco = {
     cep: cepEmpresa && cepEmpresa.length === 8 ? cepEmpresa : null,
