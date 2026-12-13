@@ -223,6 +223,9 @@ export async function listarEmprestimos(filtro: { de?: string; ate?: string }) {
   }));
 }
 
+/** Teto de uma lista (anos de uso intenso cabem); acima dele, recusa em vez de cortar em silêncio. */
+const LIMITE_PARCELAS = 10_000;
+
 export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLista[]> {
   const consulta = dataSource
     .getRepository(Parcela)
@@ -231,13 +234,19 @@ export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLis
     .where("p.usuario_id = :dono", { dono: dono() })
     .orderBy("p.vencimento", "ASC")
     .addOrderBy("l.descricao", "ASC")
-    .limit(2000);
+    .limit(LIMITE_PARCELAS + 1);
   if (filtro.de) consulta.andWhere("p.vencimento >= :de", { de: filtro.de });
   if (filtro.ate) consulta.andWhere("p.vencimento <= :ate", { ate: filtro.ate });
   if (filtro.pendentes === "true") {
     consulta.andWhere("p.cancelada_em IS NULL AND p.valor_pago < p.valor");
   }
   const parcelas = await consulta.getMany();
+  if (parcelas.length > LIMITE_PARCELAS) {
+    throw new AppError(
+      "O período escolhido tem mais de 10.000 parcelas. Escolha um período menor.",
+      422,
+    );
+  }
 
   const ids = [...new Set(parcelas.map((p) => p.lancamentoId))];
   const quantidades = ids.length

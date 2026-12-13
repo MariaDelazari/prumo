@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { criarApp } from "../../app.ts";
+import { dataSource } from "../../database/data-source.ts";
 import { usarBancoDeTeste } from "../../test/banco.ts";
 import { entrar } from "../../test/sessao.ts";
 
@@ -248,5 +249,23 @@ describe("lançamentos", () => {
       lancamentoComPagamento: boolean;
     }[];
     expect(todas.find((p) => p.descricao === "Sem pagamento")?.lancamentoComPagamento).toBe(false);
+  });
+
+  it("período com parcelas demais é recusado com aviso, nunca cortado em silêncio", async () => {
+    const { body } = await criar({ parcelas: [{ vencimento: "2020-01-10", valor: 100 }] });
+    // 10.000 parcelas a mais no mesmo lançamento (direto no banco: pela API levaria minutos).
+    await dataSource.query(
+      "INSERT INTO parcelas (lancamento_id, usuario_id, numero, valor, vencimento) " +
+        "SELECT l.id, l.usuario_id, n + 1, 100, DATE '2020-01-10' + n " +
+        "FROM lancamentos l, generate_series(1, 10000) n WHERE l.id = $1",
+      [body.id],
+    );
+    const res = await api.get("/api/lancamentos/parcelas?de=2020-01-01&ate=2049-12-31");
+    expect(res.status).toBe(422);
+    expect(res.body.mensagem).toMatch(/período menor/);
+    // Um período normal continua funcionando.
+    const janeiro = await api.get("/api/lancamentos/parcelas?de=2020-01-01&ate=2020-01-31");
+    expect(janeiro.status).toBe(200);
+    expect(janeiro.body).toHaveLength(22);
   });
 });
