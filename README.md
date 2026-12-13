@@ -62,11 +62,34 @@ O CI falha se alguma entidade mudar sem a migration correspondente.
 
 ## Usuário e senha
 
-O Prumo tem um único usuário, criado pelo comando acima. Para redefinir a senha
-(até a recuperação por e-mail existir):
+O primeiro usuário (administrador) é criado pelo comando acima; os outros, pela tela
+Configurações › Usuários. Com `--gerar-senha`, o comando cria uma senha forte e mostra uma
+única vez (troque depois em Perfil › Senha e 2FA). Para redefinir uma senha esquecida:
 
 ```bash
 npm run usuario -- redefinir-senha --email voce@exemplo.com
 ```
 
-Isso encerra todas as sessões abertas.
+Isso encerra todas as sessões abertas. Com o e-mail (SMTP) configurado no `.env`, a tela de
+login também oferece "Esqueci minha senha".
+
+No servidor (Docker), o mesmo comando roda dentro do contêiner, e o cadastro inicial
+(subcategorias, bancos, contas e formas de pagamento) vem de um arquivo SQL:
+
+```bash
+docker compose exec -it api node apps/api/dist/scripts/usuario.js criar --email voce@exemplo.com --gerar-senha
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < infra/cadastro-inicial.sql
+```
+
+## Backup do banco (servidor)
+
+O serviço `backup` do `docker-compose.yml` copia o banco uma vez por dia para
+`dados/backups/prumo-AAAA-MM-DD.dump` e guarda os últimos 14 dias. Copie essa pasta para
+fora do servidor de vez em quando: o backup no mesmo disco não protege contra perder o disco.
+Os arquivos são gravados pelo contêiner como root, então copiá-los pede `sudo`.
+
+Para restaurar um dia (substitui o que está no banco):
+
+```bash
+docker compose exec -T db sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < dados/backups/prumo-AAAA-MM-DD.dump
+```

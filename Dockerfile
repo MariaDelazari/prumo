@@ -32,7 +32,7 @@ EXPOSE 3340
 CMD ["sh", "-c", "node node_modules/typeorm/cli.js -d apps/api/dist/database/data-source.js migration:run && exec node apps/api/dist/server.js"]
 
 # ---------- Web: o site estático e o proxy /api ----------
-FROM nginx:1.29-alpine AS web
+FROM nginx:1.30-alpine AS web
 COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
 EXPOSE 80

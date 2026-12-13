@@ -19,6 +19,43 @@ services:
     networks:
       - default
 
+  # Cópia do banco uma vez por dia em dados/backups (fora do Git); guarda os últimos 14 dias.
+  # Grava num arquivo temporário e só renomeia no fim: um backup pela metade nunca fica no lugar.
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # O nome do arquivo segue o dia no Brasil (sem isto, seria o dia em UTC).
+      TZ: America/Sao_Paulo
+      PGHOST: db
+      PGDATABASE: ${DB_NAME}
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./dados/backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          arquivo=/backups/prumo-$$(date +%F).dump
+          if pg_dump -Fc -f "$$arquivo.tmp"; then
+            mv "$$arquivo.tmp" "$$arquivo"
+            find /backups -name 'prumo-*.dump' -mtime +13 -delete
+          else
+            rm -f "$$arquivo.tmp"
+            echo "Backup falhou; tenta de novo em 1 hora."
+            sleep 3600
+            continue
+          fi
+          sleep 86400
+        done
+    networks:
+      - default
+
   api:
     build:
       context: .
@@ -39,6 +76,13 @@ services:
       TRUST_PROXY: uniquelocal
     volumes:
       - anexos:/app/dados/anexos
+    # Pronta quando responde e alcança o banco (as migrations rodam antes, no start_period).
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3340/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     # Só na rede interna: quem fala com ela é o nginx do serviço "web".
     networks:
       - default
@@ -49,7 +93,8 @@ services:
       target: web
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
