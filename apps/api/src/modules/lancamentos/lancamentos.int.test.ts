@@ -236,5 +236,17 @@ describe("lançamentos", () => {
 
     const pendentes = await api.get("/api/lancamentos/parcelas?pendentes=true");
     expect(pendentes.body.map((p: { numero: number }) => p.numero)).toEqual([2]);
+    // A parcela 2 não foi paga, mas o lançamento já tem pagamento (na 1): não dá para cancelar.
+    expect(pendentes.body[0].lancamentoComPagamento).toBe(true);
+
+    await criar({
+      descricao: "Sem pagamento",
+      parcelas: [{ vencimento: "2027-02-10", valor: 500 }],
+    });
+    const todas = (await api.get("/api/lancamentos/parcelas")).body as {
+      descricao: string;
+      lancamentoComPagamento: boolean;
+    }[];
+    expect(todas.find((p) => p.descricao === "Sem pagamento")?.lancamentoComPagamento).toBe(false);
   });
 });

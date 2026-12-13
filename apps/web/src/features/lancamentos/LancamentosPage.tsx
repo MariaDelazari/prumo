@@ -406,10 +406,10 @@ export function LancamentosPage() {
   const podeEditar = pode("lancamentos", "editar");
   const podeCancelar = pode("lancamentos", "cancelar");
 
-  /** Editar e cancelar no menu "⋯" da linha (cancelar só sem nada pago). */
+  /** Editar e cancelar no menu "⋯" da linha (cancelar só sem nada pago no lançamento). */
   const menuDa = (l: Extract<Linha, { tipo: "parcela" }>) => [
     ...(podeEditar ? [{ key: "editar", label: "Editar", icon: <Pencil aria-hidden /> }] : []),
-    ...(podeCancelar && l.situacao !== "cancelada" && l.valorPago === 0
+    ...(podeCancelar && l.situacao !== "cancelada" && !l.lancamentoComPagamento
       ? [{ key: "cancelar", label: "Cancelar", icon: <XCircle aria-hidden />, danger: true }]
       : []),
   ];

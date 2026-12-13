@@ -273,6 +273,8 @@ export interface ParcelaLista extends Parcela {
   recorrenciaId: string | null;
   cartaoId: string | null;
   totalParcelas: number;
+  /** Alguma parcela do lançamento (esta ou outra) já recebeu pagamento: não dá para cancelar. */
+  lancamentoComPagamento: boolean;
   /** Parte da parcela que é juros (só em empréstimo; nos outros, 0). */
   juros: number;
 }

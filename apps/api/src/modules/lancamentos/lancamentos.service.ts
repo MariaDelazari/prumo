@@ -246,11 +246,12 @@ export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLis
         .createQueryBuilder("p")
         .select("p.lancamento_id", "lancamentoId")
         .addSelect("COUNT(*)::int", "total")
+        .addSelect("bool_or(p.valor_pago > 0)", "comPagamento")
         .where("p.lancamento_id IN (:...ids)", { ids })
         .groupBy("p.lancamento_id")
-        .getRawMany<{ lancamentoId: string; total: number }>()
+        .getRawMany<{ lancamentoId: string; total: number; comPagamento: boolean }>()
     : [];
-  const totalDe = new Map(quantidades.map((q) => [q.lancamentoId, q.total]));
+  const doLancamento = new Map(quantidades.map((q) => [q.lancamentoId, q]));
 
   return parcelas.map((p) => {
     const l = p.lancamento as Lancamento;
@@ -263,7 +264,8 @@ export async function listarParcelas(filtro: FiltroParcelas): Promise<ParcelaLis
       pessoaId: l.pessoaId,
       recorrenciaId: l.recorrenciaId,
       cartaoId: l.cartaoId,
-      totalParcelas: totalDe.get(l.id) ?? 1,
+      totalParcelas: doLancamento.get(l.id)?.total ?? 1,
+      lancamentoComPagamento: !!doLancamento.get(l.id)?.comPagamento,
       // A parte de juros de cada parcela é proporcional ao valor dela.
       juros: l.valorEmprestado
         ? Math.round((p.valor * (l.valorTotal - l.valorEmprestado)) / l.valorTotal)
