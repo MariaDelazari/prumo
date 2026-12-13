@@ -104,3 +104,13 @@ body {
   scroll-behavior: auto !important;
   transition-duration: 0.01ms !important;
 }
+
+/*
+ * Perfil › Conforto › Tamanho do texto: janelas e avisos crescem junto com o conteúdo.
+ * Menus suspensos ficam de fora: são posicionados pelo botão que os abre, e o zoom os deslocaria.
+ */
+.ant-modal-root,
+.ant-message,
+.ant-notification {
+  zoom: var(--zoom-conteudo, 1);
+}
