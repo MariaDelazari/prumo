@@ -6,6 +6,8 @@ import estilos from "./SeletorConta.module.css";
 interface Props {
   value?: string;
   onChange?: (id: string) => void;
+  /** Nome para leitores de tela quando não há rótulo de formulário ligado à lista. */
+  "aria-label"?: string;
 }
 
 /** Contas ativas, cada uma com o saldo atual ao lado (para ver de onde dá para tirar). */

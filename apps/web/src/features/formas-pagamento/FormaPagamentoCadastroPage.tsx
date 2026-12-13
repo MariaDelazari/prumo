@@ -192,6 +192,7 @@ function Formulario({ forma, aoSalvar }: { forma: FormaPagamento | null; aoSalva
       >
         <Form.Item name="contaId">
           <Select
+            aria-label="Conta"
             showSearch
             size="large"
             optionFilterProp="label"

@@ -112,6 +112,7 @@ export function RegrasImportacao(props: {
         </Form.Item>
         <Form.Item name="categoriaId">
           <Select
+            aria-label="Categoria da regra"
             showSearch
             optionFilterProp="label"
             placeholder="a categoria é..."

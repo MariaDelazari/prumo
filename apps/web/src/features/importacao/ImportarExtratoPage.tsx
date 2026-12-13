@@ -160,7 +160,7 @@ export function ImportarExtratoPage() {
         <div className={estilos.passo}>
           <div className={estilos.conta}>
             <span>Conta do extrato</span>
-            <SeletorConta value={contaId} onChange={setContaId} />
+            <SeletorConta aria-label="Conta do extrato" value={contaId} onChange={setContaId} />
           </div>
           <Upload
             accept=".ofx,.OFX"
@@ -221,6 +221,7 @@ export function ImportarExtratoPage() {
                     return (
                       <div className={estilos.acao}>
                         <Select<Acao>
+                          aria-label={`O que fazer com: ${t.descricao}`}
                           value={escolha.acao}
                           onChange={(acao) => mudar({ acao })}
                           popupMatchSelectWidth={false}
@@ -235,6 +236,7 @@ export function ImportarExtratoPage() {
                         {escolha.acao === "criar" && (
                           <>
                             <Select
+                              aria-label={`Categoria de: ${t.descricao}`}
                               showSearch
                               optionFilterProp="label"
                               placeholder="Categoria"
