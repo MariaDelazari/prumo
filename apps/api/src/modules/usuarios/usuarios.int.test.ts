@@ -357,6 +357,51 @@ describe("gestão de usuários", () => {
     expect((await maria.delete(`/api/usuarios/${eu.id}`)).status).toBe(422);
   });
 
+  it("exclui quem tem cadastros e está numa caixinha alheia; a caixinha fica", async () => {
+    await maria
+      .put(`/api/usuarios/grupos/${grupoFamiliaId}`)
+      .send({ nome: "Família", permissoes: [...FAMILIA, ...tudo("contas", "pessoas")] })
+      .expect(200);
+    await novaConta(bia).expect(201);
+    await bia
+      .post("/api/pessoas")
+      .send({
+        tipo: "fisica",
+        nome: "João",
+        documento: null,
+        telefone: null,
+        email: null,
+        observacao: null,
+        ativa: true,
+      })
+      .expect(201);
+    const meta = await maria
+      .post("/api/metas")
+      .send({ nome: "Viagem", valorAlvo: 100000, prazo: null, ativa: true });
+    await maria
+      .put(`/api/metas/${meta.body.id}/participantes`)
+      .send({ usuarioIds: [biaId] })
+      .expect(200);
+
+    await maria.delete(`/api/usuarios/${biaId}`).expect(204);
+    const metas = (await maria.get("/api/metas")).body as { id: string; participantes: [] }[];
+    expect(metas.find((m) => m.id === meta.body.id)?.participantes).toEqual([]);
+  });
+
+  it("quem já guardou em caixinha alheia não é excluído", async () => {
+    const meta = await maria
+      .post("/api/metas")
+      .send({ nome: "Viagem", valorAlvo: 100000, prazo: null, ativa: true });
+    await maria.put(`/api/metas/${meta.body.id}/participantes`).send({ usuarioIds: [biaId] });
+    await enviar(bia, `/api/metas/${meta.body.id}/movimentos`, {
+      tipo: "aporte",
+      valor: 1000,
+      data: "2026-12-05",
+      observacao: null,
+    }).expect(201);
+    expect((await maria.delete(`/api/usuarios/${biaId}`)).status).toBe(422);
+  });
+
   it("quem gerencia usuários sem ser administrador não dá acesso total", async () => {
     await maria
       .put(`/api/usuarios/grupos/${grupoFamiliaId}`)

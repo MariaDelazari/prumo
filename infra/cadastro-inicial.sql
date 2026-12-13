@@ -66,7 +66,7 @@ from (values
   ('receita', 'Outros recebimentos', 'Presentes recebidos')
 ) v(tipo, pai, sub)
 join categorias p
-  on p.usuario_id = (select id from eu) and p.pai_id is null and p.tipo = v.tipo and p.nome = v.pai
+  on p.usuario_id = (select id from eu) and p.pai_id is null and p.tipo = v.tipo and lower(p.nome) = lower(v.pai)
 on conflict do nothing;
 
 -- Instituições com o código ISPB oficial (para aparecer o logo).
@@ -82,7 +82,7 @@ on conflict do nothing;
 -- Contas com saldo zero a partir de hoje (ajuste o saldo real na tela).
 insert into contas (usuario_id, nome, tipo, instituicao_id, saldo_inicial, data_saldo_inicial)
 select (select id from eu), n, t,
-  (select id from instituicoes where usuario_id = (select id from eu) and nome = b), 0, current_date
+  (select id from instituicoes where usuario_id = (select id from eu) and lower(nome) = lower(b)), 0, current_date
 from (values
   ('Carteira', 'carteira', null), ('Nubank', 'corrente', 'Nubank'),
   ('Inter', 'corrente', 'Inter'), ('Poupança Caixa', 'poupanca', 'Caixa')
@@ -91,7 +91,7 @@ on conflict do nothing;
 
 insert into formas_pagamento (usuario_id, nome, tipo, uso, conta_id, detalhes)
 select (select id from eu), n, t, u,
-  (select id from contas where usuario_id = (select id from eu) and nome = c), d::jsonb
+  (select id from contas where usuario_id = (select id from eu) and lower(nome) = lower(c)), d::jsonb
 from (values
   ('Dinheiro', 'dinheiro', 'ambos', 'Carteira', '{}'),
   ('PIX Nubank', 'pix', 'ambos', 'Nubank', '{"tipoChave":null,"chave":null}'),

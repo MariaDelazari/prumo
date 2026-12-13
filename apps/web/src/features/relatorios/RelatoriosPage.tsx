@@ -152,17 +152,18 @@ function ResumoDoAno({ meses }: { meses: Mes[] }) {
 
 /** Receitas e despesas de cada mês em colunas lado a lado, com o resultado embaixo. */
 function MesAMes({ meses }: { meses: Mes[] }) {
-  const maior = Math.max(1, ...meses.flatMap((m) => [m.receitas, m.despesas]));
+  const maior = Math.max(0, ...meses.flatMap((m) => [m.receitas, m.despesas]));
   const atual = hoje().slice(0, 7);
-  const altura = (valor: number) => `${(valor / maior) * 100}%`;
+  const altura = (valor: number) => (maior ? `${(valor / maior) * 100}%` : "0%");
 
   return (
     <>
       <div className={estilos.grafico} role="img" aria-label="Receitas e despesas de cada mês">
         {/* Linhas de referência: o maior valor do ano e a metade dele. */}
         <div className={estilos.guias} aria-hidden>
-          <span>{formatarReais(maior)}</span>
-          <span>{formatarReais(maior / 2)}</span>
+          {/* Ano sem nada: as linhas ficam, sem valores (não há escala). */}
+          <span>{maior ? formatarReais(maior) : ""}</span>
+          <span>{maior ? formatarReais(Math.round(maior / 2)) : ""}</span>
           <span />
         </div>
         {meses.map((m) => {

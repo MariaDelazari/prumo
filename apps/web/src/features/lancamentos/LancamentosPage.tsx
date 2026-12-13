@@ -2,6 +2,7 @@ import {
   type Ajuste,
   type EmprestimoFeito,
   type Fatura,
+  type Lancamento,
   faltaNaFatura,
   situacaoFatura,
   ehEmprestimo,
@@ -52,7 +53,6 @@ import { useAjustes } from "../ajustes/api.ts";
 import { useRecorrencias } from "../recorrencias/api.ts";
 import { quandoRepete, situacaoRecorrencia } from "../recorrencias/descricao.ts";
 import { useTransferencias } from "../transferencias/api.ts";
-import type { Lancamento } from "@prumo/shared";
 import { api } from "../../lib/http.ts";
 import { useCancelarLancamento, useEmprestimosFeitos, useParcelas } from "./api.ts";
 import { JanelaMotivo } from "./JanelaMotivo.tsx";
@@ -702,8 +702,8 @@ export function LancamentosPage() {
             titulo: "Cancelar lançamento",
             explicacao:
               cancelando.parcelas > 1
-                ? `Cancela o lançamento inteiro, com as ${cancelando.parcelas} parcelas. Sai das listas, mas continua no histórico com o motivo.`
-                : "O lançamento sai das listas, mas continua no histórico com o motivo.",
+                ? `Cancela o lançamento inteiro, com as ${cancelando.parcelas} parcelas. Elas ficam apagadas na lista e deixam de contar nos totais. O motivo fica no histórico.`
+                : "O lançamento fica apagado na lista e deixa de contar nos totais. O motivo fica no histórico.",
             botao: "Cancelar lançamento",
           }
         }
@@ -731,15 +731,14 @@ export function LancamentosPage() {
       : l.tipo === "fatura"
         ? faltaNaFatura(l) > 0 && (
             <Button
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={() =>
                 setAlvoFatura({
                   faturaId: l.id,
                   titulo: titulo(l),
                   falta: faltaNaFatura(l),
                   contaId: cartaoDe(l.cartaoId)?.contaId ?? null,
-                });
-              }}
+                })
+              }
             >
               Pagar
             </Button>
@@ -747,8 +746,7 @@ export function LancamentosPage() {
         : ehParcela(l) &&
           emAberto(l) && (
             <Button
-              onClick={(e) => {
-                e.stopPropagation();
+              onClick={() =>
                 setAlvo({
                   parcelaId: l.id,
                   natureza: l.natureza,
@@ -757,8 +755,8 @@ export function LancamentosPage() {
                       ? `${l.descricao} (${l.numero}/${l.totalParcelas})`
                       : l.descricao,
                   falta: falta(l),
-                });
-              }}
+                })
+              }
             >
               {acaoBaixa(l.natureza)}
             </Button>

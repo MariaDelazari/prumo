@@ -877,7 +877,7 @@ function FormularioEdicao({
               ? {
                   titulo: "Cancelar lançamento",
                   explicacao:
-                    "O lançamento sai das listas, mas continua no histórico com o motivo.",
+                    "O lançamento fica apagado na lista e deixa de contar nos totais. O motivo fica no histórico.",
                   botao: "Cancelar lançamento",
                 }
               : pedido
