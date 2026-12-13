@@ -6,6 +6,8 @@ interface Props {
   onChange?: (centavos: number | null) => void;
   id?: string;
   disabled?: boolean;
+  /** Nome para leitores de tela quando o campo não tem rótulo visível (ex.: numa lista). */
+  "aria-label"?: string;
 }
 
 /** "1234.5" → "1.234,50". Enquanto se digita, o texto fica como está (o cursor não pula). */
@@ -25,10 +27,11 @@ function ler(texto: string | undefined): number {
 }
 
 /** Campo em reais que entrega centavos inteiros ao formulário. */
-export function CampoDinheiro({ value, onChange, id, disabled }: Props) {
+export function CampoDinheiro({ value, onChange, id, disabled, "aria-label": nome }: Props) {
   return (
     <InputNumber<number>
       id={id}
+      aria-label={nome}
       disabled={disabled}
       prefix="R$"
       precision={2}

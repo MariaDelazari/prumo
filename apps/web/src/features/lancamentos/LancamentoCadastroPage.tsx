@@ -154,6 +154,10 @@ function FormularioNovo(props: {
   const { data: contas } = useContas();
   const ladoInicial = pagamentoSai(props.natureza) ? "pagar" : "receber";
   const lado = Form.useWatch("lado", form) ?? ladoInicial;
+  const perguntaEmprestimo =
+    lado === "pagar"
+      ? "É dinheiro que peguei emprestado (eu devo)"
+      : "É dinheiro que emprestei (me devem)";
   const emprestimo = Form.useWatch("emprestimo", form) ?? ehEmprestimo(props.natureza);
   const repete = (Form.useWatch("repete", form) ?? false) && !emprestimo;
   const natureza = naturezaDe(lado, emprestimo);
@@ -329,13 +333,9 @@ function FormularioNovo(props: {
         </Form.Item>
         <div className={pagina.perguntas}>
           <Form.Item name="emprestimo" valuePropName="checked" noStyle>
-            <Switch />
+            <Switch aria-label={perguntaEmprestimo} />
           </Form.Item>
-          <span>
-            {lado === "pagar"
-              ? "É dinheiro que peguei emprestado (eu devo)"
-              : "É dinheiro que emprestei (me devem)"}
-          </span>
+          <span>{perguntaEmprestimo}</span>
         </div>
         {!emprestimo && (
           <Form.Item name="repete" className={pagina.repete}>

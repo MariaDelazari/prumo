@@ -178,6 +178,7 @@ function Formulario({ meta, aoSalvar }: { meta: Meta | null; aoSalvar: (meta: Me
           <Select
             mode="multiple"
             allowClear
+            aria-label="Compartilhar com"
             className={estilos.selecaoPessoas}
             placeholder={
               opcoes.length

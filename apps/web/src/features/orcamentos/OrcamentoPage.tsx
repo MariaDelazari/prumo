@@ -152,6 +152,7 @@ export function OrcamentoPage() {
                   </div>
                   <div className={estilos.campo}>
                     <CampoDinheiro
+                      aria-label={`Limite de ${c.nome}`}
                       disabled={!podeEditar}
                       value={limite}
                       onChange={(valor) => setLimites({ ...limites, [c.id]: valor || null })}

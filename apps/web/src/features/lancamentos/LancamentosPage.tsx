@@ -439,6 +439,7 @@ export function LancamentosPage() {
         extra={
           <>
             <Select<Situacao>
+              aria-label="Situação"
               className={estilos.filtroSelect}
               value={situacao}
               onChange={(v) => mudar({ situacao: v })}
@@ -446,6 +447,7 @@ export function LancamentosPage() {
               popupMatchSelectWidth={false}
             />
             <Select<Tipo>
+              aria-label="Tipo"
               className={estilos.filtroSelect}
               value={tipo}
               onChange={(v) => mudar({ tipo: v })}

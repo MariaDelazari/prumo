@@ -72,6 +72,7 @@ export function LogsAba() {
             allowClear
             className={estilos.select}
             placeholder="Quem"
+            aria-label="Quem"
             value={filtro.usuarioId}
             onChange={(v?: string) => mudar({ usuarioId: v })}
             options={data?.usuarios.map((u) => ({ value: u.id, label: u.nome }))}
@@ -83,6 +84,7 @@ export function LogsAba() {
             optionFilterProp="label"
             className={estilos.select}
             placeholder="Onde"
+            aria-label="Onde"
             value={filtro.entidade}
             onChange={(v?: string) => mudar({ entidade: v })}
             options={opcoes(NOMES_ENTIDADE)}
@@ -94,6 +96,7 @@ export function LogsAba() {
             optionFilterProp="label"
             className={estilos.select}
             placeholder="Ação"
+            aria-label="Ação"
             value={filtro.acao}
             onChange={(v?: string) => mudar({ acao: v })}
             options={opcoes(NOMES_ACAO)}
