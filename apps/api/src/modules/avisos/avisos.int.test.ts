@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { hojeNoBrasil } from "@prumo/shared";
+import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { criarApp } from "../../app.ts";
 import { usarBancoDeTeste } from "../../test/banco.ts";
@@ -138,5 +139,23 @@ describe("avisos", () => {
     expect(body).toContainEqual(
       expect.objectContaining({ id: `meta-alcancada-${meta.body.id}`, gravidade: "info" }),
     );
+  });
+});
+
+describe("aviso de segurança", () => {
+  it("muitas tentativas erradas de entrar avisam quem vê os Logs", async () => {
+    const semAviso = (await api.get("/api/avisos")).body as { id: string }[];
+    expect(semAviso.some((a) => a.id.startsWith("login-suspeito"))).toBe(false);
+
+    const app = criarApp();
+    for (let i = 0; i < 5; i++) {
+      await request(app)
+        .post("/api/auth/login")
+        .send({ email: "maria@exemplo.com", senha: "Errada-mas-forte-123" })
+        .expect((r) => expect([401, 429]).toContain(r.status));
+    }
+    const avisos = (await api.get("/api/avisos")).body as { id: string; titulo: string }[];
+    const aviso = avisos.find((a) => a.id.startsWith("login-suspeito"));
+    expect(aviso?.titulo).toMatch(/^5 tentativas erradas/);
   });
 });

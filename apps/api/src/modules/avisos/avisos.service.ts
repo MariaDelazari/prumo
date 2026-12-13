@@ -6,6 +6,9 @@ import {
   pode,
   progressoMeta,
 } from "@prumo/shared";
+import { MoreThan } from "typeorm";
+import { dataSource } from "../../database/data-source.ts";
+import { Auditoria } from "../auditoria/auditoria.entity.ts";
 import * as faturas from "../cartoes/faturas.service.ts";
 import * as categorias from "../categorias/categorias.service.ts";
 import * as contas from "../contas/contas.service.ts";
@@ -15,6 +18,8 @@ import * as orcamentos from "../orcamentos/orcamentos.service.ts";
 import { hoje } from "../../shared/datas.ts";
 
 const DIAS_ANTES = 3;
+/** A partir de quantas senhas ou códigos errados em 24 horas quem vê os Logs é avisado. */
+const FALHAS_DE_LOGIN_SUSPEITAS = 5;
 
 const somarDias = (iso: string, dias: number) =>
   new Date(Date.parse(iso) + dias * 86_400_000).toISOString().slice(0, 10);
@@ -139,6 +144,23 @@ export async function listar(permissoes: Permissoes): Promise<Aviso[]> {
         titulo: `${nomes.get(item.categoriaId) ?? "Categoria"} ${passou ? "passou do orçamento" : "está perto do limite"}`,
         detalhe: `${reais(gasto)} de ${reais(item.limite)} no mês`,
         link: "/orcamento",
+      });
+    }
+  }
+
+  // Segurança: muitas tentativas erradas de entrar (alguém pode estar tentando adivinhar).
+  if (pode(permissoes, "logs")) {
+    const desde = new Date(Date.now() - 86_400_000);
+    const falhas = await dataSource
+      .getRepository(Auditoria)
+      .countBy({ acao: "falha_login", criadaEm: MoreThan(desde) });
+    if (falhas >= FALHAS_DE_LOGIN_SUSPEITAS) {
+      avisos.push({
+        id: `login-suspeito-${hoje()}`,
+        gravidade: "alerta",
+        titulo: `${plural(falhas, "tentativa errada", "tentativas erradas")} de entrar em 24 horas`,
+        detalhe: "Senha ou código errados. Veja nos Logs de quem e de onde vieram.",
+        link: "/configuracoes/logs?acao=falha_login",
       });
     }
   }
