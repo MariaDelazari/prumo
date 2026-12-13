@@ -64,6 +64,18 @@ describe("relatórios", () => {
       parcelas: [{ vencimento: "2026-11-05", valor: 50000 }],
     });
 
+    // Cancelado não conta em nenhum dos dois relatórios.
+    const cancelado = await lancar({
+      natureza: "despesa",
+      categoriaId: mercado,
+      parcelas: [{ vencimento: "2026-11-20", valor: 7000 }],
+    });
+    await api
+      .post(`/api/lancamentos/${cancelado.body.id}/cancelar`)
+      .set("Idempotency-Key", randomUUID())
+      .send({ motivo: "Lançado em dobro", versao: cancelado.body.versao })
+      .expect(200);
+
     const mensal = await api.get("/api/relatorios/mensal?de=2026-01-01&ate=2026-12-31");
     expect(mensal.body).toEqual([
       { mes: "2026-11", receitas: 50000, despesas: 15000 },
