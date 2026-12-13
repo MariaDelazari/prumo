@@ -1,5 +1,6 @@
-import { grupoSchema, usuarioEdicaoSchema, usuarioSchema, z } from "@prumo/shared";
-import { Router } from "express";
+import { grupoSchema, pode, usuarioEdicaoSchema, usuarioSchema, z } from "@prumo/shared";
+import { type RequestHandler, Router } from "express";
+import { AppError } from "../../shared/errors.ts";
 import { usuarioAtual } from "../auth/autenticar.ts";
 import { contextoDa } from "../../shared/http/contexto.ts";
 import { idDaRota } from "../../shared/http/params.ts";
@@ -11,8 +12,13 @@ const moverParaSchema = z.object({ moverPara: z.uuid().nullish().default(null) }
 export function usuariosRoutes(): Router {
   const router = Router();
   const deUsuarios = exigir("usuarios");
-  // A lista de grupos é livre para ler: o cadastro de usuário precisa dela para escolher.
-  const deGrupos = exigir("grupos", { listasLivres: true });
+  const deGrupos = exigir("grupos");
+  // A lista de grupos serve às telas de usuários (escolher o grupo) e de grupos; mais ninguém.
+  const verGrupos: RequestHandler = (req, _res, next) => {
+    const { permissoes } = usuarioAtual(req);
+    if (pode(permissoes, "usuarios") || pode(permissoes, "grupos")) return next();
+    throw new AppError("Seu grupo de permissões não tem acesso a Grupos de permissões.", 403);
+  };
 
   router.get("/", deUsuarios, async (_req, res) => {
     res.json(await usuarios.listar());
@@ -33,17 +39,20 @@ export function usuariosRoutes(): Router {
     res.status(204).end();
   });
 
-  router.get("/grupos", deGrupos, async (_req, res) => {
+  router.get("/grupos", verGrupos, async (_req, res) => {
     res.json(await usuarios.listarGrupos());
   });
 
   router.post("/grupos", deGrupos, async (req, res) => {
-    res.status(201).json(await usuarios.criarGrupo(contextoDa(req), grupoSchema.parse(req.body)));
+    const dados = grupoSchema.parse(req.body);
+    res.status(201).json(await usuarios.criarGrupo(usuarioAtual(req), contextoDa(req), dados));
   });
 
   router.put("/grupos/:id", deGrupos, async (req, res) => {
     const dados = grupoSchema.parse(req.body);
-    res.json(await usuarios.atualizarGrupo(contextoDa(req), idDaRota(req), dados));
+    res.json(
+      await usuarios.atualizarGrupo(usuarioAtual(req), contextoDa(req), idDaRota(req), dados),
+    );
   });
 
   router.delete("/grupos/:id", deGrupos, async (req, res) => {

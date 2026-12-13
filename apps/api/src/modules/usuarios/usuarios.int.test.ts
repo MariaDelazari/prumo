@@ -180,8 +180,8 @@ describe("permissões por área", () => {
     expect((await novaConta(bia)).status).toBe(403);
     expect((await bia.get("/api/relatorios/mensal?de=2026-12-01&ate=2026-12-31")).status).toBe(403);
     expect((await bia.get("/api/usuarios")).status).toBe(403);
-    // A lista de grupos é livre para ler (o cadastro de usuário usa); mexer, não.
-    expect((await bia.get("/api/usuarios/grupos")).status).toBe(200);
+    // Grupos e suas permissões: só para quem gerencia usuários ou grupos.
+    expect((await bia.get("/api/usuarios/grupos")).status).toBe(403);
     expect(
       (await bia.post("/api/usuarios/grupos").send({ nome: "X", permissoes: [] })).status,
     ).toBe(403);
@@ -420,6 +420,63 @@ describe("gestão de usuários", () => {
       ativo: true,
     });
     expect(res.status).toBe(403);
+  });
+
+  it("quem gerencia usuários e grupos não sobe de poder nem entra na conta de outra pessoa", async () => {
+    // Bia passa a gerenciar usuários e grupos (sem ser administradora, sem as finanças).
+    const gestao = tudo("usuarios", "grupos");
+    await maria
+      .put(`/api/usuarios/grupos/${grupoFamiliaId}`)
+      .send({ nome: "Família", permissoes: gestao })
+      .expect(200);
+    const comFinancas = await maria
+      .post("/api/usuarios/grupos")
+      .send({ nome: "Finanças", permissoes: FAMILIA });
+    const carla = await maria.post("/api/usuarios").send({
+      nome: "Carla",
+      email: "carla@exemplo.com",
+      senha: "Mangue-Palmeira-Ventania",
+      grupoId: comFinancas.body.id,
+      ativo: true,
+    });
+
+    // Dar a si mesma (ou a um grupo novo) permissões que não tem: recusado.
+    const proprio = await bia
+      .put(`/api/usuarios/grupos/${grupoFamiliaId}`)
+      .send({ nome: "Família", permissoes: [...gestao, "logs.ver"] });
+    expect(proprio.status).toBe(403);
+    const novo = await bia.post("/api/usuarios/grupos").send({ nome: "X", permissoes: FAMILIA });
+    expect(novo.status).toBe(403);
+    // Nem mexer num grupo com mais poder que o dela.
+    const outro = await bia
+      .put(`/api/usuarios/grupos/${comFinancas.body.id}`)
+      .send({ nome: "Finanças 2", permissoes: FAMILIA });
+    expect(outro.status).toBe(403);
+
+    // Trocar a senha ou o e-mail de outra pessoa (para entrar como ela): só o administrador.
+    const dadosCarla = {
+      nome: "Carla",
+      grupoId: comFinancas.body.id,
+      ativo: true,
+    };
+    const senha = await bia.put(`/api/usuarios/${carla.body.id}`).send({
+      ...dadosCarla,
+      email: "carla@exemplo.com",
+      senha: "Girafa-Laranja-Trovao-88",
+    });
+    expect(senha.status).toBe(403);
+    const email = await bia
+      .put(`/api/usuarios/${carla.body.id}`)
+      .send({ ...dadosCarla, email: "bia.atacante@exemplo.com", senha: null });
+    expect(email.status).toBe(403);
+    // A Carla continua entrando com a senha dela.
+    await login("carla@exemplo.com", "Mangue-Palmeira-Ventania");
+
+    // Editar o resto (ex.: o nome) continua possível.
+    const nome = await bia
+      .put(`/api/usuarios/${carla.body.id}`)
+      .send({ ...dadosCarla, nome: "Carla Souza", email: "carla@exemplo.com", senha: null });
+    expect(nome.status).toBe(200);
   });
 });
 

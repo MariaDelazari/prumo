@@ -63,6 +63,18 @@ function garantirPodeAdministrar(ator: UsuarioSessao, grupoAdministrador: boolea
   }
 }
 
+/**
+ * Ninguém dá mais poder do que tem: quem gerencia usuários e grupos sem ser administrador
+ * só concede (no grupo ou colocando alguém num grupo) permissões que ele mesmo tem.
+ */
+function garantirSemEscalada(ator: UsuarioSessao, permissoes: readonly string[]) {
+  if (ator.administrador) return;
+  const minhas = new Set<string>(ator.permissoes);
+  if (permissoes.some((p) => !minhas.has(p))) {
+    throw new AppError("Você só pode dar permissões que você mesmo tem.", 403);
+  }
+}
+
 export async function criar(
   ator: UsuarioSessao,
   contexto: Contexto,
@@ -73,6 +85,7 @@ export async function criar(
   return dataSource.transaction(async (manager) => {
     const grupo = await grupoOuErro(manager, dados.grupoId);
     garantirPodeAdministrar(ator, grupo.administrador);
+    garantirSemEscalada(ator, grupo.permissoes);
     await garantirEmailLivre(manager, dados.email);
     const usuario = await manager.save(
       manager.create(Usuario, {
@@ -116,8 +129,18 @@ export async function atualizar(
     if (!usuario) throw new AppError("Usuário não encontrado.", 404);
     const grupo = await grupoOuErro(manager, dados.grupoId);
     garantirPodeAdministrar(ator, !!usuario.grupo?.administrador || grupo.administrador);
+    if (grupo.id !== usuario.grupoId) garantirSemEscalada(ator, grupo.permissoes);
     if (id === ator.id && (!dados.ativo || dados.grupoId !== usuario.grupoId)) {
       throw new AppError("Você não pode desativar nem trocar o grupo de você mesmo.", 422);
+    }
+    // Senha e e-mail (o login) de outra pessoa: só o administrador. Com eles, quem gerencia
+    // usuários entraria como a pessoa e veria as finanças dela.
+    const trocaAcesso = !!dados.senha || dados.email !== usuario.email;
+    if (trocaAcesso && id !== ator.id && !ator.administrador) {
+      throw new AppError(
+        "Só um administrador pode trocar a senha ou o e-mail de outra pessoa.",
+        403,
+      );
     }
     await garantirEmailLivre(manager, dados.email, id);
 
@@ -204,7 +227,12 @@ async function grupoEditavel(manager: EntityManager, id: string) {
   return grupo;
 }
 
-export async function criarGrupo(contexto: Contexto, dados: GrupoInput): Promise<Grupo> {
+export async function criarGrupo(
+  ator: UsuarioSessao,
+  contexto: Contexto,
+  dados: GrupoInput,
+): Promise<Grupo> {
+  garantirSemEscalada(ator, dados.permissoes);
   return dataSource.transaction(async (manager) => {
     await garantirNomeLivre(manager, dados.nome);
     const grupo = await manager.save(manager.create(GrupoPermissao, dados));
@@ -218,9 +246,16 @@ export async function criarGrupo(contexto: Contexto, dados: GrupoInput): Promise
   });
 }
 
-export async function atualizarGrupo(contexto: Contexto, id: string, dados: GrupoInput) {
+export async function atualizarGrupo(
+  ator: UsuarioSessao,
+  contexto: Contexto,
+  id: string,
+  dados: GrupoInput,
+) {
   await dataSource.transaction(async (manager) => {
-    await grupoEditavel(manager, id);
+    const atual = await grupoEditavel(manager, id);
+    // Nem dar permissões a mais, nem mexer num grupo que tem mais poder do que quem edita.
+    garantirSemEscalada(ator, [...atual.permissoes, ...dados.permissoes]);
     await garantirNomeLivre(manager, dados.nome, id);
     await manager.update(GrupoPermissao, id, dados);
     await auditoria.registrar(manager, contexto, {
@@ -250,6 +285,7 @@ export async function excluirGrupo(
       }
       destino = await grupoOuErro(manager, moverPara);
       garantirPodeAdministrar(ator, destino.administrador);
+      garantirSemEscalada(ator, destino.permissoes);
       await manager.update(Usuario, { grupoId: id }, { grupoId: destino.id });
     }
     await manager.delete(GrupoPermissao, id);
