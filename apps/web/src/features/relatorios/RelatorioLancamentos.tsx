@@ -4,9 +4,10 @@ import {
   NOMES_NATUREZA_LANCAMENTO,
   pagamentoSai,
 } from "@prumo/shared";
-import { Empty, Input, Select, Skeleton } from "antd";
+import { Alert, Button, Empty, Input, Select, Skeleton } from "antd";
 import { ArrowDownLeft, ArrowUpRight, Hourglass, Scale } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { BotaoPdf } from "../../components/BotaoPdf.tsx";
 import { formatarData, formatarReais, hoje, periodoDoMes } from "../../lib/formatos.ts";
@@ -16,6 +17,9 @@ import { EtiquetaSituacao, situacaoNaTela, type SituacaoTela } from "../lancamen
 import { usePessoas } from "../pessoas/api.ts";
 import { CartaoMetrica, GradeMetricas } from "../../components/CartaoMetrica.tsx";
 import estilos from "./RelatoriosPage.module.css";
+
+/** Linhas desenhadas de início: período longo (anos) não trava a tela; o PDF sai com todas. */
+const LINHAS_NA_TELA = 500;
 
 const SITUACOES: { value: SituacaoTela; label: string }[] = [
   { value: "pendente", label: "Em aberto" },
@@ -38,17 +42,29 @@ export function RelatorioLancamentos() {
   const [pessoaId, setPessoaId] = useState<string | null>(null);
   const [situacoes, setSituacoes] = useState<SituacaoTela[]>([]);
   const [busca, setBusca] = useState("");
+  const [todas, setTodas] = useState(false);
   const periodoValido = !!de && !!ate && de <= ate;
-  const { data: parcelas, isPending } = useParcelas(periodoValido ? { de, ate } : { de, ate: de });
+  const {
+    data: parcelas,
+    isPending,
+    error,
+  } = useParcelas(periodoValido ? { de, ate } : { de, ate: de });
   const { data: categorias = [] } = useCategorias();
   const { data: pessoas = [] } = usePessoas();
   const dia = hoje();
 
+  // Antes de imprimir (Baixar PDF), desenha todas as linhas, já, para o PDF sair completo.
+  useEffect(() => {
+    const desenharTodas = () => flushSync(() => setTodas(true));
+    window.addEventListener("beforeprint", desenharTodas);
+    return () => window.removeEventListener("beforeprint", desenharTodas);
+  }, []);
+
+  const categoriaPorId = new Map(categorias.map((c) => [c.id, c]));
+  const pessoaPorId = new Map(pessoas.map((x) => [x.id, x]));
   // A categoria principal inclui as subcategorias dela.
   const daCategoria = (id: string | null) =>
-    !categoriaId ||
-    id === categoriaId ||
-    categorias.find((c) => c.id === id)?.paiId === categoriaId;
+    !categoriaId || id === categoriaId || (!!id && categoriaPorId.get(id)?.paiId === categoriaId);
   const termo = busca.trim().toLowerCase();
   const lista = (parcelas ?? []).filter(
     (p) =>
@@ -63,12 +79,13 @@ export function RelatorioLancamentos() {
   const saidas = ativas.filter((p) => pagamentoSai(p.natureza)).reduce((s, p) => s + p.valor, 0);
   const emAberto = ativas.reduce((s, p) => s + (p.valor - p.valorPago), 0);
   const nomeCategoria = (id: string | null) => {
-    const c = categorias.find((x) => x.id === id);
+    const c = id ? categoriaPorId.get(id) : undefined;
     if (!c) return "—";
-    const mae = c.paiId && categorias.find((x) => x.id === c.paiId);
+    const mae = c.paiId ? categoriaPorId.get(c.paiId) : undefined;
     return mae ? `${mae.nome} › ${c.nome}` : c.nome;
   };
-  const nomePessoa = (id: string | null) => pessoas.find((x) => x.id === id)?.nome ?? "—";
+  const nomePessoa = (id: string | null) => (id && pessoaPorId.get(id)?.nome) || "—";
+  const visiveis = todas ? lista : lista.slice(0, LINHAS_NA_TELA);
 
   const resumoFiltros = [
     `${formatarData(de)} a ${formatarData(ate)}`,
@@ -148,6 +165,9 @@ export function RelatorioLancamentos() {
 
       {!periodoValido ? (
         <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Escolha um período válido." />
+      ) : error ? (
+        // Ex.: período grande demais. Sem a lista inteira, os totais estariam errados.
+        <Alert type="warning" showIcon title={error.message} />
       ) : isPending ? (
         <Skeleton active />
       ) : (
@@ -198,7 +218,7 @@ export function RelatorioLancamentos() {
                   </tr>
                 </thead>
                 <tbody>
-                  {lista.map((p) => (
+                  {visiveis.map((p) => (
                     <tr key={p.id}>
                       <td>{formatarData(p.vencimento)}</td>
                       <td>
@@ -233,6 +253,11 @@ export function RelatorioLancamentos() {
                   </tr>
                 </tfoot>
               </table>
+              {visiveis.length < lista.length && (
+                <Button block type="text" onClick={() => setTodas(true)}>
+                  Mostrar todas as {lista.length} parcelas (os totais acima já somam todas)
+                </Button>
+              )}
             </section>
           )}
         </>
