@@ -82,8 +82,8 @@ function conferirVencimentos(
   if (!antigo) return salvar();
   const meses = Math.round(diasEntre(antigo, dia) / 30);
   modal.confirm({
-    title: "Esse vencimento já passou faz tempo",
-    content: `${formatarData(antigo)} foi há ${meses} ${meses === 1 ? "mês" : "meses"}: a conta vai aparecer como vencida. Confira o ano. É isso mesmo?`,
+    title: "Confira o ano do vencimento",
+    content: `${formatarData(antigo)} foi há ${meses} ${meses === 1 ? "mês" : "meses"}. Se é uma conta antiga, pode salvar: ela entra como vencida (ou marque que já está paga). Se o ano saiu errado, corrija antes.`,
     okText: "Salvar assim",
     cancelText: "Corrigir a data",
     onOk: salvar,

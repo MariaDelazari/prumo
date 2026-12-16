@@ -86,9 +86,7 @@ describe("vencimento digitado com o ano errado", () => {
     fireEvent.change(campo, { target: { value: "2026-01-06" } });
     salvar();
 
-    expect(
-      (await screen.findAllByText("Esse vencimento já passou faz tempo")).length,
-    ).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Confira o ano do vencimento")).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/06\/01\/2026 foi há \d+ meses/).length).toBeGreaterThan(0);
     expect(enviouEdicao(fetch)).toBe(false);
   });
@@ -100,6 +98,6 @@ describe("vencimento digitado com o ano errado", () => {
     salvar();
 
     await vi.waitFor(() => expect(enviouEdicao(fetch)).toBe(true));
-    expect(screen.queryByText("Esse vencimento já passou faz tempo")).toBeNull();
+    expect(screen.queryByText("Confira o ano do vencimento")).toBeNull();
   });
 });
