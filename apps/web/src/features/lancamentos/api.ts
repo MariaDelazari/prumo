@@ -117,6 +117,15 @@ export function usePerdaEmprestimo() {
   });
 }
 
+/** Exclui de vez (só o que nunca teve pagamento). */
+export function useExcluirLancamento() {
+  const atualizar = useAtualizarTudo();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/lancamentos/${id}`, { method: "DELETE" }),
+    onSuccess: atualizar,
+  });
+}
+
 export function useCancelarLancamento() {
   const atualizar = useAtualizarTudo();
   return useMutation({

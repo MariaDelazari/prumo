@@ -45,7 +45,7 @@ async function opcoesDoMenu(descricao: string) {
 }
 
 describe("lista de contas: menu ⋯", () => {
-  it("só oferece Cancelar quando nada do lançamento foi pago", async () => {
+  it("só oferece Cancelar e Excluir quando nada do lançamento foi pago", async () => {
     simularApi({
       "/auth/sessao": sessaoCom(
         ...ACOES_DA_AREA.lancamentos.map(({ acao }) => `lancamentos.${acao}`),
@@ -58,7 +58,7 @@ describe("lista de contas: menu ⋯", () => {
     });
     renderizar(<LancamentosPage />, "/lancamentos?filtro=todos");
 
-    expect(await opcoesDoMenu("Mercado")).toEqual(["Editar", "Cancelar"]);
+    expect(await opcoesDoMenu("Mercado")).toEqual(["Editar", "Cancelar", "Excluir"]);
     expect(await opcoesDoMenu("TV parcelada")).toEqual(["Editar"]);
   });
 
@@ -75,5 +75,27 @@ describe("lista de contas: menu ⋯", () => {
     expect(screen.getByRole("button", { name: "Voltar ao mês" })).toBeTruthy();
     const pedidos = fetch.mock.calls.map(([url]) => String(url));
     expect(pedidos).toContain("/api/lancamentos/parcelas?");
+  });
+
+  it("Excluir pede confirmação e só então chama a API", async () => {
+    const fetch = simularApi({
+      "/auth/sessao": sessaoCom(
+        ...ACOES_DA_AREA.lancamentos.map(({ acao }) => `lancamentos.${acao}`),
+      ),
+      "/lancamentos/parcelas": [parcela("Lançado errado", {})],
+    });
+    renderizar(<LancamentosPage />, "/lancamentos?filtro=todos");
+    const linha = (await screen.findByText("Lançado errado")).closest("tr") as HTMLElement;
+    fireEvent.click(within(linha).getByRole("button", { name: "Mais ações" }));
+    fireEvent.click(await screen.findByText("Excluir"));
+
+    expect((await screen.findAllByText('Excluir "Lançado errado"?')).length).toBeGreaterThan(0);
+    const excluiu = () =>
+      fetch.mock.calls.some(
+        ([url, opcoes]) => opcoes?.method === "DELETE" && String(url).includes("l-Lançado errado"),
+      );
+    expect(excluiu()).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    await vi.waitFor(() => expect(excluiu()).toBe(true));
   });
 });

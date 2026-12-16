@@ -43,6 +43,7 @@ import {
 } from "../recorrencias/CamposRepeticao.tsx";
 import {
   useCancelarLancamento,
+  useExcluirLancamento,
   usePerdaEmprestimo,
   useCriarLancamento,
   useEditarLancamento,
@@ -584,6 +585,28 @@ function FormularioEdicao({
     !perdido &&
     lancamento.parcelas.some(emAberto);
   const temPagamento = lancamento.parcelas.some((p) => p.valorPago > 0);
+  // Nunca mexeu em dinheiro (nem pagamento estornado): pode ser excluído de vez.
+  const semHistoricoDeDinheiro =
+    !lancamento.desembolso && lancamento.parcelas.every((p) => p.baixas.length === 0);
+  const excluir = useExcluirLancamento();
+
+  function confirmarExclusao() {
+    modal.confirm({
+      title: `Excluir "${lancamento.descricao}"?`,
+      content: "Some de tudo: listas, totais e relatórios. Fica só um registro nos Logs.",
+      okText: "Excluir",
+      okButtonProps: { danger: true },
+      cancelText: "Voltar",
+      onOk: () =>
+        excluir.mutateAsync(lancamento.id).then(
+          () => {
+            message.success("Lançamento excluído.");
+            aoSalvar();
+          },
+          (erro: Error) => message.error(erro.message),
+        ),
+    });
+  }
   const nomeConta = (id: string) => contas?.find((c) => c.id === id)?.nome ?? "";
   const pago = pagamentoSai(lancamento.natureza) ? "Pago" : "Recebido";
   const emprestimo = ehEmprestimo(lancamento.natureza);
@@ -890,6 +913,17 @@ function FormularioEdicao({
           >
             <Button danger disabled={temPagamento} onClick={() => setPedido({ tipo: "cancelar" })}>
               Cancelar lançamento
+            </Button>
+          </SecaoFormulario>
+        )}
+
+        {!perdido && semHistoricoDeDinheiro && pode("lancamentos", "cancelar") && (
+          <SecaoFormulario
+            titulo="Excluir lançamento"
+            descricao="Lançou errado? Exclui de vez: some de tudo, sem pedir motivo. Fica só um registro nos Logs."
+          >
+            <Button danger onClick={confirmarExclusao}>
+              Excluir lançamento
             </Button>
           </SecaoFormulario>
         )}

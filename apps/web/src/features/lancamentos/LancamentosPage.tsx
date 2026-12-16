@@ -28,6 +28,7 @@ import {
   MoreHorizontal,
   Pencil,
   Scale,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -54,7 +55,12 @@ import { useRecorrencias } from "../recorrencias/api.ts";
 import { quandoRepete, situacaoRecorrencia } from "../recorrencias/descricao.ts";
 import { useTransferencias } from "../transferencias/api.ts";
 import { api } from "../../lib/http.ts";
-import { useCancelarLancamento, useEmprestimosFeitos, useParcelas } from "./api.ts";
+import {
+  useCancelarLancamento,
+  useEmprestimosFeitos,
+  useExcluirLancamento,
+  useParcelas,
+} from "./api.ts";
 import { JanelaMotivo } from "./JanelaMotivo.tsx";
 import { type AlvoBaixa, JanelaBaixa } from "./JanelaBaixa.tsx";
 import estilos from "./LancamentosPage.module.css";
@@ -247,7 +253,8 @@ export function LancamentosPage() {
   const [alvoFatura, setAlvoFatura] = useState<AlvoFatura | null>(null);
   const [cancelando, setCancelando] = useState<{ id: string; parcelas: number } | null>(null);
   const cancelar = useCancelarLancamento();
-  const { message } = App.useApp();
+  const excluir = useExcluirLancamento();
+  const { message, modal } = App.useApp();
   const dia = hoje();
   // No celular a data vai para baixo da descrição, para a tabela caber sem rolar.
   const celular = !Grid.useBreakpoint().sm;
@@ -446,7 +453,29 @@ export function LancamentosPage() {
     ...(podeCancelar && l.situacao !== "cancelada" && !l.lancamentoComPagamento
       ? [{ key: "cancelar", label: "Cancelar", icon: <XCircle aria-hidden />, danger: true }]
       : []),
+    ...(podeCancelar && !l.lancamentoComPagamento
+      ? [{ key: "excluir", label: "Excluir", icon: <Trash2 aria-hidden />, danger: true }]
+      : []),
   ];
+
+  /** Lançou errado: some de vez (confirma antes, sem pedir motivo). */
+  function confirmarExclusao(l: Extract<Linha, { tipo: "parcela" }>) {
+    modal.confirm({
+      title: `Excluir "${l.descricao}"?`,
+      content:
+        l.totalParcelas > 1
+          ? `Exclui o lançamento inteiro, com as ${l.totalParcelas} parcelas. Some de tudo; fica só um registro nos Logs.`
+          : "Some de tudo: listas, totais e relatórios. Fica só um registro nos Logs.",
+      okText: "Excluir",
+      okButtonProps: { danger: true },
+      cancelText: "Voltar",
+      onOk: () =>
+        excluir.mutateAsync(l.lancamentoId).then(
+          () => message.success("Lançamento excluído."),
+          (erro: Error) => message.error(erro.message),
+        ),
+    });
+  }
 
   return (
     <>
@@ -751,7 +780,9 @@ export function LancamentosPage() {
                       onClick: ({ key }) =>
                         key === "editar"
                           ? navigate(`/lancamentos/${l.lancamentoId}`)
-                          : setCancelando({ id: l.lancamentoId, parcelas: l.totalParcelas }),
+                          : key === "excluir"
+                            ? confirmarExclusao(l)
+                            : setCancelando({ id: l.lancamentoId, parcelas: l.totalParcelas }),
                     }}
                   >
                     <Button
