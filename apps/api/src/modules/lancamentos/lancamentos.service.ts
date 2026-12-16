@@ -20,6 +20,7 @@ import * as cartoes from "../cartoes/cartoes.service.ts";
 import * as categorias from "../categorias/categorias.service.ts";
 import * as contas from "../contas/contas.service.ts";
 import * as formasPagamento from "../formas-pagamento/formas-pagamento.service.ts";
+import { Anexo } from "../anexos/anexo.entity.ts";
 import { Movimentacao } from "../movimentacoes/movimentacao.entity.ts";
 import * as movimentacoes from "../movimentacoes/movimentacoes.service.ts";
 import * as pessoas from "../pessoas/pessoas.service.ts";
@@ -468,6 +469,60 @@ export async function cancelar(
     depois: { motivo: dados.motivo },
   });
   return resposta;
+}
+
+/**
+ * Exclui de vez um lançamento que nunca mexeu em dinheiro (ex.: lançado por engano): some das
+ * listas, dos totais e dos relatórios; fica só o registro nos logs. Com qualquer pagamento
+ * (mesmo estornado), a saída é cancelar, que guarda o histórico do dinheiro.
+ * Devolve os anexos apagados, para tirar os arquivos do disco depois da transação.
+ */
+export async function excluir(
+  manager: EntityManager,
+  contexto: Contexto,
+  id: string,
+): Promise<string[]> {
+  const lancamento = await travar(manager, id);
+  garantirSemPerda(lancamento);
+  const parcelas = await manager.find(Parcela, {
+    where: { lancamentoId: id },
+    lock: { mode: "pessimistic_write" },
+  });
+  const comDinheiro = await manager.count(Movimentacao, {
+    where: [{ parcelaId: In(parcelas.map((p) => p.id)) }, { lancamentoId: id }],
+  });
+  if (comDinheiro > 0) {
+    throw new AppError(
+      "Este lançamento já teve pagamento (mesmo que estornado). Cancele em vez de excluir: o histórico do dinheiro continua.",
+      422,
+    );
+  }
+  // Compra no cartão: se a fatura dela já foi paga, a compra já foi cobrada.
+  const faturaIds = parcelas.flatMap((p) => (p.faturaId ? [p.faturaId] : []));
+  const pagas = await movimentacoes.pagamentosDeFaturas(manager, faturaIds);
+  if (pagas.some((m) => !m.anuladaEm)) {
+    throw new AppError(
+      "A fatura desta compra já tem pagamento. Estorne o pagamento da fatura antes de excluir.",
+      422,
+    );
+  }
+
+  const anexos = await manager.find(Anexo, { where: { lancamentoId: id } });
+  await manager.delete(Anexo, { lancamentoId: id });
+  await manager.delete(Parcela, { lancamentoId: id });
+  await manager.delete(Lancamento, { id });
+  await auditoria.registrar(manager, contexto, {
+    entidade: ENTIDADE,
+    entidadeId: id,
+    acao: "excluir",
+    antes: {
+      descricao: lancamento.descricao,
+      data: lancamento.data,
+      valorTotal: lancamento.valorTotal,
+      vencimentos: parcelas.map((p) => p.vencimento).sort(),
+    },
+  });
+  return anexos.map((a) => a.id);
 }
 
 function garantirSemPerda(lancamento: Lancamento) {

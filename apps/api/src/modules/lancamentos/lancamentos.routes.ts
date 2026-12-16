@@ -9,9 +9,11 @@ import {
   versaoSchema,
 } from "@prumo/shared";
 import { Router } from "express";
+import { dataSource } from "../../database/data-source.ts";
 import { contextoDa } from "../../shared/http/contexto.ts";
 import { idDaRota } from "../../shared/http/params.ts";
 import { umaVez } from "../idempotencia/idempotencia.service.ts";
+import * as anexos from "../anexos/anexos.service.ts";
 import * as lancamentos from "./lancamentos.service.ts";
 
 export function lancamentosRoutes(): Router {
@@ -42,6 +44,16 @@ export function lancamentosRoutes(): Router {
   router.put("/:id", async (req, res) => {
     const dados = lancamentoEdicaoSchema.parse(req.body);
     res.json(await lancamentos.atualizar(contextoDa(req), idDaRota(req), dados));
+  });
+
+  // Excluir de vez (só o que nunca teve pagamento). Os arquivos dos anexos saem depois.
+  router.delete("/:id", async (req, res) => {
+    const contexto = contextoDa(req);
+    const anexosApagados = await dataSource.transaction((m) =>
+      lancamentos.excluir(m, contexto, idDaRota(req)),
+    );
+    await anexos.apagarArquivos(anexosApagados);
+    res.status(204).end();
   });
 
   router.post("/:id/cancelar", async (req, res) => {

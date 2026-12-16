@@ -93,6 +93,8 @@ export function criarApp() {
     "/lancamentos",
     lancamentos(
       ["POST", /^\/[^/]+\/(cancelar|perder|desfazer-perda)$/, "cancelar"],
+      // Excluir (o que nunca teve pagamento) é da mesma permissão de cancelar.
+      ["DELETE", /^\/[^/]+$/, "cancelar"],
       ["POST", /^\/parcelas\/[^/]+\/baixas$/, "pagar"],
       ["POST", /^\/baixas\/[^/]+\/estornar$/, "estornar"],
     ),

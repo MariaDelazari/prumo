@@ -159,10 +159,16 @@ describe("recorrências", () => {
   it("desativada para de gerar; reativada, completa o que falta", async () => {
     const { body } = await criar();
     await editar(body.id, { ativa: false });
-    // Simula a passagem do tempo: some a última ocorrência criada.
-    const ultima = (await ocorrencias(body.id)).at(-1);
+    // Simula a passagem do tempo: a última ocorrência ainda não tinha sido criada
+    // (some a ocorrência e a marca de até onde a regra já gerou volta para a anterior).
+    const lista = await ocorrencias(body.id);
+    const ultima = lista.at(-1);
     await dataSource.query("DELETE FROM parcelas WHERE id = $1", [ultima?.id]);
     await dataSource.query("DELETE FROM lancamentos WHERE id = $1", [ultima?.lancamentoId]);
+    await dataSource.query("UPDATE recorrencias SET gerada_ate = $1 WHERE id = $2", [
+      lista.at(-2)?.vencimento,
+      body.id,
+    ]);
 
     await gerarTodas();
     expect(await ocorrencias(body.id)).toHaveLength(2);

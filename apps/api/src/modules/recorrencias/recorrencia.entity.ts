@@ -107,6 +107,13 @@ export class Recorrencia {
   @Column({ type: "boolean", default: true })
   ativa: boolean;
 
+  /**
+   * Até onde já gerou lançamentos. Excluir uma ocorrência não a faz voltar: a geração
+   * continua depois desta data, mesmo que a última ocorrência tenha sido apagada.
+   */
+  @Column({ type: "date", nullable: true })
+  geradaAte: string | null;
+
   @CreateDateColumn({ type: "timestamptz" })
   criadaEm: Date;
 

@@ -76,7 +76,7 @@ export const ACOES_DA_AREA: Record<Area, { acao: Acao; nome: string }[]> = {
     { acao: "ver", nome: "Ver contas a pagar e a receber e as faturas" },
     { acao: "criar", nome: "Lançar contas" },
     { acao: "editar", nome: "Editar contas e anexos" },
-    { acao: "cancelar", nome: "Cancelar contas (e dar empréstimo como perdido)" },
+    { acao: "cancelar", nome: "Cancelar e excluir contas (e dar empréstimo como perdido)" },
     { acao: "pagar", nome: "Pagar e receber (inclusive faturas)" },
     { acao: "estornar", nome: "Estornar pagamentos, transferências e ajustes" },
     { acao: "transferir", nome: "Transferir entre contas" },

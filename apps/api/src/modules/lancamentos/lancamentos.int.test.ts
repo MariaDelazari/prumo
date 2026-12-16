@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { hojeNoBrasil } from "@prumo/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { criarApp } from "../../app.ts";
 import { dataSource } from "../../database/data-source.ts";
 import { usarBancoDeTeste } from "../../test/banco.ts";
 import { entrar } from "../../test/sessao.ts";
+import { gerarTodas } from "../recorrencias/recorrencias.service.ts";
 
 usarBancoDeTeste();
 
@@ -267,5 +269,74 @@ describe("lançamentos", () => {
     const janeiro = await api.get("/api/lancamentos/parcelas?de=2020-01-01&ate=2020-01-31");
     expect(janeiro.status).toBe(200);
     expect(janeiro.body).toHaveLength(22);
+  });
+});
+
+describe("excluir lançamento", () => {
+  it("lançado por engano (sem pagamento) some de vez, com os anexos; fica o registro nos logs", async () => {
+    const { body } = await criar({ descricao: "Errado" });
+    const anexo = await api
+      .post(`/api/lancamentos/${body.id}/anexos`)
+      .set("Content-Type", "application/pdf")
+      .send(Buffer.from("%PDF-1.4 x"));
+    expect(anexo.status).toBe(201);
+
+    expect((await api.delete(`/api/lancamentos/${body.id}`)).status).toBe(204);
+    expect((await api.get(`/api/lancamentos/${body.id}`)).status).toBe(404);
+    expect((await api.get(`/api/anexos/${anexo.body.id}`)).status).toBe(404);
+    expect((await api.get("/api/lancamentos/parcelas")).body).toEqual([]);
+    const logs = (await api.get("/api/logs")).body.itens as { acao: string; entidade: string }[];
+    expect(logs.some((l) => l.acao === "excluir" && l.entidade === "lancamento")).toBe(true);
+  });
+
+  it("com pagamento, mesmo estornado, não exclui: a saída é cancelar", async () => {
+    const pago = (await criar()).body;
+    await baixar(pago.parcelas[0].id, 3000).expect(201);
+    expect((await api.delete(`/api/lancamentos/${pago.id}`)).status).toBe(422);
+
+    const estornado = (await criar({ descricao: "Estornado" })).body;
+    await baixar(estornado.parcelas[0].id, 3000).expect(201);
+    const baixaId = (await api.get(`/api/lancamentos/${estornado.id}`)).body.parcelas[0].baixas[0]
+      .id;
+    await enviar(`/api/lancamentos/baixas/${baixaId}/estornar`, { motivo: "Errado" }).expect(200);
+    const res = await api.delete(`/api/lancamentos/${estornado.id}`);
+    expect(res.status).toBe(422);
+    expect(res.body.mensagem).toMatch(/Cancele em vez de excluir/);
+  });
+
+  it("ocorrência excluída de uma recorrência não volta na próxima geração", async () => {
+    const recorrencia = await enviar("/api/recorrencias", {
+      natureza: "despesa",
+      descricao: "Curso",
+      categoriaId,
+      pessoaId: null,
+      classificacao: "fixa",
+      observacao: null,
+      valor: 18308,
+      fim: null,
+      frequencia: "mensal",
+      dia: 16,
+      intervalo: 1,
+      mes: null,
+      inicio: hojeNoBrasil(),
+    });
+    expect(recorrencia.status).toBe(201);
+    const daRegra = async () =>
+      (
+        (await api.get("/api/lancamentos/parcelas")).body as {
+          recorrenciaId: string;
+          lancamentoId: string;
+          vencimento: string;
+        }[]
+      )
+        .filter((p) => p.recorrenciaId === recorrencia.body.id)
+        .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+    const antes = await daRegra();
+    const ultima = antes.at(-1)!;
+    expect((await api.delete(`/api/lancamentos/${ultima.lancamentoId}`)).status).toBe(204);
+
+    await gerarTodas();
+    const depois = (await daRegra()).map((p) => p.vencimento);
+    expect(depois).toEqual(antes.slice(0, -1).map((p) => p.vencimento));
   });
 });

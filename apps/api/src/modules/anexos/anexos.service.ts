@@ -105,3 +105,8 @@ export async function excluir(contexto: Contexto, id: string): Promise<void> {
   });
   await rm(caminho(id), { force: true });
 }
+
+/** Tira do disco os arquivos de anexos já apagados do banco (ex.: lançamento excluído). */
+export async function apagarArquivos(ids: string[]): Promise<void> {
+  await Promise.all(ids.map((id) => rm(caminho(id), { force: true })));
+}

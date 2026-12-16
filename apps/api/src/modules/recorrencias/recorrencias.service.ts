@@ -71,7 +71,12 @@ async function montar(manager: EntityManager, regra: Recorrencia): Promise<Recor
  */
 async function gerar(manager: EntityManager, regra: Recorrencia): Promise<string[]> {
   if (!regra.ativa) return [];
-  const ultima = await lancamentos.ultimaOcorrencia(manager, regra.id);
+  const existente = await lancamentos.ultimaOcorrencia(manager, regra.id);
+  // A maior das duas: a última que existe ou até onde já gerou (se a última foi excluída).
+  const ultima = [existente, regra.geradaAte]
+    .filter((d): d is string => !!d)
+    .sort()
+    .at(-1);
   const datas = ocorrencias(regra, limiteDeGeracao(hoje())).filter(
     (data) => !ultima || data > ultima,
   );
@@ -79,6 +84,8 @@ async function gerar(manager: EntityManager, regra: Recorrencia): Promise<string
   for (const data of datas) {
     if (await lancamentos.gerarOcorrencia(manager, regra, data)) geradas.push(data);
   }
+  const ate = geradas.at(-1);
+  if (ate) await manager.update(Recorrencia, regra.id, { geradaAte: ate });
   return geradas;
 }
 
