@@ -15,6 +15,13 @@ const schema = z.object({
   DB_NAME: z.string().min(1),
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string().default(""),
+  /**
+   * Opcional: usuário só de dados (sem poder mudar tabelas nem apagar o histórico) com que a
+   * API roda. Sem ele, a API usa DB_USER. As migrations sempre usam DB_USER.
+   * Criado com infra/usuario-app.sql.
+   */
+  DB_APP_USER: z.string().min(1).optional(),
+  DB_APP_PASSWORD: z.string().optional(),
 
   /** Pasta onde ficam os anexos (fotos de recibo, PDFs). Em produção, um volume com backup. */
   ANEXOS_DIR: z.string().min(1).default("dados/anexos"),
@@ -43,6 +50,9 @@ type Env = z.infer<typeof schema>;
 function problemasDeProducao(env: Env): string[] {
   const problemas: string[] = [];
   if (env.DB_PASSWORD.length < 16) problemas.push("DB_PASSWORD: use ao menos 16 caracteres.");
+  if (env.DB_APP_USER && (env.DB_APP_PASSWORD ?? "").length < 16) {
+    problemas.push("DB_APP_PASSWORD: use ao menos 16 caracteres.");
+  }
   if (!env.APP_ORIGIN.startsWith("https://")) problemas.push("APP_ORIGIN: precisa ser HTTPS.");
   if (!env.TOTP_CHAVE) problemas.push("TOTP_CHAVE: obrigatória em produção (2FA).");
   return problemas;

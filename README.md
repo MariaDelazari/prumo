@@ -81,6 +81,24 @@ docker compose exec -it api node apps/api/dist/scripts/usuario.js criar --email 
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < infra/cadastro-inicial.sql
 ```
 
+## Usuário do banco só de dados (servidor, recomendado)
+
+Por padrão a API usa o usuário principal do banco (`DB_USER`), que pode tudo. Com um usuário
+só de dados, uma falha na API não consegue apagar tabelas, mexer no schema nem adulterar o
+histórico (ele só registra). As migrations continuam com o principal.
+
+1. No `.env`, acrescente `DB_APP_USER=prumo_app` e `DB_APP_PASSWORD=` com uma senha forte
+   (ex.: `openssl rand -hex 16`).
+2. Crie o usuário e suba a API com ele:
+
+```bash
+docker compose up -d db
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < infra/usuario-app.sql
+docker compose up -d api
+```
+
+Para voltar ao usuário principal, apague as duas linhas do `.env` e rode `docker compose up -d`.
+
 ## Backup do banco (servidor)
 
 O serviço `backup` do `docker-compose.yml` copia o banco uma vez por dia para

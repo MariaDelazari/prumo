@@ -8,6 +8,9 @@ services:
       POSTGRES_DB: ${DB_NAME:?defina DB_NAME no .env}
       POSTGRES_USER: ${DB_USER:?defina DB_USER no .env}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      # Opcionais: o usuário só de dados da API (criado por infra/usuario-app.sql).
+      DB_APP_USER: ${DB_APP_USER:-}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-}
     # Sem "ports": o banco só existe na rede interna.
     volumes:
       - db-data:/var/lib/postgresql

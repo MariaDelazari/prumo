@@ -5,6 +5,10 @@ import { gerarTodas } from "./modules/recorrencias/recorrencias.service.ts";
 import { logger } from "./shared/logger.ts";
 
 async function iniciar() {
+  // Com o usuário só de dados configurado, a API roda com ele (as migrations usam o principal).
+  if (env.DB_APP_USER) {
+    dataSource.setOptions({ username: env.DB_APP_USER, password: env.DB_APP_PASSWORD ?? "" });
+  }
   await dataSource.initialize();
 
   // Nunca roda com o schema desatualizado: as migrations são aplicadas pelo deploy, não aqui.
