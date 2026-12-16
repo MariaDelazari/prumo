@@ -30,7 +30,7 @@ import { CampoDinheiro } from "../../components/CampoDinheiro.tsx";
 import { PaginaCadastro } from "../../components/PaginaCadastro.tsx";
 import { SecaoFormulario } from "../../components/SecaoFormulario.tsx";
 import { useAcesso } from "../auth/permissoes.ts";
-import { formatarData, formatarReais, hoje } from "../../lib/formatos.ts";
+import { diasEntre, formatarData, formatarReais, hoje, somarDias } from "../../lib/formatos.ts";
 import { validarFormulario } from "../../lib/formulario.ts";
 import { useContas } from "../contas/api.ts";
 import { useCriarRecorrencia } from "../recorrencias/api.ts";
@@ -63,6 +63,32 @@ import { acaoBaixa, EtiquetaSituacao, emAberto, situacaoNaTela } from "./situaca
 
 const LISTA = "/lancamentos";
 
+/** Vencimento mais antigo que isto quase sempre é o ano digitado errado (ex.: 2026 no lugar de 2027). */
+const DIAS_PARA_DESCONFIAR = 60;
+
+/**
+ * Antes de salvar: se algum vencimento ficou muito no passado, pergunta (a conta já nasceria
+ * vencida). Sem nada suspeito, salva direto.
+ */
+function conferirVencimentos(
+  modal: ReturnType<typeof App.useApp>["modal"],
+  vencimentos: (string | null | undefined)[],
+  salvar: () => void,
+) {
+  const dia = hoje();
+  const antigo = vencimentos
+    .filter((v): v is string => !!v && v < somarDias(dia, -DIAS_PARA_DESCONFIAR))
+    .sort()[0];
+  if (!antigo) return salvar();
+  const meses = Math.round(diasEntre(antigo, dia) / 30);
+  modal.confirm({
+    title: "Esse vencimento já passou faz tempo",
+    content: `${formatarData(antigo)} foi há ${meses} ${meses === 1 ? "mês" : "meses"}: a conta vai aparecer como vencida. Confira o ano. É isso mesmo?`,
+    okText: "Salvar assim",
+    cancelText: "Corrigir a data",
+    onOk: salvar,
+  });
+}
 export function LancamentoCadastroPage() {
   const { id } = useParams();
   const novo = id === "novo";
@@ -150,7 +176,7 @@ function FormularioNovo(props: {
   const criar = useCriarLancamento();
   const criarRecorrencia = useCriarRecorrencia();
   const dataAnterior = useRef(hoje());
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { data: contas } = useContas();
   const ladoInicial = pagamentoSai(props.natureza) ? "pagar" : "receber";
   const lado = Form.useWatch("lado", form) ?? ladoInicial;
@@ -209,15 +235,17 @@ function FormularioNovo(props: {
         (caminho) => (caminho[0] === "valor" ? ["valorTotal"] : caminho),
       );
       if (!regra) return;
-      criarRecorrencia.mutate(
-        { chave, dados: regra },
-        {
-          onSuccess: () => {
-            message.success("Conta recorrente criada. Os próximos meses já aparecem na lista.");
-            props.aoSalvar();
+      conferirVencimentos(modal, [regra.inicio], () =>
+        criarRecorrencia.mutate(
+          { chave, dados: regra },
+          {
+            onSuccess: () => {
+              message.success("Conta recorrente criada. Os próximos meses já aparecem na lista.");
+              props.aoSalvar();
+            },
+            onError: (erro) => message.error(erro.message),
           },
-          onError: (erro) => message.error(erro.message),
-        },
+        ),
       );
       return;
     }
@@ -255,15 +283,17 @@ function FormularioNovo(props: {
             : caminho,
     );
     if (!dados) return;
-    criar.mutate(
-      { chave, dados },
-      {
-        onSuccess: () => {
-          message.success("Lançamento registrado.");
-          props.aoSalvar();
+    conferirVencimentos(modal, [dados.parcelas[0]?.vencimento], () =>
+      criar.mutate(
+        { chave, dados },
+        {
+          onSuccess: () => {
+            message.success("Lançamento registrado.");
+            props.aoSalvar();
+          },
+          onError: (erro) => message.error(erro.message),
         },
-        onError: (erro) => message.error(erro.message),
-      },
+      ),
     );
   }
 
@@ -543,7 +573,7 @@ function FormularioEdicao({
   const { data: contas } = useContas();
   // Pagar, estornar e cancelar só aparecem para quem tem a ação liberada.
   const pode = useAcesso();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const dia = hoje();
   const cancelado = !!lancamento.canceladoEm;
   const perdido = !!lancamento.perda;
@@ -570,15 +600,21 @@ function FormularioEdicao({
       versao,
     });
     if (!dados) return;
-    editar.mutate(
-      { id: lancamento.id, dados },
-      {
-        onSuccess: () => {
-          message.success("Lançamento atualizado.");
-          aoSalvar();
+    // Só pergunta pelo vencimento que mudou agora (uma conta antiga continua antiga sem aviso).
+    const mudados = dados.parcelas
+      .filter((p) => lancamento.parcelas.find((a) => a.id === p.id)?.vencimento !== p.vencimento)
+      .map((p) => p.vencimento);
+    conferirVencimentos(modal, mudados, () =>
+      editar.mutate(
+        { id: lancamento.id, dados },
+        {
+          onSuccess: () => {
+            message.success("Lançamento atualizado.");
+            aoSalvar();
+          },
+          onError: (erro) => message.error(erro.message),
         },
-        onError: (erro) => message.error(erro.message),
-      },
+      ),
     );
   }
 
