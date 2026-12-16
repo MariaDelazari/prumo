@@ -118,6 +118,19 @@ const TIPOS = [
 ] as const;
 type Tipo = (typeof TIPOS)[number]["value"];
 
+/**
+ * A busca procura pelo começo das palavras: "al" acha "Aluguel" e "Alimentação", não "Mensal".
+ * Com mais de uma palavra, todas precisam aparecer ("aluguel casa").
+ */
+export function combinaComBusca(textos: (string | null | undefined | false)[], busca: string) {
+  const termos = normalizar(busca).split(/\s+/).filter(Boolean);
+  if (!termos.length) return true;
+  const palavras = normalizar(textos.filter((x): x is string => typeof x === "string").join(" "))
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  return termos.every((termo) => palavras.some((palavra) => palavra.startsWith(termo)));
+}
+
 /** Título e explicação de cada lista (cada uma é um item do menu Lançamentos). */
 const CABECALHOS: Record<Aba, { titulo: string; descricao: string }> = {
   pagar: {
@@ -249,17 +262,27 @@ export function LancamentosPage() {
     "todas";
   const tipo: Tipo =
     TIPOS.find((x) => x.value === parametros.get("tipo"))?.value ?? antigo.tipo ?? "todos";
-  const mudar = (novos: { mes?: string; filtro?: Aba; situacao?: Situacao; tipo?: Tipo }) =>
-    setParametros({ mes, filtro: aba, situacao, tipo, ...novos }, { replace: true });
+  const categoria = parametros.get("categoria") ?? "";
+  const mudar = (novos: Mudanca & { mes?: string; categoria?: string }) => {
+    const proximos = { mes, filtro: aba, situacao, tipo, categoria, ...novos };
+    if (!proximos.categoria) delete (proximos as { categoria?: string }).categoria;
+    setParametros(proximos, { replace: true });
+  };
+  // Buscando ou escolhendo uma categoria, a lista procura em todos os meses
+  // (os cartões do topo continuam mostrando o mês aberto).
+  const buscando = normalizar(busca) !== "" || !!categoria;
 
   const { de, ate } = periodoDoMes(mes);
+  const periodo = buscando ? {} : { de, ate };
   const parcelasDoMes = useParcelas({ de, ate });
-  const transferencias = useTransferencias({ de, ate });
-  const ajustes = useAjustes({ de, ate });
-  const emprestimos = useEmprestimosFeitos({ de, ate });
+  const parcelasDaLista = useParcelas(periodo);
+  const transferencias = useTransferencias(periodo);
+  const ajustes = useAjustes(periodo);
+  const emprestimos = useEmprestimosFeitos(periodo);
   // Vencidos não dependem do mês: tudo o que ficou para trás e segue em aberto.
   const vencidos = useParcelas({ ate: somarDias(dia, -1), pendentes: "true" });
   const faturasDoMes = useFaturas({ de, ate });
+  const faturasDaLista = useFaturas(periodo);
   const faturasVencidas = useFaturas({ ate: somarDias(dia, -1), pendentes: "true" });
   const { data: cartoes } = useCartoes();
 
@@ -267,14 +290,14 @@ export function LancamentosPage() {
   const recorrencias = useRecorrencias();
 
   const doMes: Linha[] | undefined =
-    parcelasDoMes.data &&
+    parcelasDaLista.data &&
     transferencias.data &&
     ajustes.data &&
-    faturasDoMes.data &&
+    faturasDaLista.data &&
     emprestimos.data
       ? [
-          ...(deParcelas(parcelasDoMes.data) ?? []),
-          ...deFaturas(faturasDoMes.data),
+          ...(deParcelas(parcelasDaLista.data) ?? []),
+          ...deFaturas(faturasDaLista.data),
           ...transferencias.data.map((t) => ({
             ...t,
             tipo: "transferencia" as const,
@@ -291,7 +314,7 @@ export function LancamentosPage() {
   const novo = novoDa(aba, tipo);
   const emVencidos = situacao === "vencidas";
   const emRecorrentes = tipo === "recorrentes";
-  const semMes = emVencidos || emRecorrentes;
+  const semMes = emVencidos || emRecorrentes || buscando;
   const atual: Linha[] | undefined = emVencidos
     ? vencidos.data &&
       faturasVencidas.data && [
@@ -305,7 +328,7 @@ export function LancamentosPage() {
     ? [vencidos, faturasVencidas]
     : emRecorrentes
       ? [recorrencias]
-      : [parcelasDoMes, transferencias, ajustes, faturasDoMes, emprestimos];
+      : [parcelasDaLista, transferencias, ajustes, faturasDaLista, emprestimos];
   const comErro = consultas.some((c) => c.isError);
   const tentarDeNovo = () => consultas.forEach((c) => c.refetch());
 
@@ -319,6 +342,11 @@ export function LancamentosPage() {
     return mae ? `${mae.nome} › ${categoria.nome}` : (categoria?.nome ?? "");
   };
   const nomePessoa = (id: string | null) => (id && pessoas?.find((p) => p.id === id)?.nome) || "";
+  // Principais e subcategorias ("Moradia › Aluguel"); escolher a principal traz as subcategorias.
+  const opcoesDeCategoria = (categorias ?? [])
+    .filter((c) => c.ativa)
+    .map((c) => ({ value: c.id, label: nomeCategoria(c.id) }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
   const nomeConta = (id: string) => contas?.find((c) => c.id === id)?.nome ?? "";
   const cartaoDe = (id: string) => cartoes?.find((c) => c.id === id);
   const titulo = (l: Linha) =>
@@ -363,16 +391,20 @@ export function LancamentosPage() {
       ? nomePessoa(l.pessoaId)
       : "";
 
-  const texto = normalizar(busca);
-  // Situação e tipo valem para todas as abas (e para a contagem delas).
-  const daSelecao = atual?.filter((l) => aceitaSituacao(situacao, l) && aceitaTipo(tipo, l));
-  const linhas = daSelecao?.filter(
-    (l) =>
-      aceitaAba(aba, l) &&
-      [titulo(l), ...detalhe(l), pessoaDa(l)].some(
-        (t) => typeof t === "string" && normalizar(t).includes(texto),
-      ),
+  // A categoria escolhida inclui as subcategorias dela.
+  const daCategoria = (l: Linha) => {
+    if (!categoria) return true;
+    const id = l.tipo === "parcela" || l.tipo === "recorrencia" ? l.categoriaId : null;
+    return !!id && (id === categoria || categorias?.find((c) => c.id === id)?.paiId === categoria);
+  };
+  // Situação, tipo e categoria valem para todas as abas (e para a contagem delas).
+  const daSelecao = atual?.filter(
+    (l) => aceitaSituacao(situacao, l) && aceitaTipo(tipo, l) && daCategoria(l),
   );
+  const linhas = daSelecao?.filter(
+    (l) => aceitaAba(aba, l) && combinaComBusca([titulo(l), ...detalhe(l), pessoaDa(l)], busca),
+  );
+  const filtrando = situacao !== "todas" || tipo !== "todos" || !!categoria || buscando;
   const abertas = linhas?.filter(ehParcela).filter(emAberto) ?? [];
   /** Em aberto que sai (a pagar) ou que entra (a receber). */
   const total = (sai: boolean) =>
@@ -454,6 +486,32 @@ export function LancamentosPage() {
               options={[...TIPOS]}
               popupMatchSelectWidth={false}
             />
+            <Select<string>
+              aria-label="Categoria"
+              className={estilos.filtroSelect}
+              placeholder="Todas as categorias"
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              value={categoria || undefined}
+              onChange={(v) => mudar({ categoria: v ?? "" })}
+              options={opcoesDeCategoria}
+              popupMatchSelectWidth={false}
+            />
+            {buscando && !emVencidos && !emRecorrentes && (
+              <span className={estilos.todosOsMeses}>Buscando em todos os meses</span>
+            )}
+            {filtrando && (
+              <Button
+                type="link"
+                onClick={() => {
+                  setBusca("");
+                  mudar({ situacao: "todas", tipo: "todos", categoria: "" });
+                }}
+              >
+                Limpar filtros
+              </Button>
+            )}
             {!semMes && (
               <div className={estilos.mes}>
                 <Button

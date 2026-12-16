@@ -90,6 +90,14 @@
   min-width: 150px;
 }
 
+/* Com algo na busca, a lista sai do mês: o aviso fica onde o mês aparecia. */
+.todosOsMeses {
+  align-self: center;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
   .filtroSelect {
     flex: 1 1 140px;
