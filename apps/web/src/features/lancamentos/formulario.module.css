@@ -56,3 +56,13 @@
   color: var(--cor-texto-secundario);
   font-size: 13px;
 }
+
+/* Busca de categoria sem resultado: o porquê e o atalho para criar. */
+.semCategoria {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 6px 4px;
+  color: var(--cor-texto-secundario);
+  font-size: 13px;
+}
