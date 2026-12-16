@@ -253,6 +253,8 @@ export function LancamentosPage() {
   const celular = !Grid.useBreakpoint().sm;
 
   // Mês e filtro ficam no endereço: ao voltar de um lançamento, a tela é a mesma.
+  // "Todos os meses" (mes=todos): a lista sem período; os cartões ficam no mês atual.
+  const todosOsMeses = parametros.get("mes") === "todos";
   const mes = parametros.get("mes")?.match(/^\d{4}-\d{2}$/)?.[0] ?? dia.slice(0, 7);
   const antigo = FILTRO_ANTIGO[parametros.get("filtro") ?? ""] ?? {};
   const aba: Aba = ABAS.find((a) => a.chave === parametros.get("filtro"))?.chave ?? "todos";
@@ -270,7 +272,7 @@ export function LancamentosPage() {
   };
   // Buscando ou escolhendo uma categoria, a lista procura em todos os meses
   // (os cartões do topo continuam mostrando o mês aberto).
-  const buscando = normalizar(busca) !== "" || !!categoria;
+  const buscando = normalizar(busca) !== "" || !!categoria || todosOsMeses;
 
   const { de, ate } = periodoDoMes(mes);
   const periodo = buscando ? {} : { de, ate };
@@ -499,14 +501,16 @@ export function LancamentosPage() {
               popupMatchSelectWidth={false}
             />
             {buscando && !emVencidos && !emRecorrentes && (
-              <span className={estilos.todosOsMeses}>Buscando em todos os meses</span>
+              <span className={estilos.todosOsMeses}>
+                {todosOsMeses ? "Todos os meses" : "Buscando em todos os meses"}
+              </span>
             )}
             {filtrando && (
               <Button
                 type="link"
                 onClick={() => {
                   setBusca("");
-                  mudar({ situacao: "todas", tipo: "todos", categoria: "" });
+                  mudar({ situacao: "todas", tipo: "todos", categoria: "", mes: dia.slice(0, 7) });
                 }}
               >
                 Limpar filtros
@@ -535,6 +539,14 @@ export function LancamentosPage() {
                   onClick={() => mudar({ mes: somarMeses(de, 1).slice(0, 7) })}
                 />
               </div>
+            )}
+            {!emVencidos && !emRecorrentes && (
+              <Button
+                type="link"
+                onClick={() => mudar({ mes: todosOsMeses ? dia.slice(0, 7) : "todos" })}
+              >
+                {todosOsMeses ? "Voltar ao mês" : "Todos os meses"}
+              </Button>
             )}
           </>
         }

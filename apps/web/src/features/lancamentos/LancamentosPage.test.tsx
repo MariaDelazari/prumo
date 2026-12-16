@@ -61,4 +61,19 @@ describe("lista de contas: menu ⋯", () => {
     expect(await opcoesDoMenu("Mercado")).toEqual(["Editar", "Cancelar"]);
     expect(await opcoesDoMenu("TV parcelada")).toEqual(["Editar"]);
   });
+
+  it("Todos os meses: a lista busca sem período e oferece voltar ao mês", async () => {
+    const fetch = simularApi({
+      "/auth/sessao": sessaoCom(
+        ...ACOES_DA_AREA.lancamentos.map(({ acao }) => `lancamentos.${acao}`),
+      ),
+      "/lancamentos/parcelas": [parcela("Aluguel de 2024", { vencimento: "2024-03-05" })],
+    });
+    renderizar(<LancamentosPage />, "/lancamentos?filtro=todos&mes=todos");
+
+    expect(await screen.findByText("Aluguel de 2024")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voltar ao mês" })).toBeTruthy();
+    const pedidos = fetch.mock.calls.map(([url]) => String(url));
+    expect(pedidos).toContain("/api/lancamentos/parcelas?");
+  });
 });
